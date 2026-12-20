@@ -1,0 +1,12 @@
+# No fast-math anywhere: finite checks and the scalar reference must stay valid (§11.1).
+add_library(nnv_flags INTERFACE)
+if(MSVC)
+  target_compile_options(nnv_flags INTERFACE /W4 /permissive- /fp:precise /Zc:__cplusplus /utf-8)
+  target_compile_definitions(nnv_flags INTERFACE _USE_MATH_DEFINES NOMINMAX)
+else()
+  target_compile_options(nnv_flags INTERFACE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off)
+  if(NNV_SANITIZE)
+    target_compile_options(nnv_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+    target_link_options(nnv_flags INTERFACE -fsanitize=address,undefined)
+  endif()
+endif()

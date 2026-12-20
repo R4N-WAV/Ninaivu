@@ -1,0 +1,13 @@
+sat 0 -36 gain, H3,H5 relative [-8.40000e-02 -9.68500e+01 -1.78049e+02]
+sat 0 -18 gain, H3,H5 relative [-1.16000e-01 -6.08910e+01 -1.19166e+02]
+sat 0 -6 gain, H3,H5 relative [ -0.585 -37.484 -72.165]
+sat 0.5 -36 gain, H3,H5 relative [-8.8000e-02 -7.8794e+01 -1.5116e+02]
+sat 0.5 -18 gain, H3,H5 relative [ -0.39  -43.21  -83.683]
+sat 0.5 -6 gain, H3,H5 relative [ -3.454 -23.734 -44.451]
+sat 1 -36 gain, H3,H5 relative [  -0.13   -60.792 -119.177]
+sat 1 -18 gain, H3,H5 relative [ -2.339 -28.157 -53.421]
+sat 1 -6 gain, H3,H5 relative [-10.86  -19.279 -35.293]
+
+real	0m5.823s
+user	0m6.371s
+sys	0m0.107s

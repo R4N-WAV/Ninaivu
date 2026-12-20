@@ -1,0 +1,7 @@
+add_library(nnv_toolkit STATIC common/wav.cpp common/json.cpp common/harness.cpp)
+target_include_directories(nnv_toolkit PUBLIC common)
+target_link_libraries(nnv_toolkit PUBLIC nnv_engine)
+add_executable(nnv_render render/main.cpp)
+target_link_libraries(nnv_render PRIVATE nnv_toolkit)
+add_executable(nnv_bench bench/main.cpp)
+target_link_libraries(nnv_bench PRIVATE nnv_toolkit)

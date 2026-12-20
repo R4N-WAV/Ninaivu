@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "description": "§15.0 linear timing check: 1/32 at 140 BPM, FIR pair only, movement off",
+  "rate": 48000,
+  "frames": 48000,
+  "blocks": [127, 31, 512, 1],
+  "channels": 2,
+  "tempo": [{"sample": 0, "bpm": 140}],
+  "stimulus": {"kind": "impulse", "sample": 4096, "peak": 0.25},
+  "parameters": {"10": "Single", "11": "Sync", "14": "1/32", "16": 0, "17": 0, "23": 100, "30": false},
+  "events": [],
+  "diagnostic": {"linearFirPairOnly": true, "movement": false}
+}

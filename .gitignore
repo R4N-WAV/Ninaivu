@@ -1,0 +1,7 @@
+build/
+/artifacts/
+*.wav
+!tests/fixtures/**/*.wav
+__pycache__/
+evidence/**/*.wav
+evidence/**/*.csv

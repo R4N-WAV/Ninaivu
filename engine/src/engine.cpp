@@ -1,0 +1,757 @@
+#include "ninaivu/engine.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace nnv {
+
+namespace {
+constexpr int kMaxPoints = 4096;
+inline bool finite(double x) { return std::isfinite(x); }
+const int iBypass = paramIndex(kBypass), iMode = paramIndex(kMode), iSource = paramIndex(kTimeSource),
+          iTimeL = paramIndex(kTimeL), iTimeR = paramIndex(kTimeR), iDivL = paramIndex(kDivisionL),
+          iDivR = paramIndex(kDivisionR), iNudge = paramIndex(kNudge), iFb = paramIndex(kFeedback),
+          iSat = paramIndex(kSaturation), iLc = paramIndex(kLowCut), iHc = paramIndex(kHighCut),
+          iWidth = paramIndex(kWidth), iDuck = paramIndex(kDucking), iMix = paramIndex(kMix),
+          iProc = paramIndex(kProcessorOn), iCart = paramIndex(kCartridge), iAmt = paramIndex(kAmount),
+          iRoute = paramIndex(kRoute);
+} // namespace
+
+Engine::Engine() {
+    for (int i = 0; i < kNumParams; ++i) {
+        const auto& d = desc(i);
+        norm_[static_cast<size_t>(i)] = defaultNormalized(d);
+        logDomain_[static_cast<size_t>(i)] = d.domain == Domain::Geometric && d.tauSeconds > 0.0;
+    }
+}
+
+size_t Engine::sharedBytes() { return SincTable::instance().bytes() + sizeof(OversamplingFir); }
+
+size_t Engine::privateBytes() const {
+    return tapeL_.bytes() + tapeR_.bytes() + slotHist_.L.bytes() + slotHist_.R.bytes() + pitch_.bytes() + sizeof(*this);
+}
+
+bool Engine::prepare(const PrepareSpec& spec) {
+    if (!(spec.rate >= 44100.0 && spec.rate <= 192000.0)) return false;
+    F_ = spec.rate;
+    (void)SincTable::instance();
+    (void)OversamplingFir::instance();
+    const int C = static_cast<int>(std::ceil(4.01 * F_)) + 128;
+    tapeL_.allocate(C);
+    tapeR_.allocate(C);
+    slotHist_.allocate(static_cast<int>(std::ceil(0.55 * F_)) + 128);
+    transport_.prepare(F_);
+    transport_.setDriftScale(dc_.driftScale);
+    recL_.prepare(F_);
+    recR_.prepare(F_);
+    recL_.setModel(dc_.record);
+    recR_.setModel(dc_.record);
+    kLpFix_ = FirstOrder::kFor(15200.0, F_);
+    kHpFix_ = FirstOrder::kFor(25.0, F_);
+    width_.prepare(F_);
+    ducker_.prepare(F_);
+    ripple_.prepare(F_);
+    resonance_.prepare(F_);
+    fold_.prepare(F_);
+    grain_.prepare(F_);
+    pitch_.prepare(F_);
+    pitch_.setIdentity(dc_.pitchIdentity);
+    pitch_.setTransientBlend(dc_.pitchTransientBlend);
+    resonance_.setKnee(dc_.resonanceKnee);
+    eb_.setTimes(0.005, 0.180, F_);
+    er_.setTimes(0.005, 0.180, F_);
+    efAtt_ = std::exp(-1.0 / (F_ * 0.002));
+    efRel_ = std::exp(-1.0 / (F_ * 0.200));
+    inc15_ = 1.0 / (0.015 * F_);
+    inc8_ = 1.0 / (0.008 * F_);
+    incOut_ = 1.0 / (0.012 * F_);
+    incIn_ = 1.0 / (0.018 * F_);
+    for (int i = 0; i < kNumParams; ++i) {
+        const auto& d = desc(i);
+        auto& s = sm_[static_cast<size_t>(i)];
+        s.setTau(d.tauSeconds, F_);
+        const double range = logDomain_[static_cast<size_t>(i)] ? std::log(d.hi / d.lo) : (d.hi - d.lo);
+        s.snap = 1e-7 * range;
+    }
+    prepared_ = true;
+    reset(ResetReason::Prepare);
+    return true;
+}
+
+void Engine::setDiagnostics(const DiagnosticConfig& d) {
+    dc_ = d;
+    transport_.setDriftScale(d.driftScale);
+    recL_.setModel(d.record);
+    recR_.setModel(d.record);
+    pitch_.setIdentity(d.pitchIdentity);
+    pitch_.setTransientBlend(d.pitchTransientBlend);
+    resonance_.setKnee(d.resonanceKnee);
+}
+
+void Engine::setParamNormalized(uint32_t id, double value) {
+    const int i = paramIndex(id);
+    if (i < 0 || !finite(value)) return;
+    norm_[static_cast<size_t>(i)] = clampd(value, 0.0, 1.0);
+    dirty_ = true;
+}
+
+double Engine::paramNormalized(uint32_t id) const {
+    const int i = paramIndex(id);
+    return i < 0 ? 0.0 : norm_[static_cast<size_t>(i)];
+}
+
+static double physOrLog(const ParamDesc& d, double u, bool logDomain) {
+    const double v = toPhysical(d, u);
+    return logDomain ? std::log(v) : v;
+}
+
+void Engine::snapControls() {
+    for (int i = 0; i < kNumParams; ++i) {
+        const auto& d = desc(i);
+        sm_[static_cast<size_t>(i)].reset(physOrLog(d, norm_[static_cast<size_t>(i)], logDomain_[static_cast<size_t>(i)]));
+    }
+    // discrete states directly at restored values
+    mode_ = static_cast<Mode>(stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]));
+    auto setMat = [](Mode m, std::array<double, 4>& inj, std::array<double, 4>& ret) {
+        if (m == Mode::PingPong) { inj = {0.5, 0.5, 0.0, 0.0}; ret = {0.0, 1.0, 1.0, 0.0}; }
+        else { inj = {1, 0, 0, 1}; ret = {1, 0, 0, 1}; }
+    };
+    setMat(mode_, inj1_, ret1_);
+    inj_ = inj0_ = inj1_;
+    ret_ = ret0_ = ret1_;
+    modeProg_ = 1.0;
+    routeW_ = routeFrom_ = routeTo_ = static_cast<double>(stepIndex(desc(iRoute), norm_[static_cast<size_t>(iRoute)]));
+    routeProg_ = 1.0;
+    bypassW_ = bypassFrom_ = bypassTo_ = static_cast<double>(stepIndex(desc(iBypass), norm_[static_cast<size_t>(iBypass)]));
+    bypassProg_ = 1.0;
+    lcW_ = lcFrom_ = lcTo_ = (norm_[static_cast<size_t>(iLc)] <= 0.0) ? 0.0 : 1.0;
+    hcW_ = hcFrom_ = hcTo_ = (norm_[static_cast<size_t>(iHc)] >= 1.0) ? 0.0 : 1.0;
+    lcProg_ = hcProg_ = 1.0;
+    lcHz_ = hcHz_ = -1.0;
+    dirty_ = true;
+}
+
+double Engine::timeTargetMs(int ch, bool& limited) const {
+    limited = false;
+    const bool dual = mode_ == Mode::Dual;
+    const int src = stepIndex(desc(iSource), norm_[static_cast<size_t>(iSource)]);
+    const bool right = ch == 1 && dual;
+    if (src == static_cast<int>(TimeSource::Free)) {
+        return toPhysical(desc(right ? iTimeR : iTimeL), norm_[static_cast<size_t>(right ? iTimeR : iTimeL)]);
+    }
+    const int div = stepIndex(desc(right ? iDivR : iDivL), norm_[static_cast<size_t>(right ? iDivR : iDivL)]);
+    const double nudge = toPhysical(desc(iNudge), norm_[static_cast<size_t>(iNudge)]);
+    return syncTimeMs(div, bpm_, nudge, &limited);
+}
+
+void Engine::reset(ResetReason why) noexcept {
+    if (!prepared_) return;
+    (void)why;
+    snapControls();
+    tapeL_.hardReset();
+    tapeR_.hardReset();
+    slotHist_.hardReset();
+    recL_.reset();
+    recR_.reset();
+    playL_.reset();
+    playR_.reset();
+    earlyL_.reset();
+    earlyR_.reset();
+    width_.reset();
+    ducker_.reset();
+    bool lim;
+    const double tl = timeTargetMs(0, lim) * F_ / 1000.0;
+    const double tr = timeTargetMs(1, lim) * F_ / 1000.0;
+    transport_.reset(tl, tr);
+    eb_.e = er_.e = 0.0;
+    energyF_ = 1.0;
+    silentT_ = holdT_ = holdF_ = 0.0;
+    tailPhase_ = 0;
+    tailGainFb_ = tailGainWet_ = 1.0;
+    quietCount_ = 0;
+    quiet_ = false;
+    wetGate_ = 1.0;
+    wetGateInc_ = 0.0;
+    unitySmooth_ = 0.0;
+    prevEarlyL_ = prevEarlyR_ = 0.0;
+    // slot: cold start with the selected cartridge already sounding (no warm-up, zero history)
+    pitch_.reset();
+    const int d = desiredCartridge();
+    sounding_ = -1;
+    xs_ = XState::Idle;
+    xf_ = 0.0;
+    if (d >= 0) startCartridge(d, true);
+    diag_ = Diagnostics{};
+    freshReset_ = true;
+}
+
+int Engine::desiredCartridge() const {
+    const bool on = stepIndex(desc(iProc), norm_[static_cast<size_t>(iProc)]) != 0;
+    if (!on) return -1;
+    return stepIndex(desc(iCart), norm_[static_cast<size_t>(iCart)]);
+}
+
+CartControls Engine::cartControls(int c) const {
+    CartControls k;
+    const auto& ids = kCartridgeParams[static_cast<size_t>(c)];
+    auto val = [&](ParamId id) {
+        const int i = paramIndex(id);
+        const double v = sm_[static_cast<size_t>(i)].value;
+        return logDomain_[static_cast<size_t>(i)] ? std::exp(v) : v;
+    };
+    k.p0 = val(ids[0]);
+    k.p1 = val(ids[1]);
+    k.p2 = val(ids[2]);
+    return k;
+}
+
+void Engine::startCartridge(int c, bool cold) {
+    sounding_ = c;
+    slotHist_.invalidate();
+    earlyL_.reset();
+    earlyR_.reset();
+    const CartControls k = cartControls(c);
+    switch (static_cast<Cartridge>(c)) {
+    case Cartridge::Ripple: ripple_.reset(k); break;
+    case Cartridge::Resonance: resonance_.reset(k); break;
+    case Cartridge::Fold: fold_.reset(); break;
+    case Cartridge::Grain: grain_.reset(k); break;
+    case Cartridge::Pitch: pitch_.reset(); break;
+    }
+    kC_ = kLoopTrim[static_cast<size_t>(c)];
+    unitySmooth_ = unityWeight(c) >= 1.0 ? 1.0 : 0.0;
+    if (cold) {
+        xs_ = XState::Steady;
+        xf_ = 1.0;
+        warmLeft_ = 0;
+        return;
+    }
+    warmLeft_ = (static_cast<Cartridge>(c) == Cartridge::Pitch) ? pitch_.P() + pitch_.N() : 0;
+    xs_ = warmLeft_ > 0 ? XState::Warm : XState::FadeIn;
+}
+
+double Engine::unityWeight(int c) const {
+    const CartControls k = cartControls(c);
+    switch (static_cast<Cartridge>(c)) {
+    case Cartridge::Fold: return fold_.unityWeight(k);
+    case Cartridge::Grain: return grain_.unityWeight(k);
+    case Cartridge::Pitch: return (k.p0 == 0.0 && k.p1 == 0.0) ? 1.0 : 0.0;
+    default: return 0.0;
+    }
+}
+
+void Engine::tickSlot() {
+    const int d = desiredCartridge();
+    switch (xs_) {
+    case XState::Idle:
+        if (d >= 0) startCartridge(d, false);
+        break;
+    case XState::Steady:
+    case XState::FadeIn:
+        if (sounding_ != d) xs_ = XState::FadeOut;
+        break;
+    case XState::FadeOut:
+        if (sounding_ == d) xs_ = XState::FadeIn; // reverse from the current factor
+        break;
+    case XState::Warm:
+        if (d != sounding_) {
+            if (d < 0) { sounding_ = -1; xs_ = XState::Idle; slotHist_.invalidate(); }
+            else startCartridge(d, false);
+        }
+        break;
+    }
+    switch (xs_) {
+    case XState::FadeOut:
+        xf_ -= incOut_;
+        if (xf_ <= 0.0) {
+            xf_ = 0.0;
+            sounding_ = -1;
+            ++diag_.exchanges;
+            slotHist_.invalidate();
+            if (d >= 0) startCartridge(d, false);
+            else xs_ = XState::Idle;
+        }
+        break;
+    case XState::Warm:
+        if (--warmLeft_ <= 0) xs_ = XState::FadeIn;
+        break;
+    case XState::FadeIn:
+        xf_ += incIn_;
+        if (xf_ >= 1.0) { xf_ = 1.0; xs_ = XState::Steady; }
+        break;
+    default: break;
+    }
+}
+
+// ----------------------------------------------------------------------------------------------
+void Engine::beginBlock(const ParamPoint* pts, int n, int frames) {
+    pts_ = pts;
+    npts_ = std::min(n, kMaxPoints);
+    nActive_ = 0;
+    if (npts_ <= 0) return;
+    std::array<int, kNumParams> tail{};
+    headIdx_.fill(-1);
+    tail.fill(-1);
+    for (int k = 0; k < npts_; ++k) {
+        nextIdx_[static_cast<size_t>(k)] = -1;
+        const int p = paramIndex(pts[k].id);
+        if (p < 0 || !finite(pts[k].value)) continue; // skip invalid IDs, reject NaN
+        if (headIdx_[static_cast<size_t>(p)] < 0) headIdx_[static_cast<size_t>(p)] = k;
+        else nextIdx_[static_cast<size_t>(tail[static_cast<size_t>(p)])] = k;
+        tail[static_cast<size_t>(p)] = k;
+    }
+    for (int p = 0; p < kNumParams; ++p) {
+        if (headIdx_[static_cast<size_t>(p)] < 0) continue;
+        if (frames <= 0) { // zero-sample flush: update state without advancing time
+            norm_[static_cast<size_t>(p)] = clampd(pts[tail[static_cast<size_t>(p)]].value, 0.0, 1.0);
+            dirty_ = true;
+            continue;
+        }
+        ramp_[static_cast<size_t>(p)] = Ramp{norm_[static_cast<size_t>(p)], -1, headIdx_[static_cast<size_t>(p)], true};
+        activeList_[static_cast<size_t>(nActive_++)] = p;
+    }
+}
+
+void Engine::advanceEvents(int i) {
+    int w = 0;
+    for (int a = 0; a < nActive_; ++a) {
+        const int p = activeList_[static_cast<size_t>(a)];
+        Ramp& r = ramp_[static_cast<size_t>(p)];
+        // coalesce duplicate offsets: last valid wins
+        int k = r.cursor;
+        auto offOf = [&](int idx) { return std::max(0, pts_[idx].offset); };
+        while (nextIdx_[static_cast<size_t>(k)] >= 0 && offOf(nextIdx_[static_cast<size_t>(k)]) == offOf(k)) k = nextIdx_[static_cast<size_t>(k)];
+        r.cursor = k;
+        const int o = offOf(k);
+        const double v = clampd(pts_[k].value, 0.0, 1.0);
+        const bool discrete = isDiscrete(desc(p));
+        if (i >= o) {
+            norm_[static_cast<size_t>(p)] = v;
+            r.prevVal = v;
+            r.prevOff = o;
+            r.cursor = nextIdx_[static_cast<size_t>(k)];
+            dirty_ = true;
+        } else if (!discrete) {
+            norm_[static_cast<size_t>(p)] = r.prevVal + (v - r.prevVal) * static_cast<double>(i - r.prevOff) / static_cast<double>(o - r.prevOff);
+            dirty_ = true;
+        }
+        if (r.cursor >= 0) activeList_[static_cast<size_t>(w++)] = p;
+    }
+    nActive_ = w;
+}
+
+void Engine::updateTargets() {
+    dirty_ = false;
+    for (int i = 0; i < kNumParams; ++i) {
+        const auto& d = desc(i);
+        if (d.tauSeconds <= 0.0) continue;
+        sm_[static_cast<size_t>(i)].target = physOrLog(d, norm_[static_cast<size_t>(i)], logDomain_[static_cast<size_t>(i)]);
+    }
+    const Mode m = static_cast<Mode>(stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]));
+    if (m != mode_) {
+        mode_ = m;
+        inj0_ = inj_;
+        ret0_ = ret_;
+        if (m == Mode::PingPong) { inj1_ = {0.5, 0.5, 0.0, 0.0}; ret1_ = {0.0, 1.0, 1.0, 0.0}; }
+        else { inj1_ = {1, 0, 0, 1}; ret1_ = {1, 0, 0, 1}; }
+        modeProg_ = 0.0;
+    }
+    auto retarget = [](double cur, double to, double& from, double& tgt, double& prog) {
+        if (to != tgt) { from = cur; tgt = to; prog = 0.0; }
+    };
+    retarget(routeW_, static_cast<double>(stepIndex(desc(iRoute), norm_[static_cast<size_t>(iRoute)])), routeFrom_, routeTo_, routeProg_);
+    retarget(bypassW_, static_cast<double>(stepIndex(desc(iBypass), norm_[static_cast<size_t>(iBypass)])), bypassFrom_, bypassTo_, bypassProg_);
+    retarget(lcW_, norm_[static_cast<size_t>(iLc)] <= 0.0 ? 0.0 : 1.0, lcFrom_, lcTo_, lcProg_);
+    retarget(hcW_, norm_[static_cast<size_t>(iHc)] >= 1.0 ? 0.0 : 1.0, hcFrom_, hcTo_, hcProg_);
+}
+
+void Engine::tickSmoothers() {
+    for (auto& s : sm_) s.tick();
+    if (modeProg_ < 1.0) {
+        modeProg_ = std::min(1.0, modeProg_ + inc15_);
+        const double w = raisedCos(modeProg_);
+        for (int k = 0; k < 4; ++k) {
+            inj_[static_cast<size_t>(k)] = inj0_[static_cast<size_t>(k)] + w * (inj1_[static_cast<size_t>(k)] - inj0_[static_cast<size_t>(k)]);
+            ret_[static_cast<size_t>(k)] = ret0_[static_cast<size_t>(k)] + w * (ret1_[static_cast<size_t>(k)] - ret0_[static_cast<size_t>(k)]);
+        }
+    }
+    auto fade = [](double& w, double from, double to, double& prog, double inc) {
+        if (prog < 1.0) {
+            prog = std::min(1.0, prog + inc);
+            w = (prog >= 1.0) ? to : from + raisedCos(prog) * (to - from);
+        }
+    };
+    fade(routeW_, routeFrom_, routeTo_, routeProg_, inc15_);
+    fade(bypassW_, bypassFrom_, bypassTo_, bypassProg_, inc8_);
+    fade(lcW_, lcFrom_, lcTo_, lcProg_, inc8_);
+    fade(hcW_, hcFrom_, hcTo_, hcProg_, inc8_);
+}
+
+void Engine::clearWet() {
+    tapeL_.invalidate();
+    tapeR_.invalidate();
+    slotHist_.invalidate();
+    recL_.reset();
+    recR_.reset();
+    playL_.reset();
+    playR_.reset();
+    earlyL_.reset();
+    earlyR_.reset();
+    width_.reset();
+    eb_.e = er_.e = 0.0;
+    energyF_ = 1.0;
+    pitch_.reset();
+    if (sounding_ >= 0) {
+        const CartControls k = cartControls(sounding_);
+        switch (static_cast<Cartridge>(sounding_)) {
+        case Cartridge::Ripple: ripple_.reset(k); break;
+        case Cartridge::Resonance: resonance_.reset(k); break;
+        case Cartridge::Fold: fold_.reset(); break;
+        case Cartridge::Grain: grain_.reset(k); break;
+        case Cartridge::Pitch: break;
+        }
+    }
+}
+
+void Engine::quarantine(uint32_t code) {
+    ++diag_.quarantines;
+    diag_.lastError = code;
+    clearWet();
+    wetGate_ = 0.0;
+    wetGateInc_ = 1.0 / (0.020 * F_); // ramp back after clean reinitialization
+}
+
+// ----------------------------------------------------------------------------------------------
+void Engine::processSample(double xL, double xR, double& oL, double& oR) {
+    tickSmoothers();
+    auto phys = [&](int i) {
+        const double v = sm_[static_cast<size_t>(i)].value;
+        return logDomain_[static_cast<size_t>(i)] ? std::exp(v) : v;
+    };
+    const double fbk = sm_[static_cast<size_t>(iFb)].value / 100.0;
+    const double sat = sm_[static_cast<size_t>(iSat)].value / 100.0;
+    const double widthAmt = sm_[static_cast<size_t>(iWidth)].value / 100.0;
+    const double duck = sm_[static_cast<size_t>(iDuck)].value / 100.0;
+    const double mix = sm_[static_cast<size_t>(iMix)].value / 100.0;
+    const double amount = sm_[static_cast<size_t>(iAmt)].value / 100.0;
+
+    // transport targets (per sample, per-block tempo)
+    bool limL, limR;
+    const double msL = timeTargetMs(0, limL);
+    const double msR = timeTargetMs(1, limR);
+    lastTargetMsL_ = msL;
+    lastTargetMsR_ = msR;
+    diag_.syncLimitedL = limL;
+    diag_.syncLimitedR = limR;
+    transport_.tick(msL * F_ / 1000.0, msR * F_ / 1000.0);
+
+    const bool inputActive = std::fabs(xL) > 1e-7 || std::fabs(xR) > 1e-7;
+    const double duckG = ducker_.tick(xL, xR, duck);
+    tickSlot();
+
+    // gate new input into the wet graph during host bypass
+    const double gin = 1.0 - bypassW_;
+
+    if (quiet_) {
+        if (inputActive && gin > 0.0) {
+            quiet_ = false;
+            quietCount_ = 0;
+        } else {
+            // natural quiet: wet graph is logically empty, dry stays exact
+            double outL = xL, outR = xR;
+            if (mix > 0.0) { outL = (1.0 - mix) * xL; outR = (1.0 - mix) * xR; }
+            if (bypassW_ >= 1.0) { outL = xL; outR = xR; }
+            else if (bypassW_ > 0.0) { outL += bypassW_ * (xL - outL); outR += bypassW_ * (xR - outR); }
+            oL = outL;
+            oR = outR;
+            if (xs_ == XState::Warm && warmLeft_ > 0) {}
+            return;
+        }
+    }
+
+    const int64_t n = tapeL_.writeIndex();
+    const HeadState& hL = transport_.head(0);
+    const HeadState& hR = transport_.head(1);
+    const auto& T = SincTable::instance();
+    float kl[SincTable::kTaps], kr[SincTable::kTaps];
+
+    // ---- normal read (committed history) and playback EQ
+    const ReadPos pl = splitPosition(n, hL.D - 64.0);
+    T.kernel(pl.mu, SincTable::cutoffForSpeed(hL.speed), kl);
+    double bL = T.read(tapeL_, pl.i, pl.mu, kl);
+    double bR;
+    if (hR.D == hL.D && hR.speed == hL.speed) {
+        bR = T.read(tapeR_, pl.i, pl.mu, kl);
+    } else {
+        const ReadPos pr = splitPosition(n, hR.D - 64.0);
+        T.kernel(pr.mu, SincTable::cutoffForSpeed(hR.speed), kr);
+        bR = T.read(tapeR_, pr.i, pr.mu, kr);
+    }
+    // user cut coefficients (log-smoothed), recomputed only while moving
+    const double lcHz = phys(iLc), hcHz = phys(iHc);
+    if (lcHz != lcHz_) { lcHz_ = lcHz; kLc_ = FirstOrder::kFor(lcHz, F_); }
+    if (hcHz != hcHz_) { hcHz_ = hcHz; kHc_ = FirstOrder::kFor(hcHz, F_); }
+    const double wLc = dc_.userFiltersEnabled ? lcW_ : 0.0;
+    const double wHc = dc_.userFiltersEnabled ? hcW_ : 0.0;
+    bL = playL_.tick(bL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+    bR = playR_.tick(bR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+
+    // ---- cartridge slot
+    double cL = bL, cR = bR;
+    double effAmt = 0.0;
+    double unityW = 0.0;
+    double pitchFloorMs = 0.0;
+    if (sounding_ >= 0) {
+        slotHist_.write(static_cast<float>(bL), static_cast<float>(bR));
+        const CartControls k = cartControls(sounding_);
+        switch (static_cast<Cartridge>(sounding_)) {
+        case Cartridge::Ripple: ripple_.tick(slotHist_, bL, bR, k, cL, cR); break;
+        case Cartridge::Resonance: resonance_.tick(bL, bR, k, cL, cR); break;
+        case Cartridge::Fold: fold_.tick(slotHist_, bL, bR, k, cL, cR); unityW = fold_.unityWeight(k); break;
+        case Cartridge::Grain: grain_.tick(slotHist_, bL, bR, k, cL, cR); unityW = grain_.unityWeight(k); break;
+        case Cartridge::Pitch: {
+            const int P = pitch_.P();
+            const double dEL = std::max(hL.D - 64.0 - P, 32.0);
+            const double dER = std::max(hR.D - 64.0 - P, 32.0);
+            const double vEL = 1.0 - (dEL - prevEarlyL_), vER = 1.0 - (dER - prevEarlyR_);
+            prevEarlyL_ = dEL;
+            prevEarlyR_ = dER;
+            const ReadPos el = splitPosition(n, dEL);
+            T.kernel(el.mu, SincTable::cutoffForSpeed(vEL), kl);
+            double eL = T.read(tapeL_, el.i, el.mu, kl);
+            const ReadPos er = splitPosition(n, dER);
+            T.kernel(er.mu, SincTable::cutoffForSpeed(vER), kr);
+            double eR = T.read(tapeR_, er.i, er.mu, kr);
+            eL = earlyL_.tick(eL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+            eR = earlyR_.tick(eR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+            const double st = k.p0 + k.p1 / 100.0;
+            double pL, pR;
+            pitch_.tick(eL, eR, st, k.p2 / 100.0, pL, pR);
+            // exact unison: crossfade to the matched b path over 12 ms
+            const double ut = (k.p0 == 0.0 && k.p1 == 0.0) ? 1.0 : 0.0;
+            const double inc = 1.0 / (0.012 * F_);
+            unitySmooth_ = ut > unitySmooth_ ? std::min(ut, unitySmooth_ + inc) : std::max(ut, unitySmooth_ - inc);
+            cL = pL + unitySmooth_ * (bL - pL);
+            cR = pR + unitySmooth_ * (bR - pR);
+            unityW = unitySmooth_;
+            const double floorS = P + 96.0;
+            pitchFloorMs = std::max(std::max(hL.D, hR.D), floorS) * 1000.0 / F_;
+            const bool minTime = hL.D < floorS || hR.D < floorS;
+            diag_.pitchMinTime = minTime;
+            if (minTime && xs_ != XState::Warm) ++diag_.pitchMinTimeSamples;
+            break;
+        }
+        }
+        if (xs_ != XState::Warm) effAmt = amount * raisedCos(xf_);
+    }
+    const double aL = bL + effAmt * (cL - bL);
+    const double aR = bR + effAmt * (cR - bR);
+    const double rL = bL + routeW_ * (aL - bL);
+    const double rR = bR + routeW_ * (aR - bR);
+
+    // ---- return guard and matrix
+    const double w = routeW_ * effAmt;
+    const double kCeff = kC_ + unityW * (1.0 - kC_);
+    const double gR = fbk * (1.0 - w + w * kCeff);
+    const double Eb = eb_.tick(std::max(bL * bL, bR * bR));
+    const double Er = er_.tick(std::max(rL * rL, rR * rR));
+    if (dc_.returnProtection) {
+        const double ratio = std::min(1.0, std::sqrt((Eb + 1e-8) / (Er + 1e-8)));
+        const double tgt = 1.0 + w * (ratio - 1.0);
+        const double c = (tgt < energyF_) ? efAtt_ : efRel_;
+        energyF_ = c * energyF_ + (1.0 - c) * tgt;
+        if (energyF_ < diag_.minEnergyFactor) diag_.minEnergyFactor = energyF_;
+    } else {
+        energyF_ = 1.0;
+    }
+    double fL = ret_[0] * rL + ret_[1] * rR;
+    double fR = ret_[2] * rL + ret_[3] * rR;
+    const double g = gR * energyF_ * tailGainFb_;
+    fL *= g;
+    fR *= g;
+    double retPeak = std::max(std::fabs(fL), std::fabs(fR));
+    if (dc_.returnProtection) {
+        const double s = kneeScale(retPeak, 0.9, 0.6);
+        if (s < 1.0) { fL *= s; fR *= s; ++diag_.feedbackKnee; }
+    }
+
+    // ---- inject, sanitize, record, write
+    double uL = (inj_[0] * xL + inj_[1] * xR) * gin * inputGate_ + fL;
+    double uR = (inj_[2] * xL + inj_[3] * xR) * gin * inputGate_ + fR;
+    auto sanitize = [&](double& u) {
+        if (!finite(u)) { u = 0.0; ++diag_.sanitizeClamps; }
+        else if (u > 16.0) { u = 16.0; ++diag_.sanitizeClamps; }
+        else if (u < -16.0) { u = -16.0; ++diag_.sanitizeClamps; }
+    };
+    sanitize(uL);
+    sanitize(uR);
+    const float yL = recL_.tick(static_cast<float>(uL), sat);
+    const float yR = recR_.tick(static_cast<float>(uR), sat);
+    if (!finite(yL) || !finite(yR) || !finite(aL) || !finite(aR)) {
+        quarantine(1);
+        oL = xL;
+        oR = xR;
+        return;
+    }
+    tapeL_.write(yL);
+    tapeR_.write(yR);
+    const double ay = std::max(std::fabs(yL), std::fabs(yR));
+    if (ay > diag_.maxTapeAbs) diag_.maxTapeAbs = ay;
+
+    // ---- audible wet: emergency knee (dormant on nominal material), width, duck
+    double wL = aL, wR = aR;
+    {
+        const double pk = std::max(std::fabs(wL), std::fabs(wR));
+        const double s = kneeScale(pk, 2.0, 1.0);
+        if (s < 1.0) { wL *= s; wR *= s; ++diag_.emergencyWetKnee; }
+    }
+    width_.tick(wL, wR, widthAmt);
+    const double wg = duckG * wetGate_ * tailGainWet_;
+    if (wg != 1.0) { wL *= wg; wR *= wg; }
+    if (wetGate_ < 1.0) wetGate_ = std::min(1.0, wetGate_ + wetGateInc_);
+
+    double outL = xL, outR = xR;
+    if (mix > 0.0) {
+        outL = (1.0 - mix) * xL + mix * wL;
+        outR = (1.0 - mix) * xR + mix * wR;
+    }
+    if (bypassW_ >= 1.0) { outL = xL; outR = xR; }
+    else if (bypassW_ > 0.0) { outL += bypassW_ * (xL - outL); outR += bypassW_ * (xR - outR); }
+    oL = outL;
+    oR = outR;
+
+    // ---- silent-tail fault containment (§06.1)
+    const double invF = 1.0 / F_;
+    if (inputActive && gin > 0.0) {
+        silentT_ = 0.0;
+        holdT_ = holdF_ = 0.0;
+        if (tailPhase_ != 0) tailPhase_ = 0;
+    } else {
+        silentT_ += invF;
+    }
+    if (tailPhase_ == 0) {
+        tailGainFb_ = std::min(1.0, tailGainFb_ + 1.0 / (0.010 * F_));
+        tailGainWet_ = std::min(1.0, tailGainWet_ + 1.0 / (0.010 * F_));
+        if (silentT_ > 0.0) {
+            const double Dmax = std::max({hL.D, hR.D, msL * F_ / 1000.0, msR * F_ / 1000.0}) * invF;
+            const double T = std::max(0.005, Dmax) + ((w > 0.0) ? 0.55 : 0.0);
+            holdT_ = std::max(holdT_, T);
+            holdF_ = std::max(holdF_, fbk);
+            const double B = std::min(900.0, 12.0 + holdT_ * (2.0 + std::ceil(std::log(1e-5) / std::log(std::max(0.01, holdF_)))));
+            if (silentT_ > B) { tailPhase_ = 1; ++diag_.tailTerminations; }
+        }
+    } else if (tailPhase_ == 1) {
+        tailGainFb_ -= 1.0 / (0.250 * F_);
+        if (tailGainFb_ <= 0.0) { tailGainFb_ = 0.0; tailPhase_ = 2; tailWait_ = holdT_ + 12.0; }
+    } else if (tailPhase_ == 2) {
+        tailWait_ -= invF;
+        if (tailWait_ <= 0.0) tailPhase_ = 3;
+    } else if (tailPhase_ == 3) {
+        tailGainWet_ -= 1.0 / (0.100 * F_);
+        if (tailGainWet_ <= 0.0) { tailGainWet_ = 0.0; clearWet(); tailPhase_ = 4; }
+    }
+    if (tailPhase_ == 4) { tailGainFb_ = 1.0; tailGainWet_ = 1.0; quiet_ = true; tailPhase_ = 0; }
+
+    // ---- natural quiet detection (CPU saving after settled decay, §12.1)
+    const double act = std::max({ay, std::fabs(aL), std::fabs(aR), std::fabs(bL), std::fabs(bR)});
+    if (inputActive || act > 1e-7 || xs_ == XState::Warm || xs_ == XState::FadeIn || xs_ == XState::FadeOut) {
+        quietCount_ = 0;
+    } else if (++quietCount_ > static_cast<int64_t>(std::max(hL.D, hR.D)) + slotHist_.L.capacity() + pitch_.P() + pitch_.N() + 4096) {
+        clearWet();
+        quiet_ = true;
+        ++diag_.quietClears;
+        quietCount_ = 0;
+    }
+
+    if (trace_) {
+        TraceRow row{};
+        row.n = static_cast<int64_t>(diag_.samples);
+        row.targetL = msL;
+        row.targetR = msR;
+        row.actualL = hL.D * 1000.0 / F_;
+        row.actualR = hR.D * 1000.0 / F_;
+        row.speedL = hL.speed;
+        row.speedR = hR.speed;
+        row.bL = bL; row.bR = bR; row.aL = aL; row.aR = aR;
+        row.retPeak = retPeak;
+        row.energyFactor = energyF_;
+        row.wetL = wL; row.wetR = wR;
+        row.pitchFloorMs = pitchFloorMs;
+        row.sounding = sounding_;
+        row.xf = xf_;
+        row.tempoValid = !tempoFallback_;
+        trace_->row(row);
+    }
+}
+
+void Engine::process(const float* inL, const float* inR, float* outL, float* outR, int frames,
+                     const ParamPoint* points, int numPoints, const Clock& clock) noexcept {
+    if (!prepared_) return;
+    ScopedDenormals fpGuard;
+    // tempo: last valid finite positive tempo, then 120 on first use
+    if (clock.tempoValid && std::isfinite(clock.bpm) && clock.bpm > 0.0 && clock.bpm < 10000.0) {
+        bpm_ = lastValidBpm_ = clock.bpm;
+        tempoFallback_ = false;
+    } else {
+        bpm_ = lastValidBpm_;
+        tempoFallback_ = true;
+    }
+    diag_.tempoFallback = tempoFallback_;
+    if (freshReset_) {
+        // session restore / hard reset: start at the target delay for the first delivered tempo
+        freshReset_ = false;
+        bool lim;
+        transport_.reset(timeTargetMs(0, lim) * F_ / 1000.0, timeTargetMs(1, lim) * F_ / 1000.0);
+    }
+    if (clock.discontinuity) {
+        // genuine seek: invalidate history, snap transport, short wet restart fade
+        clearWet();
+        bool lim;
+        transport_.reset(timeTargetMs(0, lim) * F_ / 1000.0, timeTargetMs(1, lim) * F_ / 1000.0);
+        wetGate_ = 0.0;
+        wetGateInc_ = 1.0 / (0.010 * F_);
+        quiet_ = false;
+    }
+    beginBlock(points, numPoints, frames);
+    if (frames <= 0) {
+        if (dirty_) updateTargets();
+        return;
+    }
+    bool silent = true;
+    for (int i = 0; i < frames; ++i) {
+        if (nActive_ > 0) advanceEvents(i);
+        if (dirty_) updateTargets();
+        double xL = inL ? static_cast<double>(inL[i]) : 0.0;
+        double xR = inR ? static_cast<double>(inR[i]) : 0.0;
+        if (!finite(xL)) { xL = 0.0; ++diag_.nonfiniteInput; }
+        if (!finite(xR)) { xR = 0.0; ++diag_.nonfiniteInput; }
+        double oL, oR;
+        processSample(xL, xR, oL, oR);
+        if (outL) outL[i] = static_cast<float>(oL);
+        if (outR) outR[i] = static_cast<float>(oR);
+        if (oL != 0.0 || oR != 0.0) silent = false;
+        ++diag_.samples;
+    }
+    lastBlockSilent_ = silent;
+    diag_.quiet = quiet_;
+    diag_.pitchOverruns = pitch_.diag().overruns;
+    diag_.pitchWorstSlack = pitch_.diag().worstSlackSamples;
+}
+
+Telemetry Engine::telemetry() const {
+    Telemetry t;
+    t.targetMsL = lastTargetMsL_;
+    t.targetMsR = lastTargetMsR_;
+    t.actualMsL = transport_.head(0).base * 1000.0 / F_;
+    t.actualMsR = transport_.head(1).base * 1000.0 / F_;
+    t.soundingCartridge = sounding_;
+    t.exchangeFactor = xf_;
+    t.duckDb = ducker_.reductionDb();
+    t.tempoFallback = tempoFallback_;
+    t.limitL = diag_.syncLimitedL;
+    t.limitR = diag_.syncLimitedR;
+    t.pitchMinTime = diag_.pitchMinTime;
+    t.pitchNominalMs = std::max(transport_.head(0).D, static_cast<double>(pitch_.P() + 96)) * 1000.0 / F_;
+    return t;
+}
+
+} // namespace nnv
