@@ -358,9 +358,12 @@ void PitchShifter::tracksStage() {
         t.age = 0;
     }
 
-    // 5. one-to-one matching, strongest first, nearest predicted frequency within tolerance
+    // 5. one-to-one matching, strongest first. Distance is measured between peak *locations*
+    // (previous track bin advanced by nothing; current bin), with the frequency tolerance
+    // max(2F/N, .04 f) converted to bins. Matching on the instantaneous frequency estimate alone is
+    // ambiguous: Hann sidelobe peaks of one sinusoid all report the same frequency (decision D-007).
     if (nprev_ > 0 && !phaseReset) {
-        std::array<int, kMaxPeaks> order{}, porder{};
+        std::array<int, kMaxPeaks> order{};
         std::array<bool, kMaxPeaks> claimed{};
         for (int i = 0; i < nc; ++i) order[static_cast<size_t>(i)] = i;
         std::sort(order.begin(), order.begin() + nc, [&](int a, int b) {
@@ -368,30 +371,24 @@ void PitchShifter::tracksStage() {
             const auto& tb = cur_[static_cast<size_t>(b)];
             return ta.mag > tb.mag || (ta.mag == tb.mag && ta.bin < tb.bin);
         });
-        for (int i = 0; i < nprev_; ++i) porder[static_cast<size_t>(i)] = i;
-        std::sort(porder.begin(), porder.begin() + nprev_, [&](int a, int b) {
-            return prev_[static_cast<size_t>(a)].omega < prev_[static_cast<size_t>(b)].omega ||
-                   (prev_[static_cast<size_t>(a)].omega == prev_[static_cast<size_t>(b)].omega && a < b);
-        });
+        // prev_ is stored in ascending bin order
         for (int oi = 0; oi < nc; ++oi) {
             Track& t = cur_[static_cast<size_t>(order[static_cast<size_t>(oi)])];
             const double fHz = t.omega * F_ / kTwoPi;
-            const double tol = kTwoPi * std::max(2.0 * F_ / N_, 0.04 * fHz) / F_;
-            // binary search
+            const double tolBins = std::max(2.0 * F_ / N_, 0.04 * fHz) * M_ / F_;
             int lo = 0, hi = nprev_;
             while (lo < hi) {
                 const int mid = (lo + hi) / 2;
-                if (prev_[static_cast<size_t>(porder[static_cast<size_t>(mid)])].omega < t.omega) lo = mid + 1; else hi = mid;
+                if (prev_[static_cast<size_t>(mid)].bin < t.bin) lo = mid + 1; else hi = mid;
             }
             int best = -1;
-            double bestD = tol;
+            double bestD = tolBins;
             for (int dir = -1; dir <= 1; dir += 2) {
                 for (int q = (dir < 0 ? lo - 1 : lo); q >= 0 && q < nprev_; q += dir) {
-                    const int pi = porder[static_cast<size_t>(q)];
-                    const double d = std::fabs(prev_[static_cast<size_t>(pi)].omega - t.omega);
-                    if (d > tol) break;
-                    if (claimed[static_cast<size_t>(pi)]) continue;
-                    if (d < bestD || (d == bestD && best >= 0 && pi < best)) { bestD = d; best = pi; }
+                    const double d = std::fabs(static_cast<double>(prev_[static_cast<size_t>(q)].bin - t.bin));
+                    if (d > tolBins) break;
+                    if (claimed[static_cast<size_t>(q)]) continue;
+                    if (d < bestD || (d == bestD && best >= 0 && q < best)) { bestD = d; best = q; }
                 }
             }
             if (best >= 0) {

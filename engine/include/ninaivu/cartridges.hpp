@@ -48,7 +48,7 @@ class Resonance {
 public:
     static constexpr int kModes = 12;
     static constexpr int kUpdate = 8;
-    void prepare(double F) { F_ = F; }
+    void prepare(double F) { F_ = F; envRel_ = std::exp(-1.0 / (F * 0.080)); }
     void reset(const CartControls& c);
     void tick(double bL, double bR, const CartControls& c, double& oL, double& oR);
     // Pole/endpoint computation (exposed for tests).
@@ -69,6 +69,7 @@ private:
     std::array<std::complex<double>, kModes> zL_{}, zR_{};
     double kneeCount_ = 0;
     bool knee_ = true;
+    double env_ = 0.0, envRel_ = 0.0; // linked peak envelope driving the knee gain (decision D-008)
 };
 
 // ------------------------------------------------------------------------------------------

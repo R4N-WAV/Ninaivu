@@ -1,0 +1,1 @@
+{"id":"P03_history","title":"Mirrored ring: wrap seams, invalid history zero, O(1) invalidation, cubic exactness","verdict":"pass","seconds":4.4484e-05,"build":"NINAIVU 0.1.0 rev 3566fbb9df94 gcc 13.3.0 NDEBUG","metrics":{"cubic_rel_err":3.283556098e-08},"failures":[]}

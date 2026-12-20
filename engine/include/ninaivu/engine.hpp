@@ -106,6 +106,10 @@ public:
     void setParamNormalized(uint32_t id, double value);       // also snaps smoothing if not prepared
     double paramNormalized(uint32_t id) const;
     void snapControls();                                        // initialize smoothers at targets
+    // Preset transaction during playback (§11.2): fade wet down, apply, invalidate, fade back up.
+    // Audio-thread call; the adapter hands over a validated, fixed-size snapshot (no allocation).
+    void requestSnapshot(const std::array<double, kNumParams>& norm) noexcept;
+    bool snapshotPending() const { return snapPhase_ != 0; }
 
     void setDiagnostics(const DiagnosticConfig& d);
     const DiagnosticConfig& diagnosticsConfig() const { return dc_; }
@@ -225,7 +229,10 @@ private:
     Diagnostics diag_{};
     Telemetry tele_{};
     bool lastBlockSilent_ = false;
-    bool freshReset_ = true; // first block after reset initializes time at target (no glide)
+    bool freshReset_ = true;
+    std::array<double, kNumParams> snap_{};
+    int snapPhase_ = 0;          // 0 idle, 1 fading down
+    double snapGain_ = 1.0; // first block after reset initializes time at target (no glide)
     double lastTargetMsL_ = 0, lastTargetMsR_ = 0;
 };
 

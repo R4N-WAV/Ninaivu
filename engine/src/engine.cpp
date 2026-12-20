@@ -412,6 +412,14 @@ void Engine::clearWet() {
     }
 }
 
+void Engine::requestSnapshot(const std::array<double, kNumParams>& norm) noexcept {
+    for (int i = 0; i < kNumParams; ++i) {
+        const double v = norm[static_cast<size_t>(i)];
+        snap_[static_cast<size_t>(i)] = std::isfinite(v) ? clampd(v, 0.0, 1.0) : norm_[static_cast<size_t>(i)];
+    }
+    snapPhase_ = 1; // coalesces: a newer request replaces the pending one
+}
+
 void Engine::quarantine(uint32_t code) {
     ++diag_.quarantines;
     diag_.lastError = code;
@@ -422,6 +430,26 @@ void Engine::quarantine(uint32_t code) {
 
 // ----------------------------------------------------------------------------------------------
 void Engine::processSample(double xL, double xR, double& oL, double& oR) {
+    if (snapPhase_ == 1) {
+        snapGain_ -= 1.0 / (0.010 * F_);
+        if (snapGain_ <= 0.0) {
+            // apply the validated snapshot, logically invalidate histories, restart the slot cold
+            snapGain_ = 0.0;
+            norm_ = snap_;
+            snapControls();
+            clearWet();
+            bool lim;
+            transport_.reset(timeTargetMs(0, lim) * F_ / 1000.0, timeTargetMs(1, lim) * F_ / 1000.0);
+            sounding_ = -1;
+            xs_ = XState::Idle;
+            xf_ = 0.0;
+            const int d = desiredCartridge();
+            if (d >= 0) startCartridge(d, true);
+            snapPhase_ = 0;
+            wetGate_ = 0.0;
+            wetGateInc_ = 1.0 / (0.020 * F_);
+        }
+    }
     tickSmoothers();
     auto phys = [&](int i) {
         const double v = sm_[static_cast<size_t>(i)].value;
@@ -530,8 +558,8 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             const double ut = (k.p0 == 0.0 && k.p1 == 0.0) ? 1.0 : 0.0;
             const double inc = 1.0 / (0.012 * F_);
             unitySmooth_ = ut > unitySmooth_ ? std::min(ut, unitySmooth_ + inc) : std::max(ut, unitySmooth_ - inc);
-            cL = pL + unitySmooth_ * (bL - pL);
-            cR = pR + unitySmooth_ * (bR - pR);
+            if (unitySmooth_ >= 1.0) { cL = bL; cR = bR; }
+            else { cL = pL + unitySmooth_ * (bL - pL); cR = pR + unitySmooth_ * (bR - pR); }
             unityW = unitySmooth_;
             const double floorS = P + 96.0;
             pitchFloorMs = std::max(std::max(hL.D, hR.D), floorS) * 1000.0 / F_;
@@ -605,9 +633,10 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
         if (s < 1.0) { wL *= s; wR *= s; ++diag_.emergencyWetKnee; }
     }
     width_.tick(wL, wR, widthAmt);
-    const double wg = duckG * wetGate_ * tailGainWet_;
+    const double wg = duckG * wetGate_ * tailGainWet_ * (snapPhase_ ? snapGain_ : 1.0);
     if (wg != 1.0) { wL *= wg; wR *= wg; }
     if (wetGate_ < 1.0) wetGate_ = std::min(1.0, wetGate_ + wetGateInc_);
+    if (snapPhase_ == 0) snapGain_ = 1.0;
 
     double outL = xL, outR = xR;
     if (mix > 0.0) {

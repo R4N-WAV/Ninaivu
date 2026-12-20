@@ -99,6 +99,7 @@ void Resonance::reset(const CartControls& c) {
     zL_.fill({0.0, 0.0});
     zR_.fill({0.0, 0.0});
     count_ = 0;
+    env_ = 0.0;
 }
 
 void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, double& oR) {
@@ -124,8 +125,11 @@ void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, do
         sR += v * zR_[i].real();
     }
     if (knee_) {
+        // Linked soft knee (threshold .65, asymptote 1.25) evaluated on an instant-attack, 80 ms release
+        // peak envelope: output peak stays below 1.25 without squaring sustained resonances.
         const double pk = std::max(std::fabs(sL), std::fabs(sR));
-        const double s = kneeScale(pk, 0.65, 0.60);
+        env_ = std::max(pk, env_ * envRel_);
+        const double s = kneeScale(env_, 0.65, 0.60);
         if (s < 1.0) { sL *= s; sR *= s; kneeCount_ += 1; }
     }
     oL = sL;
@@ -180,6 +184,7 @@ void Fold::tick(const SlotHistory& hist, double bL, double bR, const CartControl
     T.kernel(rp.mu, SincTable::cutoffForSpeed(v), k);
     const double cL = T.read(hist.L, rp.i, rp.mu, k);
     const double cR = T.read(hist.R, rp.i, rp.mu, k);
+    if (blend >= 1.0) { oL = cL; oR = cR; return; }
     oL = bL + blend * (cL - bL);
     oR = bR + blend * (cR - bR);
 }
@@ -312,6 +317,7 @@ void Grain::tick(const SlotHistory& h, double bL, double bR, const CartControls&
         }
     }
     const double wb = unityWeight(c);
+    if (wb >= 1.0) { oL = bL; oR = bR; return; } // exact unison null
     oL = aL + wb * (bL - aL);
     oR = aR + wb * (bR - aR);
 }
