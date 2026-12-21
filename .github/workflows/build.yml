@@ -34,13 +34,16 @@ jobs:
         shell: bash
         run: cmake -S . -B build/win -G "Visual Studio 17 2022" -A x64 -DNNV_BUILD_PLUGIN=ON -DNNV_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DNNV_POSTBUILD_CHECKS=OFF
       - name: Build
-        run: cmake --build build/win --config Release --parallel
+        run: |
+          cmake --build build/win --config Release --parallel
+          cmake --build build/win --config Release --target moduleinfotool validator
       - name: moduleinfo.json (moduleinfotool, as the SDK's post-build step would)
         shell: pwsh
         run: |
           $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(NINAIVU VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           $b = "build/win/VST3/Release/NINAIVU.vst3"
-          & build/win/bin/Release/moduleinfotool.exe -create -version $ver -path $b -output "$b/Contents/Resources/moduleinfo.json"
+          $tool = (Get-ChildItem -Recurse -Filter moduleinfotool.exe build/win | Select-Object -First 1).FullName
+          & $tool -create -version $ver -path $b -output "$b/Contents/Resources/moduleinfo.json"
           $c = $LASTEXITCODE
           Write-Host ("moduleinfotool exit {0} (0x{0:X8})" -f $c)
           if ($c -ne 0) { throw "moduleinfotool failed" }
