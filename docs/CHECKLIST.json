@@ -6,7 +6,7 @@
   "pass_condition": "core configure/build/test with NNV_BUILD_PLUGIN=OFF; T15-A residual 0",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Studio tape signature: frozen §17.2 fixture",
@@ -15,7 +15,7 @@
   "pass_condition": "gain ±.05 dB, H3 ±1 dB",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Oversampling / alias control",
@@ -24,7 +24,7 @@
   "pass_condition": "4x tanh < −90 dBr; full model non-harmonic < −75 dBr",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Timing: 53.57 / 62.50 / 58.57 ms, 5 and 4000 ms",
@@ -33,7 +33,7 @@
   "pass_condition": "|err| ≤ .05 sample",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Time moves bend pitch; bounded speed; drift",
@@ -42,7 +42,7 @@
   "pass_condition": "900/1100 Hz ±1; hold ±1 ct; speed .4997–1.5003",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Modes, dry integrity, send use",
@@ -51,7 +51,7 @@
   "pass_condition": "bit-exact dry; L,R,L,R ping pong; Dual independent",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Feedback bounded, POST/LOOP",
@@ -60,7 +60,7 @@
   "pass_condition": "returns .5/.25 ±.001; all cartridges LOOP f=.94 reach quiet",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Width mono invariant, Ducking",
@@ -69,7 +69,7 @@
   "pass_condition": "mono err ≤ 2e−6; 18 dB duck; <1 dB after .8 s",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Ripple",
@@ -78,7 +78,7 @@
   "pass_condition": "anchor .2, Σw .8±1e−5",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Resonance tuned ringing",
@@ -87,7 +87,7 @@
   "pass_condition": "±1 cent, T60 ±1%",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Fold backward motion at full depth",
@@ -96,7 +96,7 @@
   "pass_condition": "fractions .1542/.2054/.2567 ±2 samples",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Grain",
@@ -105,7 +105,7 @@
   "pass_condition": "Σw 2±1e−5, lag ≥ 32, deterministic, unison null",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Clean Pitch",
@@ -114,7 +114,7 @@
   "pass_condition": "≤3 cents; identity < −100 dBr; P table; 38 ms floor",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Formant (conditional)",
@@ -123,7 +123,7 @@
   "pass_condition": "≥3/4 clips improved, no boost — real vowels pending",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "State, recall, bank independence",
@@ -132,7 +132,7 @@
   "pass_condition": "NNV1 fixtures, transactional reject, §03.1 example",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Exchange / automation during exchange",
@@ -141,7 +141,7 @@
   "pass_condition": "12/warm/18 ms, coalescing, reversal, no clicks",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Tempo fallback, limits",
@@ -150,7 +150,7 @@
   "pass_condition": "last valid then 120; limit flag",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "No audio-thread allocation; sanitizers",
@@ -159,7 +159,7 @@
   "pass_condition": "0 allocations; ASan/UBSan clean",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Memory ≤ 8 MiB private @48k",
@@ -168,16 +168,25 @@
   "pass_condition": "privateBytes",
   "status": "verified",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
+ },
+ {
+  "requirement": "VST3 adapter, Linux development bundle",
+  "module": "plugin/",
+  "test": "validator -e, nnv_hosttest",
+  "pass_condition": "0 validator failures; host == harness; malformed chunks rejected",
+  "status": "verified",
+  "evidence": "evidence/current/results/",
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Windows VST3 + FL Studio",
   "module": "plugin/",
   "test": "T17",
-  "pass_condition": "validator, FL sequence",
+  "pass_condition": "validator on Windows, FL sequence",
   "status": "blocked",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Hardware timing budgets",
@@ -186,16 +195,25 @@
   "pass_condition": "p99 ≤ 2% base / 8% heavy @48k/512 on i5-11600K",
   "status": "blocked",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
-  "requirement": "Cartridge faceplate UI",
-  "module": "ui/",
-  "test": "T18 captures",
-  "pass_condition": "every plate, sizes, exchange",
+  "requirement": "Cartridge faceplate UI (Linux/X11 captures)",
+  "module": "plugin/source/faceplate.cpp",
+  "test": "UI captures",
+  "pass_condition": "every plate, Dual, Ping Pong, focus, typing, min/max, exchange; panel static",
+  "status": "implemented",
+  "evidence": "evidence/current/results/",
+  "revision": "62bbf34d2361"
+ },
+ {
+  "requirement": "Faceplate on Windows/FL, DPI, UI stress",
+  "module": "plugin/",
+  "test": "T18",
+  "pass_condition": "captures and timing on target",
   "status": "pending",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Owner listening / blind test",
@@ -204,7 +222,7 @@
   "pass_condition": "owner decision",
   "status": "pending",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  },
  {
   "requirement": "Windows x64 release zip",
@@ -213,6 +231,6 @@
   "pass_condition": "4_Audio_NINAIVU_v0.1.0_Windows_x64.zip",
   "status": "blocked",
   "evidence": "evidence/current/results/",
-  "revision": "b46ea338fcd9"
+  "revision": "62bbf34d2361"
  }
 ]

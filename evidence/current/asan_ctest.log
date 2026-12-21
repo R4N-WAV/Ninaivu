@@ -1,68 +1,70 @@
 Test project /home/user/Ninaivu/build/asan
-      Start 11: T02_retiming
-      Start 15: T06_identities
       Start 24: T15_partitions
-      Start 25: T16_stress
- 1/31 Test #11: T02_retiming .....................   Passed    3.75 sec
-      Start 26: S01_modes
- 2/31 Test #26: S01_modes ........................   Passed    2.16 sec
-      Start 28: S03_exchange
- 3/31 Test #28: S03_exchange .....................   Passed    2.00 sec
       Start 14: T05_feedback
- 4/31 Test #25: T16_stress .......................   Passed   10.46 sec
       Start 21: T12_pitch
- 5/31 Test #15: T06_identities ...................   Passed   12.80 sec
+ 1/32 Test #21: T12_pitch ........................   Passed    9.66 sec
+      Start 15: T06_identities
+ 2/32 Test #15: T06_identities ...................   Passed   11.57 sec
+      Start 25: T16_stress
+ 3/32 Test #25: T16_stress .......................   Passed   13.36 sec
       Start 22: T13_formant
- 6/31 Test #22: T13_formant ......................   Passed    8.32 sec
+ 4/32 Test #22: T13_formant ......................   Passed    3.81 sec
       Start 23: T14_post_loop
- 7/31 Test #23: T14_post_loop ....................   Passed    6.91 sec
+ 5/32 Test #23: T14_post_loop ....................   Passed    4.92 sec
       Start 13: T04_oversampling
- 8/31 Test #21: T12_pitch ........................   Passed   17.76 sec
+ 6/32 Test #13: T04_oversampling .................   Passed    3.65 sec
       Start 16: T07_width_duck
- 9/31 Test #16: T07_width_duck ...................   Passed    4.48 sec
+ 7/32 Test #16: T07_width_duck ...................   Passed    4.31 sec
+      Start 11: T02_retiming
+ 8/32 Test #11: T02_retiming .....................   Passed    3.88 sec
       Start 20: T11_grain
-10/31 Test #13: T04_oversampling .................   Passed    4.94 sec
+ 9/32 Test #20: T11_grain ........................   Passed    2.86 sec
+      Start 26: S01_modes
+10/32 Test #26: S01_modes ........................   Passed    1.95 sec
+      Start 28: S03_exchange
+11/32 Test #28: S03_exchange .....................   Passed    1.48 sec
       Start 10: T01_timing
-11/31 Test #10: T01_timing .......................   Passed    2.07 sec
+12/32 Test #10: T01_timing .......................   Passed    2.02 sec
       Start 12: T03_tape_fixture
-12/31 Test #20: T11_grain ........................   Passed    3.06 sec
-      Start 18: T09_resonance
-13/31 Test #18: T09_resonance ....................   Passed    0.60 sec
+13/32 Test #12: T03_tape_fixture .................   Passed    1.79 sec
       Start 30: S05_pitch_timing
-14/31 Test #12: T03_tape_fixture .................   Passed    1.57 sec
+14/32 Test #30: S05_pitch_timing .................   Passed    0.55 sec
+      Start 18: T09_resonance
+15/32 Test #18: T09_resonance ....................   Passed    0.47 sec
       Start 31: S06_memory_lifecycle
-15/31 Test #31: S06_memory_lifecycle .............   Passed    0.37 sec
+16/32 Test #31: S06_memory_lifecycle .............   Passed    0.29 sec
       Start 19: T10_fold
-16/31 Test #30: S05_pitch_timing .................   Passed    0.68 sec
-      Start  2: P02_sinc_table
-17/31 Test  #2: P02_sinc_table ...................   Passed    0.22 sec
+17/32 Test #19: T10_fold .........................   Passed    0.25 sec
       Start 29: S04_tempo
-18/31 Test #19: T10_fold .........................   Passed    0.30 sec
+18/32 Test #29: S04_tempo ........................   Passed    0.18 sec
+      Start  2: P02_sinc_table
+19/32 Test  #2: P02_sinc_table ...................   Passed    0.17 sec
       Start 27: S02_bank_recall
-19/31 Test #27: S02_bank_recall ..................   Passed    0.23 sec
+20/32 Test #27: S02_bank_recall ..................   Passed    0.16 sec
       Start  8: P08_transport_law
-20/31 Test #29: S04_tempo ........................   Passed    0.28 sec
-      Start  1: P01_registry
-21/31 Test  #1: P01_registry .....................   Passed    0.02 sec
+21/32 Test  #8: P08_transport_law ................   Passed    0.03 sec
       Start 17: T08_ripple
-22/31 Test  #8: P08_transport_law ................   Passed    0.05 sec
-      Start  4: P04_oversampling_fir
-23/31 Test  #4: P04_oversampling_fir .............   Passed    0.01 sec
-      Start  7: P07_smoother
-24/31 Test #17: T08_ripple .......................   Passed    0.03 sec
-      Start  3: P03_history
-25/31 Test  #7: P07_smoother .....................   Passed    0.01 sec
+22/32 Test #17: T08_ripple .......................   Passed    0.02 sec
+      Start  1: P01_registry
+23/32 Test  #1: P01_registry .....................   Passed    0.01 sec
       Start  6: P06_fft
-26/31 Test  #3: P03_history ......................   Passed    0.02 sec
+24/32 Test  #6: P06_fft ..........................   Passed    0.01 sec
+      Start  4: P04_oversampling_fir
+25/32 Test  #4: P04_oversampling_fir .............   Passed    0.01 sec
+      Start  7: P07_smoother
+26/32 Test  #7: P07_smoother .....................   Passed    0.01 sec
+      Start  3: P03_history
+27/32 Test  #3: P03_history ......................   Passed    0.01 sec
       Start  9: P09_state_chunk
-27/31 Test  #6: P06_fft ..........................   Passed    0.02 sec
+28/32 Test  #9: P09_state_chunk ..................   Passed    0.01 sec
       Start  5: P05_prng
-28/31 Test  #9: P09_state_chunk ..................   Passed    0.02 sec
-29/31 Test  #5: P05_prng .........................   Passed    0.01 sec
-30/31 Test #24: T15_partitions ...................   Passed   46.16 sec
-31/31 Test #14: T05_feedback .....................   Passed   38.33 sec
+29/32 Test  #5: P05_prng .........................   Passed    0.01 sec
+      Start 32: P10_scalar_regression
+30/32 Test #32: P10_scalar_regression ............   Passed    3.95 sec
+31/32 Test #14: T05_feedback .....................   Passed   82.24 sec
+32/32 Test #24: T15_partitions ...................   Passed  352.77 sec
 
-100% tests passed, 0 tests failed out of 31
+100% tests passed, 0 tests failed out of 32
 
-Total Test time (real) =  46.25 sec
+Total Test time (real) = 352.77 sec
 exit=0

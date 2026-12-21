@@ -1,4 +1,4 @@
-# Engine acceptance gate (generated, revision b46ea338fcd9)
+# Engine acceptance gate (generated, revision 62bbf34d2361)
 
 Environment: Linux x86_64 container, Intel Xeon @ 2.10 GHz (4 vCPU), gcc 13.3 -O3, float32 I/O. **Not** the reference Windows machine.
 
@@ -40,9 +40,9 @@ Environment: Linux x86_64 container, Intel Xeon @ 2.10 GHz (4 vCPU), gcc 13.3 -O
 ## ASan + UBSan (RelWithDebInfo)
 
 ```
-100% tests passed, 0 tests failed out of 31
+100% tests passed, 0 tests failed out of 32
 
-Total Test time (real) =  46.25 sec
+Total Test time (real) = 352.77 sec
 exit=0
 ```
 

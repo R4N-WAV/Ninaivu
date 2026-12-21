@@ -206,5 +206,9 @@ int main(int argc, char** argv) {
     }
     js << "\n],\"verdict\":\"" << (all ? "pass" : "fail") << "\"}\n";
     std::ofstream(argv[2]) << js.str();
+    // Release the module before static destruction: the plug-in's DeinitModule (VSTGUI::exit) must run
+    // while the library's own statics are still alive, as in a real host.
+    PluginContextFactory::instance().setPluginContext(nullptr);
+    gModule.reset();
     return all ? 0 : 1;
 }

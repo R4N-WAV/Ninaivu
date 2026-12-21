@@ -15,6 +15,13 @@ def st(ids):
 def m(i, k, fmt='{:.4g}'):
     try: return fmt.format(res[i]['metrics'][k])
     except KeyError: return 'n/a'
+def vst3_status():
+    try:
+        v = open(os.path.join(ev, 'vst3', 'validator_linux_with_editor.log')).read()
+        h = json.load(open(os.path.join(ev, 'vst3', 'hosttest.json')))
+        return 'verified' if (' 0 tests failed' in v and h['verdict'] == 'pass') else 'failed'
+    except Exception:
+        return 'pending'
 rows = [
  ("Independent engine builds without SDK; repeatable renders", "engine/*", "P01-P10,T15,T16", "core configure/build/test with NNV_BUILD_PLUGIN=OFF; T15-A residual 0", st(['T15_partitions','T16_stress','P10_scalar_regression'])),
  ("Studio tape signature: frozen §17.2 fixture", "engine/src/tape.cpp", "T03", "gain ±.05 dB, H3 ±1 dB", st(['T03_tape_fixture'])),
@@ -35,9 +42,11 @@ rows = [
  ("Tempo fallback, limits", "engine.cpp", "S04", "last valid then 120; limit flag", st(['S04_tempo'])),
  ("No audio-thread allocation; sanitizers", "all", "T16 + ASan/UBSan run", "0 allocations; ASan/UBSan clean", st(['T16_stress'])),
  ("Memory ≤ 8 MiB private @48k", "engine", "S06", "privateBytes", st(['S06_memory_lifecycle'])),
- ("Windows VST3 + FL Studio", "plugin/", "T17", "validator, FL sequence", "blocked"),
+ ("VST3 adapter, Linux development bundle", "plugin/", "validator -e, nnv_hosttest", "0 validator failures; host == harness; malformed chunks rejected", vst3_status()),
+ ("Windows VST3 + FL Studio", "plugin/", "T17", "validator on Windows, FL sequence", "blocked"),
  ("Hardware timing budgets", "bench", "T18", "p99 ≤ 2% base / 8% heavy @48k/512 on i5-11600K", "blocked"),
- ("Cartridge faceplate UI", "ui/", "T18 captures", "every plate, sizes, exchange", "pending"),
+ ("Cartridge faceplate UI (Linux/X11 captures)", "plugin/source/faceplate.cpp", "UI captures", "every plate, Dual, Ping Pong, focus, typing, min/max, exchange; panel static", "implemented" if os.path.exists(os.path.join(ev, 'ui', 'exchange_pitch_to_ripple.gif')) else "pending"),
+ ("Faceplate on Windows/FL, DPI, UI stress", "plugin/", "T18", "captures and timing on target", "pending"),
  ("Owner listening / blind test", "—", "T19", "owner decision", "pending"),
  ("Windows x64 release zip", "packaging", "§14.3", "4_Audio_NINAIVU_v0.1.0_Windows_x64.zip", "blocked"),
 ]

@@ -1,4 +1,4 @@
-# Requirement checklist (generated, revision b46ea338fcd9)
+# Requirement checklist (generated, revision 62bbf34d2361)
 
 |Requirement|Module|Test|Pass condition|Status|
 |---|---|---|---|---|
@@ -21,8 +21,10 @@
 |Tempo fallback, limits|engine.cpp|S04|last valid then 120; limit flag|verified|
 |No audio-thread allocation; sanitizers|all|T16 + ASan/UBSan run|0 allocations; ASan/UBSan clean|verified|
 |Memory ≤ 8 MiB private @48k|engine|S06|privateBytes|verified|
-|Windows VST3 + FL Studio|plugin/|T17|validator, FL sequence|blocked|
+|VST3 adapter, Linux development bundle|plugin/|validator -e, nnv_hosttest|0 validator failures; host == harness; malformed chunks rejected|verified|
+|Windows VST3 + FL Studio|plugin/|T17|validator on Windows, FL sequence|blocked|
 |Hardware timing budgets|bench|T18|p99 ≤ 2% base / 8% heavy @48k/512 on i5-11600K|blocked|
-|Cartridge faceplate UI|ui/|T18 captures|every plate, sizes, exchange|pending|
+|Cartridge faceplate UI (Linux/X11 captures)|plugin/source/faceplate.cpp|UI captures|every plate, Dual, Ping Pong, focus, typing, min/max, exchange; panel static|implemented|
+|Faceplate on Windows/FL, DPI, UI stress|plugin/|T18|captures and timing on target|pending|
 |Owner listening / blind test|—|T19|owner decision|pending|
 |Windows x64 release zip|packaging|§14.3|4_Audio_NINAIVU_v0.1.0_Windows_x64.zip|blocked|

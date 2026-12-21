@@ -1,1 +1,1 @@
-{"id":"P05_prng","title":"xorshift32 <<13 >>17 <<5 from 0x4E494E41 matches the reference sequence (§08.2)","verdict":"pass","seconds":0.000190963,"build":"NINAIVU 0.1.0 rev 5ec9c087c053 gcc 13.3.0 NDEBUG","metrics":{},"failures":[]}
+{"id":"P05_prng","title":"xorshift32 <<13 >>17 <<5 from 0x4E494E41 matches the reference sequence (§08.2)","verdict":"pass","seconds":0.000166016,"build":"NINAIVU 0.1.0 rev 5ec9c087c053 gcc 13.3.0 NDEBUG","metrics":{},"failures":[]}

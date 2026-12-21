@@ -1,1 +1,1 @@
-{"id":"P09_state_chunk","title":"NNV1 chunk: round trip, fixtures, transactional rejection (§12.2)","verdict":"pass","seconds":0.000162499,"build":"NINAIVU 0.1.0 rev 5ec9c087c053 gcc 13.3.0 NDEBUG","metrics":{"chunk_bytes":436,"truncations_rejected_or_valid_prefix":436},"failures":[]}
+{"id":"P09_state_chunk","title":"NNV1 chunk: round trip, fixtures, transactional rejection (§12.2)","verdict":"pass","seconds":0.000166228,"build":"NINAIVU 0.1.0 rev 5ec9c087c053 gcc 13.3.0 NDEBUG","metrics":{"chunk_bytes":436,"truncations_rejected_or_valid_prefix":436},"failures":[]}

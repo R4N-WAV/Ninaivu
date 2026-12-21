@@ -1,4 +1,4 @@
-{"build":"NINAIVU 0.1.0 rev b46ea338fcd9 gcc 13.3.0 NDEBUG","bundle":"build/plugin/VST3/Release/NINAIVU.vst3","checks":[
+{"build":"NINAIVU 0.1.0 rev 7b4b2bba26b7 gcc 13.3.0 NDEBUG","bundle":"build/plugin/VST3/Release/NINAIVU.vst3","checks":[
 {"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[512..] peak |host-harness| = 0"},
 {"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[127..] peak |host-harness| = 0"},
 {"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[4096..] peak |host-harness| = 0"},
