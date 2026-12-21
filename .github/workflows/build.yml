@@ -32,17 +32,31 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/vst3sdk" rev-parse HEAD)" = 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
       - name: Configure
         shell: bash
-        run: cmake -S . -B build/win -G "Visual Studio 17 2022" -A x64 -DNNV_BUILD_PLUGIN=ON -DNNV_SDK_ROOT="$RUNNER_TEMP/vst3sdk"
+        run: cmake -S . -B build/win -G "Visual Studio 17 2022" -A x64 -DNNV_BUILD_PLUGIN=ON -DNNV_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DNNV_POSTBUILD_CHECKS=OFF
       - name: Build
         run: cmake --build build/win --config Release --parallel
+      - name: moduleinfo.json (moduleinfotool, as the SDK's post-build step would)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(NINAIVU VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $b = "build/win/VST3/Release/NINAIVU.vst3"
+          & build/win/bin/Release/moduleinfotool.exe -create -version $ver -path $b -output "$b/Contents/Resources/moduleinfo.json"
+          $c = $LASTEXITCODE
+          Write-Host ("moduleinfotool exit {0} (0x{0:X8})" -f $c)
+          if ($c -ne 0) { throw "moduleinfotool failed" }
+          Get-Content "$b/Contents/Resources/moduleinfo.json" | Select-Object -First 30
       - name: Engine and preset tests
         run: ctest --test-dir build/win -C Release --output-on-failure --timeout 1200
       - name: VST3 validator (built bundle)
         shell: bash
         run: |
           v=$(find build/win -name validator.exe | head -1)
-          "$v" -e build/win/VST3/Release/NINAIVU.vst3 | tee validator.log
-          grep -q "0 tests failed" validator.log
+          set +e
+          "$v" -e build/win/VST3/Release/NINAIVU.vst3 > validator.log 2>&1
+          code=$?
+          tail -5 validator.log
+          echo "validator exit $code"
+          grep -q " 0 tests failed" validator.log && [ $code -eq 0 ]
       - name: Package (portable zip + Inno installer)
         shell: pwsh
         run: |
