@@ -36,7 +36,8 @@ jobs:
       - name: Build
         run: |
           cmake --build build/win --config Release --parallel
-          cmake --build build/win --config Release --target moduleinfotool validator
+          cmake --build build/win --config Release --target moduleinfotool
+          cmake --build build/win --config Release --target validator
       - name: moduleinfo.json (moduleinfotool, as the SDK's post-build step would)
         shell: pwsh
         run: |
