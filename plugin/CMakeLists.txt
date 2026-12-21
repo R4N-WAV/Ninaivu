@@ -50,6 +50,15 @@ if(SMTG_WIN)
   target_sources(NINAIVU PRIVATE resource/ninaivu.rc)
 endif()
 
+# With the post-build checks off (CI runs them as steps), still build the tools they use
+if(NOT NNV_POSTBUILD_CHECKS)
+  foreach(t moduleinfotool validator)
+    if(TARGET ${t})
+      add_dependencies(NINAIVU ${t})
+    endif()
+  endforeach()
+endif()
+
 # Stand-alone validator target path for reports and packaging scripts
 get_target_property(NNV_PLUGIN_PACKAGE_PATH NINAIVU SMTG_PLUGIN_PACKAGE_PATH)
 if(TARGET validator)
