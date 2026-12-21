@@ -56,7 +56,9 @@ if(TARGET validator)
     DEPENDS NINAIVU validator VERBATIM)
 endif()
 
-# Host-equivalence tool: loads the built bundle through the SDK hosting API (Phase 5 evidence)
+# Host-equivalence tool: loads the built bundle through the SDK hosting API (Phase 5 evidence). Linux only: it uses
+# the SDK's Linux module loader.
+if(SMTG_LINUX)
 add_executable(nnv_hosttest ${CMAKE_SOURCE_DIR}/tools/hosttest/main.cpp
   ${NNV_SDK_ROOT}/public.sdk/source/vst/hosting/module.cpp
   ${NNV_SDK_ROOT}/public.sdk/source/vst/hosting/module_linux.cpp
@@ -70,3 +72,4 @@ add_executable(nnv_hosttest ${CMAKE_SOURCE_DIR}/tools/hosttest/main.cpp
   ${NNV_SDK_ROOT}/public.sdk/source/common/memorystream.cpp)
 target_link_libraries(nnv_hosttest PRIVATE sdk_hosting nnv_toolkit ${CMAKE_DL_LIBS})
 target_include_directories(nnv_hosttest PRIVATE ${NNV_SDK_ROOT})
+endif()

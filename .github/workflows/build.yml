@@ -1,0 +1,121 @@
+# Ninaivu: Windows x64 build, tests, VST3 validator, installer test; and the R4N release publisher.
+# Every push builds and tests. A release is published ONLY when one is requested (a v* tag, the "release" input of a
+# manual run, or .github/r4n/release.json); otherwise the publish job reports "nothing to publish".
+# See the R4N launcher's docs/PUBLISHING.md. PRODUCT_ID r4n.ninaivu is permanent and never reused.
+name: build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Version to publish, e.g. 0.1.0 (must equal the version in CMakeLists.txt). Empty: build only.'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: VST3 SDK v3.8.1_build_84 (pinned)
+        shell: bash
+        run: |
+          git clone --depth 1 --branch v3.8.1_build_84 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk "$RUNNER_TEMP/vst3sdk"
+          test "$(git -C "$RUNNER_TEMP/vst3sdk" rev-parse HEAD)" = 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build/win -G "Visual Studio 17 2022" -A x64 -DNNV_BUILD_PLUGIN=ON -DNNV_SDK_ROOT="$RUNNER_TEMP/vst3sdk"
+      - name: Build
+        run: cmake --build build/win --config Release --parallel
+      - name: Engine and preset tests
+        run: ctest --test-dir build/win -C Release --output-on-failure --timeout 1200
+      - name: VST3 validator (built bundle)
+        shell: bash
+        run: |
+          v=$(find build/win -name validator.exe | head -1)
+          "$v" -e build/win/VST3/Release/NINAIVU.vst3 | tee validator.log
+          grep -q "0 tests failed" validator.log
+      - name: Package (portable zip + Inno installer)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(NINAIVU VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Compress-Archive -Path build/win/VST3/Release/NINAIVU.vst3 -DestinationPath out/Ninaivu-VST3.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=$ver" "/DBundleDir=$PWD\build\win\VST3\Release\NINAIVU.vst3" "/DOutDir=$PWD\out" packaging\ninaivu.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+      - name: Installer test (silent install, files, Apps & Features, validator, uninstall)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(NINAIVU VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $p = Start-Process out/Ninaivu-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "silent install exit $($p.ExitCode)" }
+          $dst = "$env:CommonProgramFiles\VST3\NINAIVU.vst3"
+          $built = Get-FileHash build/win/VST3/Release/NINAIVU.vst3/Contents/x86_64-win/NINAIVU.vst3
+          $inst = Get-FileHash "$dst/Contents/x86_64-win/NINAIVU.vst3"
+          if ($built.Hash -ne $inst.Hash) { throw "installed module differs from the built one" }
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1'
+          $e = Get-ItemProperty $key
+          if ($e.DisplayVersion -ne $ver) { throw "DisplayVersion $($e.DisplayVersion) != $ver" }
+          if (!$e.InstallLocation -or !$e.UninstallString) { throw "Apps & Features entry incomplete" }
+          $v = Get-ChildItem -Recurse -Filter validator.exe build/win | Select-Object -First 1
+          & $v.FullName -e $dst | Tee-Object installed_validator.log
+          if (!(Select-String -Path installed_validator.log -Pattern '0 tests failed' -Quiet)) { throw "validator failed on the installed bundle" }
+          $u = ($e.UninstallString -replace '"', '')
+          $q = Start-Process $u -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($q.ExitCode -ne 0) { throw "silent uninstall exit $($q.ExitCode)" }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dst/Contents/x86_64-win/NINAIVU.vst3") { throw "uninstall left the module behind" }
+          Write-Host "installer test passed ($ver)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ninaivu-windows-x64
+          path: |
+            out/Ninaivu-Setup.exe
+            out/Ninaivu-VST3.zip
+            validator.log
+            installed_validator.log
+          if-no-files-found: error
+
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ninaivu-windows-x64
+          path: dist
+      - name: innoextract (for the manifest)
+        run: sudo apt-get install -y innoextract >/dev/null
+      - name: Publish a release if one was requested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.release }}
+          PRODUCT_ID: r4n.ninaivu
+          DISPLAY_NAME: Ninaivu
+          DESCRIPTION: "Tape delay with five swappable cartridges (Ripple, Resonance, Fold, Grain, Pitch) in the echo path."
+          CATEGORY: Effect
+          FAMILY: inno
+          UNINSTALL_KEY: "{6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1"
+          BUNDLE_NAME: NINAIVU.vst3
+          SETUP: dist/out/Ninaivu-Setup.exe
+          ZIP: dist/out/Ninaivu-VST3.zip
+          VERSION_FILE: CMakeLists.txt
+          VERSION_REGEX: 'project\(NINAIVU VERSION ([0-9]+\.[0-9]+\.[0-9]+)'
+        run: |
+          [ -f "$SETUP" ] || SETUP=dist/Ninaivu-Setup.exe
+          [ -f "$ZIP" ] || ZIP=dist/Ninaivu-VST3.zip
+          export SETUP ZIP
+          bash .github/r4n/publish.sh
