@@ -2,6 +2,7 @@
 // smoothers, transport law, state chunk.
 #include "analysis.hpp"
 #include "test.hpp"
+#include <ninaivu/simd.hpp>
 #include <ninaivu/state.hpp>
 #include <ninaivu/tape.hpp>
 #include <cstring>
@@ -301,4 +302,33 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
     auto d = encodeState(Snapshot::defaults());
     const uint8_t golden[] = {'N', 'N', 'V', '1', 1, 0, 0, 0, 34, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0};
     t.expect(std::memcmp(d.data(), golden, sizeof golden) == 0, "default chunk prefix matches golden bytes");
+}
+
+TEST_CASE("P10_scalar_regression", "Optimised (8-lane) dot products vs strict scalar reference on full renders (§14.2)") {
+    for (int cart : {-1, 0, 1, 2, 3, 4}) {
+        nnvtool::Fixture fx = na::baseFixture(48000, 48000);
+        nnvtool::genVoice(fx.input, 180, 0, fx.frames, 2);
+        na::setPhys(fx, kMix, 60);
+        na::setPhys(fx, kFeedback, 60);
+        na::setPhys(fx, kSaturation, 50);
+        na::setIdx(fx, kProcessorOn, cart >= 0 ? 1 : 0);
+        if (cart >= 0) na::setIdx(fx, kCartridge, cart);
+        setScalarReference(true);
+        auto ref = nnvtool::render(fx);
+        setScalarReference(false);
+        auto opt = nnvtool::render(fx);
+        double pk = 0, er = 0, ey = 0;
+        for (size_t i = 0; i < ref.out.L.size(); ++i) {
+            const double d = static_cast<double>(opt.out.L[i]) - ref.out.L[i];
+            pk = std::max(pk, std::fabs(d));
+            er += d * d;
+            ey += static_cast<double>(ref.out.L[i]) * ref.out.L[i];
+        }
+        const std::string k = cart < 0 ? "base" : std::string(kCartridgeNames[static_cast<size_t>(cart)]);
+        const double dbr = 10 * std::log10(er / ey + 1e-300);
+        // Pitch's discrete peak/track decisions can amplify float rounding differences (see L-03): reported only
+        if (cart == 4) t.metric(k + "_residual_dbr", dbr);
+        else t.expectRange(k + "_residual_dbr", dbr, -400, -100);
+        t.metric(k + "_peak_abs_diff", pk);
+    }
 }

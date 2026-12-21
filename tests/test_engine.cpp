@@ -363,6 +363,30 @@ TEST_CASE("T05_feedback", "Linear returns 1,.5,.25 within .001; f=.94 every mode
             t.metric(k + "_emergency_wet_knee_samples", static_cast<double>(r.diag.emergencyWetKnee));
             t.metric(k + "_max_tape_abs", r.diag.maxTapeAbs);
         }
+    // every cartridge in LOOP at maximum feedback: bounded, no stuck note after the input stops
+    for (int c = 0; c < 5; ++c)
+        for (double amt : {40.0, 100.0}) {
+            Fixture fx = freeFixture(F, 180, static_cast<int64_t>(F * 40));
+            na::setPhys(fx, kFeedback, 94);
+            na::setIdx(fx, kProcessorOn, 1);
+            na::setIdx(fx, kCartridge, c);
+            na::setIdx(fx, kRoute, 1);
+            na::setPhys(fx, kAmount, amt);
+            na::setPhys(fx, kResTune, 57);
+            genVoice(fx.input, 220, 0, static_cast<int64_t>(F * 2), 3);
+            genSine(fx.input, 220, 0.3, static_cast<int64_t>(F * 2), static_cast<int64_t>(F * 1), 5); // in-tune sustained note
+            auto r = render(fx);
+            auto y = na::chan(r.out.L);
+            const std::string k = std::string(kCartridgeNames[static_cast<size_t>(c)]) + "_loop_amt" + std::to_string(static_cast<int>(amt));
+            const double atStop = na::rms(y, static_cast<size_t>(3.0 * F), static_cast<size_t>(4.0 * F));
+            const double late = na::rms(y, static_cast<size_t>(12.0 * F), static_cast<size_t>(14.0 * F));
+            t.metric(k + "_level_after_stop_db", na::db(atStop));
+            t.metric(k + "_level_9s_later_db", na::db(late));
+            t.expect(late < atStop * 0.1, k + " decays by > 20 dB within 9 s after input stops (no stuck note)");
+            t.expect(r.diag.tailTerminations == 0 && r.diag.quarantines == 0, k + " no emergency fade or quarantine");
+            t.metric(k + "_level_35_40s_db", na::db(na::rms(y, static_cast<size_t>(35.0 * F), static_cast<size_t>(40.0 * F))));
+            t.expect(r.diag.quietClears >= 1, k + " natural quiet reached (no low-level limit cycle)");
+        }
     // natural quiet is reached (no emergency fade) for a short high-feedback echo
     Fixture q = freeFixture(F, 60, static_cast<int64_t>(F * 40));
     na::setPhys(q, kFeedback, 94);

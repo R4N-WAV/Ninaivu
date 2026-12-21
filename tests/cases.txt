@@ -29,3 +29,4 @@ S03_exchange
 S04_tempo
 S05_pitch_timing
 S06_memory_lifecycle
+P10_scalar_regression

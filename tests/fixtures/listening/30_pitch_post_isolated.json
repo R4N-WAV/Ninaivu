@@ -18,7 +18,8 @@
    "f0": 200,
    "sample": 48000,
    "length": 21600,
-   "seed": 3
+   "seed": 3,
+   "gainDb": 13
   }
  ],
  "parameters": {

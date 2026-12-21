@@ -9,7 +9,7 @@ def fx(name, desc, params, stim, frames=F*8, tempo=140, events=None):
     d = {"schema": 1, "description": desc + " [SYNTHETIC stand-in, not a real vocal]", "rate": F, "frames": frames,
          "blocks": [512], "tempo": [{"sample": 0, "bpm": tempo}], "stimulus": stim, "parameters": params, "events": events or []}
     json.dump(d, open(os.path.join(out, name + '.json'), 'w'), indent=1)
-voice = [{"kind": "voice", "f0": 185, "sample": F, "length": F*5, "seed": 2}]
+voice = [{"kind": "voice", "f0": 185, "sample": F, "length": F*5, "seed": 2, "gainDb": 13}]  # ~ -20 dBFS RMS, -6 dBFS peak
 voice_drums = voice + [{"kind": "drums", "bpm": 140, "sample": F, "length": F*5, "seed": 5}]
 slap = {"10": "Single", "11": "Sync", "14": "1/32", "16": 0, "17": 0, "18": 12, "23": 22, "30": False}
 fx("01_slap140_isolated", "1/32 at 140 BPM, low drive, voice alone", slap, voice)
@@ -29,7 +29,7 @@ for c in ["Ripple", "Resonance", "Fold", "Grain", "Pitch"]:
     fx(f"22_{c.lower()}_post_drums", f"{c} cartridge, 1/4 throw, POST, percussive input", {**throw, "31": c, "33": "POST"},
        [{"kind": "drums", "bpm": 140, "sample": F, "length": F*4, "seed": 5}])
 iso = {**throw, "31": "Pitch", "32": 100, "23": 100, "17": 65, "140": -2, "141": 0}
-burst = [{"kind": "voice", "f0": 200, "sample": F, "length": int(F*0.45), "seed": 3}]
+burst = [{"kind": "voice", "f0": 200, "sample": F, "length": int(F*0.45), "seed": 3, "gainDb": 13}]
 fx("30_pitch_post_isolated", "Pitch -2 POST isolated throw (each echo -2)", {**iso, "33": "POST"}, burst, frames=F*5, tempo=120)
 fx("31_pitch_loop_isolated", "Pitch -2 LOOP isolated throw (-2, -4, -6...)", {**iso, "33": "LOOP"}, burst, frames=F*5, tempo=120)
 # bench variants A/B for the tape voice (§05.1): linear vs memoryless vs full, same level

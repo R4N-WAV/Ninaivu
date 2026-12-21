@@ -105,6 +105,10 @@ static bool parseStimulus(const Json& s, Fixture& fx, std::string& err, const st
     auto items = [&](auto&& f) -> bool { if (s.type == Json::Array) { for (auto& x : s.arr) if (!f(x)) return false; return true; } return f(s); };
     return items([&](const Json& x) -> bool {
         const std::string k = x.strOr("kind", "silence");
+        // render each item into a scratch buffer so "gainDb" applies to that item only
+        Audio item; item.rate = a.rate; item.L.assign(a.L.size(), 0.f); item.R.assign(a.R.size(), 0.f);
+        Audio& dst = a;
+        Audio& a = item;
         const double ms = fx.rate / 1000.0;
         const int64_t at = static_cast<int64_t>(x.numOr("sample", 0));
         const int64_t len = x.get("lengthMs") ? static_cast<int64_t>(x.numOr("lengthMs", 0) * ms) : static_cast<int64_t>(x.numOr("length", static_cast<double>(fx.frames - at)));
@@ -123,6 +127,8 @@ static bool parseStimulus(const Json& s, Fixture& fx, std::string& err, const st
         } else if (k != "silence") { err = "unknown stimulus " + k; return false; }
         if (x.boolOr("monoLeft", false)) std::fill(a.R.begin(), a.R.end(), 0.f);
         if (x.boolOr("antiphase", false)) for (auto& v : a.R) v = -v;
+        const float g = static_cast<float>(std::pow(10.0, x.numOr("gainDb", 0.0) / 20.0));
+        for (size_t i = 0; i < a.L.size(); ++i) { dst.L[i] += g * a.L[i]; dst.R[i] += g * a.R[i]; }
         return true;
     });
 }

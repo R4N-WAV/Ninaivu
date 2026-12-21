@@ -18,7 +18,8 @@
    "f0": 185,
    "sample": 48000,
    "length": 240000,
-   "seed": 2
+   "seed": 2,
+   "gainDb": 13
   },
   {
    "kind": "drums",

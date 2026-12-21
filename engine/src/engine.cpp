@@ -583,8 +583,11 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     const double Eb = eb_.tick(std::max(bL * bL, bR * bR));
     const double Er = er_.tick(std::max(rL * rL, rR * rR));
     if (dc_.returnProtection) {
-        const double ratio = std::min(1.0, std::sqrt((Eb + 1e-8) / (Er + 1e-8)));
-        const double tgt = 1.0 + w * (ratio - 1.0);
+        // D-009: the ratio is applied un-interpolated (pack: interpolated from 1 by w). It equals 1 whenever the
+        // return carries no more energy than b, so it only engages when a cartridge adds loop energy; the
+        // interpolated form leaves a (1-w) floor that lets resonant LOOP gain exceed 1 (stuck notes).
+        const double ratio = std::min(1.0, std::sqrt((Eb + 1e-20) / (Er + 1e-20))); // D-010: eps 1e-8 -> 1e-20
+        const double tgt = (w > 0.0) ? ratio : 1.0;
         const double c = (tgt < energyF_) ? efAtt_ : efRel_;
         energyF_ = c * energyF_ + (1.0 - c) * tgt;
         if (energyF_ < diag_.minEnergyFactor) diag_.minEnergyFactor = energyF_;
