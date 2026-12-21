@@ -1,0 +1,20 @@
+{"build":"NINAIVU 0.1.0 rev b46ea338fcd9 gcc 13.3.0 NDEBUG","bundle":"build/plugin/VST3/Release/NINAIVU.vst3","checks":[
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[512..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[127..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json blocks[4096..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_pitch_loop_voice.json blocks[512..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_pitch_loop_voice.json blocks[127..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_pitch_loop_voice.json blocks[4096..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_grain_loop_voice.json blocks[512..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_grain_loop_voice.json blocks[127..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/21_grain_loop_voice.json blocks[4096..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/10_pingpong.json blocks[512..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/10_pingpong.json blocks[127..] peak |host-harness| = 0"},
+{"id":"H1_host_equals_harness","verdict":"pass","detail":"tests/fixtures/listening/10_pingpong.json blocks[4096..] peak |host-harness| = 0"},
+{"id":"H1b_oversized_chunking","verdict":"pass","detail":"tests/fixtures/listening/02_slap140_with_drums.json oversized 4096 vs limit 1000: peak = 0"},
+{"id":"H1b_oversized_chunking_report","verdict":"pass","detail":"tests/fixtures/listening/21_pitch_loop_voice.json oversized 4096 vs limit 1000: peak = 0"},
+{"id":"H1b_oversized_chunking","verdict":"pass","detail":"tests/fixtures/listening/21_grain_loop_voice.json oversized 4096 vs limit 1000: peak = 0"},
+{"id":"H1b_oversized_chunking","verdict":"pass","detail":"tests/fixtures/listening/10_pingpong.json oversized 4096 vs limit 1000: peak = 0"},
+{"id":"H2_state_chunks","verdict":"pass","detail":"truncated/NaN/junk rejected, valid restored, getState round-trips hidden bank value"},
+{"id":"H3_layouts","verdict":"pass","detail":"5.1 out rejected=1; mono->mono err 0; mono->stereo err 0"}
+],"verdict":"pass"}

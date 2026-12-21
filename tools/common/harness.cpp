@@ -211,9 +211,30 @@ RenderResult render(const Fixture& fxIn, TraceSink* trace, bool timeCallbacks, E
     rr.out.rate = fx.rate;
     rr.out.L.assign(static_cast<size_t>(fx.frames), 0.f);
     rr.out.R.assign(static_cast<size_t>(fx.frames), 0.f);
+    std::vector<double> dummy;
+    driveBlocks(fx, [&](uint32_t id) { return e.paramNormalized(id); },
+                [&](int64_t pos, int n, const std::vector<ParamPoint>& pts, const Clock& clk) {
+        const float* iL = fx.input.L.data() + pos; const float* iR = fx.input.R.data() + pos;
+        float* oL = rr.out.L.data() + pos; float* oR = rr.out.R.data() + pos;
+        if (timeCallbacks) {
+            const auto t0 = std::chrono::steady_clock::now();
+            e.process(iL, iR, oL, oR, n, pts.data(), static_cast<int>(pts.size()), clk);
+            const auto t1 = std::chrono::steady_clock::now();
+            rr.callbackSeconds.push_back(std::chrono::duration<double>(t1 - t0).count());
+            rr.callbackFrames.push_back(n);
+        } else {
+            e.process(iL, iR, oL, oR, n, pts.data(), static_cast<int>(pts.size()), clk);
+        }
+    });
+    rr.diag = e.diagnostics();
+    e.setTrace(nullptr);
+    return rr;
+}
+
+void driveBlocks(const Fixture& fx, const std::function<double(uint32_t)>& initial, const BlockFn& fn) {
     // current normalized value per id (for ramp boundary values)
     std::map<uint32_t, std::pair<int64_t, double>> last; // id -> (sample, value) of last delivered point
-    for (int i = 0; i < kNumParams; ++i) last[desc(i).id] = {-1, e.paramNormalized(desc(i).id)};
+    for (int i = 0; i < kNumParams; ++i) last[desc(i).id] = {-1, initial(desc(i).id)};
     std::vector<ParamPoint> pts; pts.reserve(8192);
     size_t evi = 0; int64_t pos = 0; size_t bi = 0;
     const auto& blocks = fx.blocks.empty() ? std::vector<int>{512} : fx.blocks;
@@ -251,22 +272,9 @@ RenderResult render(const Fixture& fxIn, TraceSink* trace, bool timeCallbacks, E
         }
         Clock clk; clk.playing = true; clk.projectSample = pos;
         for (auto& t : fx.tempo) if (t.sample <= pos) { clk.bpm = t.bpm; clk.tempoValid = t.valid; }
-        const float* iL = fx.input.L.data() + pos; const float* iR = fx.input.R.data() + pos;
-        float* oL = rr.out.L.data() + pos; float* oR = rr.out.R.data() + pos;
-        if (timeCallbacks) {
-            const auto t0 = std::chrono::steady_clock::now();
-            e.process(iL, iR, oL, oR, n, pts.data(), static_cast<int>(pts.size()), clk);
-            const auto t1 = std::chrono::steady_clock::now();
-            rr.callbackSeconds.push_back(std::chrono::duration<double>(t1 - t0).count());
-            rr.callbackFrames.push_back(n);
-        } else {
-            e.process(iL, iR, oL, oR, n, pts.data(), static_cast<int>(pts.size()), clk);
-        }
+        fn(pos, n, pts, clk);
         pos += n;
     }
-    rr.diag = e.diagnostics();
-    e.setTrace(nullptr);
-    return rr;
 }
 
 std::string buildFingerprint() {

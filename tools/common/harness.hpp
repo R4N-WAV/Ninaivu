@@ -3,6 +3,7 @@
 #include "json.hpp"
 #include "wav.hpp"
 #include <ninaivu/engine.hpp>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,11 @@ struct RenderResult {
 // normalized curves (boundary values at block ends for ramps in progress).
 RenderResult render(const Fixture& fx, nnv::TraceSink* trace = nullptr, bool timeCallbacks = false,
                     nnv::Engine* reuse = nullptr);
+
+// Generic block driver: delivers exactly the per-block normalized points that render() uses.
+// initial(id) must return the processor's starting normalized value for each id.
+using BlockFn = std::function<void(int64_t pos, int n, const std::vector<nnv::ParamPoint>& pts, const nnv::Clock& clk)>;
+void driveBlocks(const Fixture& fx, const std::function<double(uint32_t)>& initial, const BlockFn& fn);
 
 std::string buildFingerprint();
 

@@ -1,0 +1,27 @@
+# NINAIVU v0.1.0 — Decision log
+
+Each entry: what changed relative to the data pack baseline, why, evidence, affected tests. "Pack" = Engineering and DSP Data Pack v0.1.0.
+
+| ID | Decision | Rationale and evidence | Tests |
+|---|---|---|---|
+| D-001 | New project: native Steinberg VST3 SDK + VSTGUI route, CMake, C++20. | Repository was empty (no prior conventions, IDs or assets). Pack §12.1. | — |
+| D-002 | All work done in a Linux x86_64 container (gcc 13.3, clang 18). | No Windows machine, FL Studio, reference CPU or owner audio available in this environment. Windows/FL/listening gates are marked **blocked/pending**, never passed. | T17–T19 |
+| D-003 | The T01 timing diagnostic (`linearFirPairOnly`) also bypasses the fixed 15.2 kHz LP / 25 Hz HP and the user cuts. | The 25 Hz HP alone adds ≈4.8 samples group delay at 200 Hz, which would swamp a .05-sample phase-slope gate. Production onset is reported separately in T01 metrics. | T01 |
+| D-004 | The first processed block after any reset initialises the transport at the target for the tempo it delivers (no glide). | Found by T01: reset ran with the 120 BPM fallback before the host tempo arrived, so the head was still gliding (0.088 sample error). Pack §11.2 "host project open initializes immediately". | T01, S04 |
+| D-005 | Tape and slot histories invalidate in O(1) (valid-from index). Pitch rings (≤ 64 KiB at 48 kHz) are cleared with memset on reset rather than generation tags. | Bounded, small; simpler and verifiable. | P03, T16 |
+| D-006 | Amount exactly 0 with Processor On keeps the cartridge running. | Output is bit-identical to processor-off (T06), raising Amount is instant without warm-up; costs CPU while dormant. Revisit if CPU budget requires. | T06 |
+| D-007 | Pitch track matching uses peak **bin location** distance (tolerance = pack frequency tolerance converted to bins) instead of instantaneous-frequency distance. | Hann sidelobe peaks of one sinusoid all report the same frequency; the strongest peak could inherit a sidelobe track's correction phase → OLA cancellation dips (0.24 → 0.09 envelope, ±25 cent errors in T14). After: flat envelope, 392.0 ± 0.3 Hz. | T12, T14 |
+| D-008 | Resonance soft knee (thr .65, asymptote 1.25) computes its gain from a linked instant-attack / 80 ms-release peak envelope, not the instantaneous sample. | Instantaneous knee squared sustained in-tune notes (edges 0.23/sample, audible click in S03). After: sustained H3 −43.6 dBc, peak still ≤ 1.25; low-level pitch/T60 untouched. Pack §07.2 "long notes do not flatten". | T09, S03 |
+| D-009 | LOOP energy guard applies min(1,√(Eb/Er)) **without** interpolating from 1 by w (still only when w > 0). | Pack form leaves a (1−w) floor; Resonance's ~100× small-signal modal gain then self-oscillated in LOOP (stuck note at −10.7 dBFS). The ratio is 1 whenever the return carries no more energy than b, so ordinary POST/LOOP behaviour is unchanged (T06, T14 still pass). | T05, T14 |
+| D-010 | Guard epsilon 1e−8 → 1e−20. | With 1e−8 the guard released below −80 dB and the resonant loop held a −65.7 dB limit cycle (emergency fade would fire at ~29 s). | T05 |
+| D-011 | FIR/sinc dot products use a fixed 8-lane accumulation order (plain C++, SSE2-vectorisable, no ISA assumption); strict sequential scalar path retained behind `setScalarReference`. | Strict float reductions cannot vectorise without fast-math. P10: optimised vs scalar ≈ −133 dBr on every configuration. | P10 |
+| D-012 | Drift sin() by rotating phasors, exact resync every 4096 samples. | Removes 2 libm sin per sample; per-sample and block-independent. | P08, T02, T15 |
+| D-013 | FFT on split re/im arrays, per-stage contiguous twiddles; one phasor per Pitch track (not per bin). | Measured hot spots (callgrind). 48k/512 Pitch p99 46% → 8.6% of callback on this Xeon. | P06, T12, P10 |
+| D-014 | T13 "no unstable boost" checks boost only (level rise < 3 dB); level drops are reported. | Formant 100% lowered envelope error on 4/4 clips but dropped level ≈3.1 dB on +5 st; a drop is not a boost. | T13 |
+| D-015 | Fold: lag shape uses latched (cycle-start) controls; the 0…0.05 depth bypass blend uses the smoothed, unlatched depth. | Keeps the bypass continuous while honouring cycle latching. | T10 |
+| D-016 | Grain: a new cohort is pre-rolled with births in the past (ages 0, L/4, L/2, 3L/4) so its windows are full immediately, then crossfades over max(oldL,newL). Changes < 2% relaunch after 50 ms of stability. | Pack §08.2 ("after the new windows have filled", "or a gesture settles"); 50 ms is an initial selection. | T11 |
+| D-017 | Single and Ping Pong use Time L / Division L for both heads; Dual uses L and R. | Pack "Single has linked times"; Ping Pong linkage not specified. | S01 |
+| D-018 | Host bypass ramps the wet-graph input with the same 8 ms raised cosine instead of switching it off after the fade. | Avoids recording a step into the tape that would later be heard on un-bypass. | T06 |
+| D-019 | Engine accepts ≤ 4096 automation points per call; the adapter splits larger blocks. | Fixed-size, allocation-free event linking. | T16 |
+| D-020 | Harness: zero-frame calls carry no timeline points (pure flushes); optional exact per-sample curve delivery. | A point at sample `pos` delivered in a flush is re-anchored at offset −1 by the next block (half-sample shift) — a harness artefact. | T15 |
+| D-021 | Pitch transient blend is a crossfade Y ← (1−α)Y + αX on bins ≥ 2 kHz with a 2–3 kHz ramp. | "1 kHz crossover ramp" around the 2.5 kHz split. | T12 |
