@@ -1,0 +1,1 @@
+{"id":"U02_session","title":"A/B slots keep their own state; copy/paste; edited mark; revert target","verdict":"pass","seconds":1.412e-05,"build":"NINAIVU 0.1.0 rev 73ac6e829c53 gcc 13.3.0 NDEBUG","metrics":{},"failures":[]}

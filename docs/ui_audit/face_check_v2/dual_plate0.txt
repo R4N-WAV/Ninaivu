@@ -1,0 +1,11 @@
+Face check: NINAIVU  (dual_0.png)
+  ok   F1 bar-zone contrast: 100.0 % of pixels pass (light ink, need 95 %); 95th-percentile contrast 13.5:1
+  ok   F2 bar zone clear: 0.00 % edge pixels (max 0.4 %)
+  ok   F3 plate reaches the top: bar zone vs declared plate colour #393836: ΔE 2.4 (max 12)
+  ok   F4 window size: 1200 x 560 (min 460 wide; with a 1-row bar at least 240 tall)
+  ok   F5 panel typography: 29 texts checked
+  ok   F6 print rule: all texts are print or display
+  ok   F7 render declarations: wear level 0, pipeline 4 UI KIT tools/light_panel scene_lib + render_rig (rig L1), ui/face_scene.py, light panel PASS
+  ok   F8 no clipping: 44 elements whole, inside the window and clear of the bar zone
+  ok   F9 proportion: margins 48/48, top/bottom 48/48, gaps [24]
+PASS

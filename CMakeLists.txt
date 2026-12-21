@@ -20,6 +20,7 @@ include(cmake/NnvCompilerFlags.cmake)
 include(cmake/NnvVersion.cmake)
 
 add_subdirectory(engine)
+add_subdirectory(presets)
 if(NNV_BUILD_TOOLS)
   add_subdirectory(tools)
 endif()

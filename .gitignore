@@ -5,3 +5,5 @@ build/
 __pycache__/
 evidence/**/*.wav
 evidence/**/*.csv
+ui/work/
+ui/fonts/

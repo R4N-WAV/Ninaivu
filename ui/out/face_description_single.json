@@ -1,0 +1,667 @@
+{
+ "product": "NINAIVU",
+ "inkMode": "light",
+ "barRows": 1,
+ "plateBase": "#393836",
+ "wearLevel": 0,
+ "renderPipeline": "4 UI KIT tools/light_panel scene_lib + render_rig (rig L1), ui/face_scene.py",
+ "lightPanel": "PASS",
+ "texts": [
+  {
+   "text": "TIME",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "NUDGE",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "FEEDBACK",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "MIX",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "SATURATION",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "LOW CUT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "HIGH CUT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "WIDTH",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "DUCK",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "AMOUNT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "SINGLE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "DUAL",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "PING PONG",
+   "role": "switchLabel",
+   "family": "Archivo",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "FREE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "SYNC",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "ON",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "POST",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "LOOP",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "RIPPLE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "RESONANCE",
+   "role": "switchLabel",
+   "family": "Archivo Narrow",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "FOLD",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "GRAIN",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "PITCH",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "RIPPLE",
+   "role": "sectionHeading",
+   "family": "Archivo Expanded",
+   "size": 13,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "RADIUS",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "DENSITY",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "DAMPING",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 11.5,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "(readouts and timing window)",
+   "role": "display",
+   "family": "IBM Plex Mono",
+   "size": 13,
+   "weight": 500,
+   "kind": "display"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Delay section",
+   "kind": "section",
+   "box": [
+    48,
+    88,
+    648,
+    424
+   ]
+  },
+  {
+   "name": "Cartridge slot",
+   "kind": "section",
+   "box": [
+    720,
+    88,
+    432,
+    424
+   ]
+  },
+  {
+   "name": "Cartridge plate",
+   "kind": "section",
+   "box": [
+    736,
+    148,
+    400,
+    272
+   ]
+  },
+  {
+   "name": "Tamil wordmark",
+   "kind": "wordmark",
+   "box": [
+    384,
+    100,
+    144,
+    40
+   ]
+  },
+  {
+   "name": "Time",
+   "kind": "control",
+   "box": [
+    88.0,
+    248.0,
+    128,
+    128
+   ]
+  },
+  {
+   "name": "Nudge",
+   "kind": "control",
+   "box": [
+    400.0,
+    160.0,
+    48,
+    48
+   ]
+  },
+  {
+   "name": "Nudge readout",
+   "kind": "display",
+   "box": [
+    460,
+    172,
+    92,
+    24
+   ]
+  },
+  {
+   "name": "Feedback",
+   "kind": "control",
+   "box": [
+    376.0,
+    264.0,
+    96,
+    96
+   ]
+  },
+  {
+   "name": "Feedback readout",
+   "kind": "display",
+   "box": [
+    376,
+    364,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Mix",
+   "kind": "control",
+   "box": [
+    536.0,
+    264.0,
+    96,
+    96
+   ]
+  },
+  {
+   "name": "Mix readout",
+   "kind": "display",
+   "box": [
+    536,
+    364,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Saturation",
+   "kind": "control",
+   "box": [
+    72.0,
+    408.0,
+    64,
+    64
+   ]
+  },
+  {
+   "name": "Saturation readout",
+   "kind": "display",
+   "box": [
+    56,
+    476,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Low Cut",
+   "kind": "control",
+   "box": [
+    196.0,
+    408.0,
+    64,
+    64
+   ]
+  },
+  {
+   "name": "Low Cut readout",
+   "kind": "display",
+   "box": [
+    180,
+    476,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "High Cut",
+   "kind": "control",
+   "box": [
+    320.0,
+    408.0,
+    64,
+    64
+   ]
+  },
+  {
+   "name": "High Cut readout",
+   "kind": "display",
+   "box": [
+    304,
+    476,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Width",
+   "kind": "control",
+   "box": [
+    444.0,
+    408.0,
+    64,
+    64
+   ]
+  },
+  {
+   "name": "Width readout",
+   "kind": "display",
+   "box": [
+    428,
+    476,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Duck",
+   "kind": "control",
+   "box": [
+    568.0,
+    408.0,
+    64,
+    64
+   ]
+  },
+  {
+   "name": "Duck readout",
+   "kind": "display",
+   "box": [
+    552,
+    476,
+    96,
+    20
+   ]
+  },
+  {
+   "name": "Amount",
+   "kind": "control",
+   "box": [
+    912.0,
+    444.0,
+    48,
+    48
+   ]
+  },
+  {
+   "name": "Amount readout",
+   "kind": "display",
+   "box": [
+    820,
+    456,
+    84,
+    24
+   ]
+  },
+  {
+   "name": "Plate knob 1",
+   "kind": "control",
+   "box": [
+    764.0,
+    276.0,
+    80,
+    80
+   ]
+  },
+  {
+   "name": "Plate readout 1",
+   "kind": "display",
+   "box": [
+    748,
+    360,
+    112,
+    20
+   ]
+  },
+  {
+   "name": "Plate knob 2",
+   "kind": "control",
+   "box": [
+    896.0,
+    276.0,
+    80,
+    80
+   ]
+  },
+  {
+   "name": "Plate readout 2",
+   "kind": "display",
+   "box": [
+    880,
+    360,
+    112,
+    20
+   ]
+  },
+  {
+   "name": "Plate knob 3",
+   "kind": "control",
+   "box": [
+    1028.0,
+    276.0,
+    80,
+    80
+   ]
+  },
+  {
+   "name": "Plate readout 3",
+   "kind": "display",
+   "box": [
+    1012,
+    360,
+    112,
+    20
+   ]
+  },
+  {
+   "name": "Single",
+   "kind": "control",
+   "box": [
+    64,
+    104,
+    96,
+    32
+   ]
+  },
+  {
+   "name": "Dual",
+   "kind": "control",
+   "box": [
+    164,
+    104,
+    96,
+    32
+   ]
+  },
+  {
+   "name": "Ping Pong",
+   "kind": "control",
+   "box": [
+    264,
+    104,
+    96,
+    32
+   ]
+  },
+  {
+   "name": "Free",
+   "kind": "control",
+   "box": [
+    548,
+    104,
+    64,
+    32
+   ]
+  },
+  {
+   "name": "Sync",
+   "kind": "control",
+   "box": [
+    616,
+    104,
+    64,
+    32
+   ]
+  },
+  {
+   "name": "On",
+   "kind": "control",
+   "box": [
+    744,
+    452,
+    64,
+    32
+   ]
+  },
+  {
+   "name": "Post",
+   "kind": "control",
+   "box": [
+    1012,
+    452,
+    64,
+    32
+   ]
+  },
+  {
+   "name": "Loop",
+   "kind": "control",
+   "box": [
+    1080,
+    452,
+    64,
+    32
+   ]
+  },
+  {
+   "name": "Ripple selector",
+   "kind": "control",
+   "box": [
+    728,
+    104,
+    80,
+    32
+   ]
+  },
+  {
+   "name": "Resonance selector",
+   "kind": "control",
+   "box": [
+    812,
+    104,
+    80,
+    32
+   ]
+  },
+  {
+   "name": "Fold selector",
+   "kind": "control",
+   "box": [
+    896,
+    104,
+    80,
+    32
+   ]
+  },
+  {
+   "name": "Grain selector",
+   "kind": "control",
+   "box": [
+    980,
+    104,
+    80,
+    32
+   ]
+  },
+  {
+   "name": "Pitch selector",
+   "kind": "control",
+   "box": [
+    1064,
+    104,
+    80,
+    32
+   ]
+  },
+  {
+   "name": "Timing display",
+   "kind": "display",
+   "box": [
+    64,
+    152,
+    296,
+    64
+   ]
+  }
+ ]
+}

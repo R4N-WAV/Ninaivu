@@ -1,0 +1,6 @@
+add_library(nnv_presets STATIC src/presets.cpp)
+target_include_directories(nnv_presets PUBLIC include)
+target_link_libraries(nnv_presets PUBLIC nnv_engine)
+if(WIN32)
+  target_link_libraries(nnv_presets PUBLIC shell32 ole32)
+endif()
