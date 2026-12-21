@@ -53,7 +53,9 @@ std::string formatNormalized(const ParamDesc& d, double u) { return formatPhysic
 
 bool parseText(const ParamDesc& d, const std::string& text, double& out) {
     std::string t;
-    for (char c : text) if (!std::isspace(static_cast<unsigned char>(c))) t += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    std::string src = text;
+    for (size_t p; (p = src.find("\xE2\x88\x92")) != std::string::npos;) src.replace(p, 3, "-");   // a true minus sign
+    for (char c : src) if (!std::isspace(static_cast<unsigned char>(c))) t += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (t.empty()) return false;
     if (isDiscrete(d) && d.domain != Domain::Integer) {
         for (int i = 0; i <= d.steps; ++i) {
@@ -87,7 +89,7 @@ bool parseText(const ParamDesc& d, const std::string& text, double& out) {
     double v = std::strtod(t.c_str(), &end);
     if (end == t.c_str() || !std::isfinite(v)) return false;
     const std::string unit(end);
-    if (unit.rfind("khz", 0) == 0) v *= 1000.0;
+    if (unit.rfind("k", 0) == 0) v *= 1000.0;   // "2k" and "2 kHz" both mean 2000 (CONTROL_BEHAVIOUR_SPEC §4)
     if (d.id == kResDecay && unit.rfind("ms", 0) == 0) v /= 1000.0;
     out = toNormalized(d, v); // clamps finite overrange (visible feedback in the editor)
     return true;

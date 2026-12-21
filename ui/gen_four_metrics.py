@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CHARS = [chr(c) for c in range(0x20, 0x7F)] + ["\u2026"]
 # preset names are typed by users: the mono font also carries Latin-1 and Latin Extended-A
-MONO_EXTRA = [chr(c) for c in range(0xA1, 0x180)]
+MONO_EXTRA = [chr(c) for c in range(0xA1, 0x180)] + ["\u2212"]   # and the true minus sign of readouts
 
 
 class OutlinePen(BasePen):

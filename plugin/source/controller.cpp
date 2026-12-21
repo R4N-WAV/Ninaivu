@@ -4,7 +4,16 @@
 #include "pluginterfaces/base/ustring.h"
 #include "pluginterfaces/vst/ivstplugview.h"
 #include <array>
+#include <cstdlib>
 #include <cstring>
+#if defined(_WIN32)
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#else
+#include <spawn.h>
+extern char** environ;
+#endif
 #if NNV_WITH_EDITOR
 #include "editor.h"
 #endif
@@ -73,25 +82,156 @@ tresult PLUGIN_API Controller::setComponentState(IBStream* state) {
     return kResultOk;
 }
 
-// Controller-only UI section (scale, last bank focus), same NNV1 framing with zero parameters.
+// Controller-only UI section, same NNV1 framing with zero parameters. The UI section is 12 bytes (scale, last bank
+// focus) that every reader understands, then an extension older readers skip (decodeState honours the section size):
+// u32 flags (bit 0: reduced motion), u32 preset-name length, the name (UTF-8).
 tresult PLUGIN_API Controller::setState(IBStream* state) {
     if (!state) return kResultFalse;
     std::vector<uint8_t> bytes;
     Snapshot s;
     if (!readAll(state, bytes, 4096) || !decodeState(bytes.data(), bytes.size(), s)) return kResultOk; // tolerate
     if (s.hasUi) ui = s.ui;
+    // the extension: after the 12-byte header (16) + the section size (4) + scale and bank (12)
+    const size_t ext = 16 + 4 + 12;
+    auto get32 = [&](size_t p) {
+        uint32_t v = 0;
+        for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(bytes[p + static_cast<size_t>(i)]) << (8 * i);
+        return v;
+    };
+    if (bytes.size() >= ext + 8) {
+        reducedMotion = (get32(ext) & 1u) != 0;
+        const uint32_t n = get32(ext + 4);
+        if (n <= 256 && bytes.size() >= ext + 8 + n) {
+            const std::string name(reinterpret_cast<const char*>(bytes.data() + ext + 8), n);
+            Snapshot cur;
+            cur.norm = liveValues();
+            const auto* e = presetStore().find(name);
+            Snapshot stored;
+            // the stored values of a known preset (for the edited mark), else the restored values themselves
+            if (!(e && presetStore().load(name, stored))) stored = cur;
+            if (!name.empty()) session.loaded(name, stored);
+        }
+    }
     return kResultOk;
 }
 
 tresult PLUGIN_API Controller::getState(IBStream* state) {
     if (!state) return kResultFalse;
-    std::vector<uint8_t> b = {'N', 'N', 'V', '1', 1, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0};
+    const std::string name = session.currentName();
+    const uint32_t uiSize = 12 + 8 + static_cast<uint32_t>(name.size());
+    std::vector<uint8_t> b = {'N', 'N', 'V', '1', 1, 0, 0, 0, 0, 0, 0, 0};
+    auto put32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(static_cast<uint8_t>(v >> (8 * i))); };
+    put32(uiSize);
     uint64_t sc;
     std::memcpy(&sc, &ui.scale, 8);
     for (int i = 0; i < 8; ++i) b.push_back(static_cast<uint8_t>(sc >> (8 * i)));
-    for (int i = 0; i < 4; ++i) b.push_back(static_cast<uint8_t>(ui.bankFocus >> (8 * i)));
+    put32(ui.bankFocus);
+    put32(reducedMotion ? 1u : 0u);
+    put32(static_cast<uint32_t>(name.size()));
+    b.insert(b.end(), name.begin(), name.end());
     int32 w = 0;
     return state->write(b.data(), static_cast<int32>(b.size()), &w);
+}
+
+// ---- presets ----------------------------------------------------------------------------------------------------
+nnv::presets::Store& Controller::presetStore() {
+    if (!store_) store_ = std::make_unique<nnv::presets::Store>(nnv::presets::defaultUserDir(), nnv::presets::defaultSettingsDir());
+    return *store_;
+}
+
+std::array<double, nnv::kNumParams> Controller::liveValues() const {
+    std::array<double, nnv::kNumParams> v{};
+    for (int i = 0; i < nnv::kNumParams; ++i) v[static_cast<size_t>(i)] = const_cast<Controller*>(this)->getParamNormalized(nnv::desc(i).id);
+    return v;
+}
+
+void Controller::applySnapshot(const Snapshot& s) {
+    for (int i = 0; i < nnv::kNumParams; ++i) {
+        const auto id = nnv::desc(i).id;
+        if (id == nnv::kBypass) continue;   // bypass is never part of a preset
+        const double v = s.norm[static_cast<size_t>(i)];
+        if (getParamNormalized(id) == v) continue;
+        beginEdit(id);
+        setParamNormalized(id, v);
+        performEdit(id, v);
+        endEdit(id);
+    }
+}
+
+bool Controller::loadPreset(const std::string& name) {
+    Snapshot s;
+    if (!presetStore().load(name, s)) return false;
+    applySnapshot(s);
+    session.loaded(name, s);
+    return true;
+}
+
+void Controller::stepPreset(int dir) { loadPreset(presetStore().neighbour(session.currentName(), dir)); }
+
+void Controller::revertPreset() { applySnapshot(session.stored()); }
+
+bool Controller::savePreset(const std::string& name, std::string& error) {
+    Snapshot s;
+    s.norm = liveValues();
+    if (!presetStore().save(name, s, &error)) return false;
+    session.loaded(name, s);
+    return true;
+}
+
+bool Controller::renamePreset(const std::string& to, std::string& error) {
+    const std::string from = session.currentName();
+    if (!presetStore().rename(from, to, &error)) return false;
+    session.loaded(to, session.stored());
+    return true;
+}
+
+bool Controller::deletePreset() {
+    const std::string name = session.currentName();
+    const auto* e = presetStore().find(name);
+    if (!e || e->factory) return false;
+    if (!presetStore().remove(name)) return false;
+    Snapshot cur;
+    cur.norm = liveValues();
+    session.loaded("Init", cur);   // the values stay; the deleted name is gone
+    return true;
+}
+
+void Controller::selectSlot(int slot) {
+    if (slot == session.activeSlot()) return;
+    applySnapshot(session.switchTo(slot, liveValues()));
+}
+
+void Controller::copySlot() { session.copy(liveValues()); }
+
+void Controller::pasteSlot() {
+    if (auto s = session.paste()) applySnapshot(*s);
+}
+
+void Controller::toggleBypass() {
+    const double v = bypassed() ? 0.0 : 1.0;   // one automation gesture
+    beginEdit(nnv::kBypass);
+    setParamNormalized(nnv::kBypass, v);
+    performEdit(nnv::kBypass, v);
+    endEdit(nnv::kBypass);
+}
+
+void Controller::showPresetFolder() {
+    const auto dir = presetStore().userDir();
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+#if defined(_WIN32)
+    ShellExecuteW(nullptr, L"open", dir.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+#if defined(__APPLE__)
+    const char* tool = "/usr/bin/open";
+#else
+    const char* tool = "xdg-open";
+#endif
+    const std::string path = dir.string();
+    char* argv[] = {const_cast<char*>(tool), const_cast<char*>(path.c_str()), nullptr};
+    pid_t pid;
+    posix_spawnp(&pid, tool, nullptr, nullptr, argv, environ);   // not waited for: the file browser runs on its own
+#endif
 }
 
 void PLUGIN_API Controller::onDataExchangeBlocksReceived(DataExchangeUserContextID, uint32 numBlocks, DataExchangeBlock* blocks, TBool) {

@@ -451,7 +451,13 @@ void TopBar::onMouseCancelEvent(MouseCancelEvent& e) { pressed_.clear(); invalid
 void TopBar::onMouseExitEvent(MouseExitEvent& e) { hover_.clear(); invalid(); e.consumed = true; }
 
 void TopBar::onKeyboardEvent(KeyboardEvent& e) {
-    if (e.type != EventType::KeyDown || focus_.empty()) return;
+    if (e.type != EventType::KeyDown) return;
+    if (focus_.empty()) {
+        if (e.virt != VirtualKey::Tab) return;
+        focusFirst(e.modifiers.has(ModifierKey::Shift));
+        e.consumed = true;
+        return;
+    }
     const auto o = keyOrder();
     auto it = std::find(o.begin(), o.end(), focus_);
     if (e.virt == VirtualKey::Tab) {
@@ -778,6 +784,7 @@ void PresetMenu::onKeyboardEvent(KeyboardEvent& e) {
     }
     default: break;
     }
+    if (e.virt == VirtualKey::Space) { typeChar(U' '); return; }
     if (e.character >= 32 && !e.modifiers.has(ModifierKey::Control) && !e.modifiers.has(ModifierKey::Super)) {
         typeChar(e.character);   // typing goes to search, across all categories and sources
         return;
@@ -919,6 +926,222 @@ void PresetMenu::draw(CDrawContext* ctx) {
     };
     mark({lay_.cats.x, lay_.cats.y, lay_.cats.w - 1, lay_.cats.h}, lay_.catsContent, st_.catScroll);
     mark(lay_.list, lay_.listContent, st_.listScroll);
+    setDirty(false);
+}
+
+// =================================================================================================================
+// sheets
+// =================================================================================================================
+namespace {
+constexpr float kSheetPad = 10.0f, kSheetRowH = 24.0f, kSheetHeadH = 30.0f, kSheetFootH = 34.0f, kKeyPad = 12.0f;
+} // namespace
+
+Sheet* Sheet::list(const CRect& editor, float barH, float anchorRight, const std::string& title, std::vector<Row> rows) {
+    auto* s = new Sheet(editor);
+    s->kind_ = Kind::list;
+    s->title_ = title;
+    s->rows_ = std::move(rows);
+    float w = 0;
+    for (auto& r : s->rows_) w = std::max(w, uiText(r.label).width() + (r.note.empty() ? 0.0f : uiText(r.note, 10.0f).width() + 16.0f));
+    w = std::max({w + 2 * kRowPadX + kStarBox + kRowGap, uiText(title).width() + 60.0f, 200.0f});
+    const float h = kSheetHeadH + static_cast<float>(s->rows_.size()) * kSheetRowH + kSheetPad;
+    const float right = std::min(anchorRight, static_cast<float>(editor.getWidth()) - pm::kSheetInsetX);
+    s->panel_ = {std::max(pm::kSheetInsetX, right - w), barH + pm::kSheetGapBelowBar, w, h};
+    s->layoutParts();
+    return s;
+}
+
+Sheet* Sheet::prompt(const CRect& editor, float barH, const std::string& title, const std::string& text, const std::string& okLabel,
+                     std::function<bool(const std::string&, std::string&)> onOk) {
+    auto* s = new Sheet(editor);
+    s->kind_ = Kind::prompt;
+    s->title_ = title; s->text_ = text; s->okLabel_ = okLabel; s->onOkText_ = std::move(onOk);
+    const float w = std::min(420.0f, static_cast<float>(editor.getWidth()) - 2 * pm::kSheetInsetX);
+    s->panel_ = {(static_cast<float>(editor.getWidth()) - w) * 0.5f, barH + pm::kSheetGapBelowBar, w, kSheetHeadH + 38.0f + 18.0f + kSheetFootH};
+    s->layoutParts();
+    return s;
+}
+
+Sheet* Sheet::confirm(const CRect& editor, float barH, const std::string& title, const std::string& message, const std::string& okLabel,
+                      std::function<void()> onOk) {
+    auto* s = new Sheet(editor);
+    s->kind_ = Kind::confirm;
+    s->title_ = title; s->message_ = message; s->okLabel_ = okLabel; s->onOk_ = std::move(onOk);
+    const float w = std::min(420.0f, static_cast<float>(editor.getWidth()) - 2 * pm::kSheetInsetX);
+    s->panel_ = {(static_cast<float>(editor.getWidth()) - w) * 0.5f, barH + pm::kSheetGapBelowBar, w, kSheetHeadH + 34.0f + kSheetFootH};
+    s->layoutParts();
+    return s;
+}
+
+void Sheet::layoutParts() {
+    parts_.clear();
+    const float w = panel_.w, h = panel_.h;
+    const float closeW = menuSymbolWidth(0x2715) + 2 * kKeyPad;
+    parts_.push_back({"close", {w - pm::kLayoutPadX - closeW, (kSheetHeadH - pm::kLayoutTabHeight) * 0.5f + 2, closeW, pm::kLayoutTabHeight}});
+    if (kind_ == Kind::list) {
+        for (size_t i = 0; i < rows_.size(); ++i)
+            parts_.push_back({"row" + std::to_string(i), {0, kSheetHeadH + static_cast<float>(i) * kSheetRowH, w, kSheetRowH}});
+        return;
+    }
+    if (kind_ == Kind::prompt) parts_.push_back({"field", {kSheetPad, kSheetHeadH + 6, w - 2 * kSheetPad, topbar::kControlHeight}});
+    const float okW = uiText(okLabel_).width() + 2 * kKeyPad, cancelW = uiText("Cancel").width() + 2 * kKeyPad;
+    const float y = h - kSheetFootH + (kSheetFootH - pm::kLayoutActionHeight) * 0.5f + 0.5f;
+    parts_.push_back({"cancel", {w - pm::kLayoutPadX - okW - 4 - cancelW, y, cancelW, pm::kLayoutActionHeight}});
+    parts_.push_back({"ok", {w - pm::kLayoutPadX - okW, y, okW, pm::kLayoutActionHeight}});
+}
+
+bool Sheet::hitTest(const CPoint&, const Event&) { return true; }   // modal: the sheet takes every click until closed
+
+std::string Sheet::partAt(CPoint p) const {
+    const auto v = getViewSize();
+    const float x = static_cast<float>(p.x - v.left) - panel_.x, y = static_cast<float>(p.y - v.top) - panel_.y;
+    for (auto& pt : parts_)
+        if (pt.r.contains(x, y)) return pt.id;
+    if (Rect{0, 0, panel_.w, panel_.h}.contains(x, y)) return "panel";
+    return {};
+}
+
+void Sheet::activate(const std::string& id) {
+    if (id.empty()) { if (onClose) onClose(); return; }   // a click outside the panel closes it
+    if (id == "close" || id == "cancel") { if (onClose) onClose(); return; }
+    if (id.rfind("row", 0) == 0) {
+        const auto i = static_cast<size_t>(std::stoi(id.substr(3)));
+        if (i < rows_.size() && rows_[i].enabled && rows_[i].action) rows_[i].action();
+        return;
+    }
+    if (id == "ok") {
+        if (kind_ == Kind::prompt) {
+            std::string err;
+            if (onOkText_ && onOkText_(text_, err)) { if (onClose) onClose(); }
+            else { error_ = err; invalid(); }
+        } else {
+            if (onOk_) onOk_();
+            if (onClose) onClose();
+        }
+    }
+}
+
+void Sheet::onMouseDownEvent(MouseDownEvent& e) {
+    down_ = partAt(e.mousePosition);
+    if (getFrame()) getFrame()->setFocusView(this);
+    e.consumed = true;
+}
+void Sheet::onMouseMoveEvent(MouseMoveEvent& e) {
+    const auto h = partAt(e.mousePosition);
+    if (h != hover_) { hover_ = h; invalid(); }
+    e.consumed = true;
+}
+void Sheet::onMouseUpEvent(MouseUpEvent& e) {
+    const auto id = partAt(e.mousePosition);
+    e.consumed = true;
+    if (id != down_ || id == "panel" || id == "field") return;
+    activate(id);
+}
+
+void Sheet::onKeyboardEvent(KeyboardEvent& e) {
+    if (e.type != EventType::KeyDown) return;
+    e.consumed = true;
+    if (e.virt == VirtualKey::Escape) { if (onClose) onClose(); return; }
+    if (e.virt == VirtualKey::Return || e.virt == VirtualKey::Enter) { if (kind_ != Kind::list) activate("ok"); return; }
+    if (kind_ == Kind::prompt) {
+        if (e.virt == VirtualKey::Back) {
+            auto u = toU32(text_);
+            if (!u.empty()) u.pop_back();
+            text_ = toUtf8(u);
+        } else if (e.virt == VirtualKey::Space && toU32(text_).size() < 64) {
+            text_ += " ";
+        } else if (e.character >= 32 && !e.modifiers.has(ModifierKey::Control) && !e.modifiers.has(ModifierKey::Super) && toU32(text_).size() < 64) {
+            text_ += toUtf8(std::u32string(1, e.character));
+        } else {
+            e.consumed = false;
+            return;
+        }
+        error_.clear();
+        invalid();
+        return;
+    }
+    e.consumed = false;
+}
+
+void Sheet::draw(CDrawContext* ctx) {
+    const auto v = getViewSize();
+    ctx->setDrawMode(kAntiAliasing | kNonIntegralMode);
+    CDrawContext::Transform t0(*ctx, CGraphicsTransform().translate(v.left + panel_.x, v.top + panel_.y));
+    const float sw = panel_.w, sh = panel_.h;
+    const bool light = ink_ == InkMode::light;
+    const auto inkC = draw::ink(ink_);
+    const auto stampText = draw::argb(light ? pm::lightInk::kStampText : pm::darkInk::kStampText);
+    const CRect sheet(0, 0, sw, sh);
+    {
+        const auto sc = draw::argb(light ? pm::lightInk::kShadowArgb : pm::darkInk::kShadowArgb);
+        for (int k = 8; k >= 1; --k) {
+            const double g = pm::lightInk::kShadowBlur * k / 8.0 * 0.5;
+            CRect r = sheet;
+            r.offset(pm::lightInk::kShadowX, pm::lightInk::kShadowY);
+            r.extend(g, g);
+            ctx->setFillColor(draw::mulAlpha(sc, 0.16));
+            ctx->drawRect(r, kDrawFilled);
+        }
+    }
+    if (backdrop_) ctx->drawBitmap(backdrop_, sheet);
+    ctx->setFillColor(draw::argb(light ? pm::lightInk::kFillArgb : pm::darkInk::kFillArgb));
+    ctx->drawRect(sheet, kDrawFilled);
+    ctx->setLineWidth(1);
+    ctx->setFrameColor(draw::withAlpha(inkC, light ? pm::lightInk::kEdgeOpacity : pm::darkInk::kEdgeOpacity));
+    ctx->drawRect(CRect(0.5, 0.5, sw - 0.5, sh - 0.5), kDrawStroked);
+    // the title as a section head
+    {
+        const auto t = uiText(title_, pm::kLayoutSectionHeadSize);
+        draw::inkText(ctx, t, kRowPadX, t.baselineFor(kSheetHeadH * 0.5f + 2), draw::mulAlpha(inkC, pm::kLayoutSectionHeadOpacity), ink_, true);
+    }
+    auto key = [&](const Part& p, const std::string& label, bool on) {
+        const CColor fill = on ? inkC : (hover_ == p.id ? draw::withAlpha(inkC, topbar::kHoverFillOpacity) : CColor(0, 0, 0, 0));
+        draw::cutFrame(ctx, p.r, inkC, fill, true);
+        const auto u = toU32(label);
+        if (u.size() == 1 && u[0] > 127) {
+            const float s = topbar::kFontUiSize * 0.9f;
+            draw::glyph(ctx, u[0], Rect{p.r.cx() - s * 0.5f, p.r.cy() - s * 0.5f, s, s}.reduced(1.5f, 1.5f), inkC, 1.3);
+            return;
+        }
+        const auto t = uiText(label);
+        draw::inkText(ctx, t, p.r.cx() - t.width() * 0.5f, t.baselineFor(p.r.cy()), on ? stampText : inkC, ink_, !on);
+    };
+    for (auto& p : parts_) {
+        if (p.id == "close") key(p, "\xE2\x9C\x95", false);
+        else if (p.id == "ok") key(p, okLabel_, false);
+        else if (p.id == "cancel") key(p, "Cancel", false);
+        else if (p.id == "field") {
+            draw::cutFrame(ctx, p.r, inkC, draw::argb(light ? pm::lightInk::kSearchFillArgb : pm::darkInk::kSearchFillArgb), true);
+            auto t = monoText(text_ + "_");
+            t = ellipsised(t, p.r.w - 2 * kSearchPadX);
+            draw::inkText(ctx, t, p.r.x + kSearchPadX, t.baselineFor(p.r.cy()), inkC, ink_, true);
+            if (!error_.empty()) {
+                const auto er = uiText(error_, 10.0f);
+                draw::inkText(ctx, er, p.r.x + kSearchPadX, er.baselineFor(p.r.bottom() + 11), draw::argb(topbar::kLed), ink_, true);
+            }
+        } else if (p.id.rfind("row", 0) == 0) {
+            const auto& r = rows_[static_cast<size_t>(std::stoi(p.id.substr(3)))];
+            const bool sel = r.enabled && r.action && hover_ == p.id;
+            if (r.on || sel) draw::cutFill(ctx, p.r, 0.5, r.on ? inkC : draw::withAlpha(inkC, topbar::kHoverFillOpacity));
+            const auto c = draw::mulAlpha(r.on ? stampText : inkC, r.enabled ? 1.0 : topbar::kDisabledOpacity);
+            float right = p.r.right() - kRowPadX;
+            if (!r.note.empty()) {
+                const auto n = uiText(r.note, 10.0f);
+                right -= n.width();
+                draw::inkText(ctx, n, right, n.baselineFor(p.r.cy()), draw::mulAlpha(c, kNoteOpacity), ink_, !r.on);
+            }
+            const auto t = ellipsised(uiText(r.label), right - (p.r.x + kRowPadX + kStarBox + kRowGap) - kRowGap);
+            draw::inkText(ctx, t, p.r.x + kRowPadX + kStarBox + kRowGap, t.baselineFor(p.r.cy()), c, ink_, !r.on);
+        }
+    }
+    if (kind_ == Kind::confirm) {
+        const auto t = ellipsised(monoText(message_), sw - 2 * kRowPadX);
+        draw::inkText(ctx, t, kRowPadX, t.baselineFor(kSheetHeadH + 17), inkC, ink_, true);
+    }
+    if (kind_ != Kind::list) {
+        ctx->setFillColor(draw::withAlpha(light ? CColor(0, 0, 0) : CColor(255, 255, 255), pm::kLayoutDividerOpacity));
+        ctx->drawRect(CRect(0, sh - kSheetFootH, sw, sh - kSheetFootH + 1), kDrawFilled);
+    }
     setDirty(false);
 }
 

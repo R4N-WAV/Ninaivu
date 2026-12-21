@@ -1,1 +1,1 @@
-{"id":"P07_smoother","title":"One-pole smoother time constant and exact endpoint snap (§03.2)","verdict":"pass","seconds":3.7699e-05,"build":"NINAIVU 0.1.0 rev 5ec9c087c053 gcc 13.3.0 NDEBUG","metrics":{"after_tau":0.6321205588,"samples_to_exact":3869},"failures":[]}
+{"id":"P07_smoother","title":"One-pole smoother time constant and exact endpoint snap (§03.2)","verdict":"pass","seconds":3.1226e-05,"build":"NINAIVU 0.1.0 rev aeb740baa0bd gcc 13.3.0 NDEBUG","metrics":{"after_tau":0.6321205588,"samples_to_exact":3869},"failures":[]}

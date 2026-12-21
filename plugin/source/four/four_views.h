@@ -157,4 +157,48 @@ private:
     void runAction(const std::string& label);
 };
 
+// ---- a small sheet in the preset menu's glass: settings, the ⋯ menu, a name entry or a confirmation -----------------
+// Not part of the kit's specs (they define only the bar and the preset menu): the product's own small sheets are drawn
+// in the same material, type and cut so they read as one family. Opens under the bar, never outside the window.
+class Sheet : public VSTGUI::CView {
+public:
+    struct Row { std::string label, note; bool on = false, enabled = true; std::function<void()> action; };
+    /** A list of rows (settings, ⋯). `anchorRight`: the right edge it hangs from, under the bar. */
+    static Sheet* list(const VSTGUI::CRect& editor, float barHeight, float anchorRight, const std::string& title, std::vector<Row> rows);
+    /** A name entry (Save as, Rename): title, a text field, OK and CANCEL. */
+    static Sheet* prompt(const VSTGUI::CRect& editor, float barHeight, const std::string& title, const std::string& text,
+                         const std::string& okLabel, std::function<bool(const std::string&, std::string& error)> onOk);
+    /** A yes / no question (Delete). */
+    static Sheet* confirm(const VSTGUI::CRect& editor, float barHeight, const std::string& title, const std::string& message,
+                          const std::string& okLabel, std::function<void()> onOk);
+
+    void setInkMode(InkMode m) { ink_ = m; invalid(); }
+    void setBackdrop(VSTGUI::CBitmap* b) { backdrop_ = b; invalid(); }
+    std::function<void()> onClose;
+    Rect panel() const { return panel_; }
+
+    void draw(VSTGUI::CDrawContext* ctx) override;
+    bool hitTest(const VSTGUI::CPoint& where, const VSTGUI::Event& event) override;
+    void onMouseDownEvent(VSTGUI::MouseDownEvent& e) override;
+    void onMouseMoveEvent(VSTGUI::MouseMoveEvent& e) override;
+    void onMouseUpEvent(VSTGUI::MouseUpEvent& e) override;
+    void onKeyboardEvent(VSTGUI::KeyboardEvent& e) override;
+
+private:
+    enum class Kind { list, prompt, confirm } kind_ = Kind::list;
+    explicit Sheet(const VSTGUI::CRect& editor) : CView(editor) { setWantsFocus(true); }
+    InkMode ink_ = InkMode::light;
+    std::string title_, text_, message_, error_, okLabel_ = "OK", hover_, down_;
+    std::vector<Row> rows_;
+    std::function<bool(const std::string&, std::string&)> onOkText_;
+    std::function<void()> onOk_;
+    Rect panel_;
+    VSTGUI::SharedPointer<VSTGUI::CBitmap> backdrop_;
+    struct Part { std::string id; Rect r; };
+    std::vector<Part> parts_;
+    void layoutParts();
+    std::string partAt(VSTGUI::CPoint p) const;
+    void activate(const std::string& id);
+};
+
 } // namespace four::ui

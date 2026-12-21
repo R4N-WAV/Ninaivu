@@ -2,8 +2,11 @@
 #include "public.sdk/source/vst/vsteditcontroller.h"
 #include "public.sdk/source/vst/utility/dataexchange.h"
 #include <ninaivu/engine.hpp>
+#include <memory>
 #include <mutex>
+#include <ninaivu/presets.hpp>
 #include <ninaivu/state.hpp>
+#include <string>
 
 namespace nnv::vst {
 
@@ -31,7 +34,29 @@ public:
     Steinberg::tresult PLUGIN_API getState(Steinberg::IBStream* state) SMTG_OVERRIDE;
     Steinberg::IPlugView* PLUGIN_API createView(Steinberg::FIDString name) SMTG_OVERRIDE;
     nnv::UiState ui{};
+    bool reducedMotion = false;   // controller-only UI state (bar settings)
+
+    // ---- presets, A/B and bypass (the 4 top bar; UI thread only) ----------------------------------------------
+    nnv::presets::Store& presetStore();
+    nnv::presets::Session session;
+    std::array<double, nnv::kNumParams> liveValues() const;
+    bool presetEdited() const { return session.edited(liveValues()); }
+    /** Sends every parameter but Bypass to the host as one edit each (begin, perform, end). */
+    void applySnapshot(const nnv::Snapshot& s);
+    bool loadPreset(const std::string& name);
+    void stepPreset(int dir);
+    void revertPreset();
+    bool savePreset(const std::string& name, std::string& error);
+    bool renamePreset(const std::string& to, std::string& error);
+    bool deletePreset();
+    void selectSlot(int slot);
+    void copySlot();
+    void pasteSlot();
+    void toggleBypass();
+    bool bypassed() const { return const_cast<Controller*>(this)->getParamNormalized(nnv::kBypass) >= 0.5; }
+    void showPresetFolder();
 private:
+    std::unique_ptr<nnv::presets::Store> store_;
     Steinberg::Vst::DataExchangeReceiverHandler dxReceiver_;
     mutable std::mutex teleMx_;
     nnv::Telemetry tele_{};

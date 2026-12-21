@@ -1,5 +1,23 @@
 # NINAIVU editor vs 4 UI KIT — conformance audit
 
+## 0. Resolution (2026-12-21, kit 1.5.2)
+
+The owner answered the five questions in §H: 1 yes (preset system), 2 yes (BYPASS in the bar only), 3 wear level 0,
+4 "exactly as the kit instructs" (render pipeline), 5 yes (NINAIVU added to the kit's metadata, kit 1.5.2).
+The editor was rebuilt. What was run, on Linux (Xvfb + SDK editorhost, VSTGUI cairo; **not Windows, not FL Studio**):
+
+| Check | Result | Evidence |
+|---|---|---|
+| Kit light panel (`tools/light_panel/run.sh`) | PASS, every swatch ΔE 0.00 | rig L1 via the kit's `scene_lib` + `render_rig` |
+| Kit `face_check.py` on the rendered face + each of the 5 plates, single and dual | **PASS F1–F9, 10/10** | `face_check_v2/` |
+| Bar + menu layout vs the kit's browser reference, 19 cases (`ui/four_compare.py`, kit compare rules) | **PASS**, worst item 0.05 px (tolerance 1 px), fits and row counts agree | `four_compare.txt`, `four_compare/` |
+| Pixel difference vs the reference (reported, not judged, as in the kit) | mean 0.9–7.6 /255 | same |
+| Real editor captures: bar, menu (click, arrows, Return), Save as, user preset, A/B, BYPASS, settings sizes 100/125/150 %, ⋯, focus rings, drag, cartridge exchange | as expected, see L-15 for one drag reading | `evidence/current/ui_kit/` |
+| Engine tests, VST3 validator, host test | 34/34, 537/0, 18/18 pass | — |
+
+Remaining open items are in docs/LIMITATIONS.md L-14…L-17 and L-01/L-11 (Windows, FL Studio).
+The sections below are the original audit of the old editor, kept as written.
+
 - **Kit:** R4N-WAV/4-UI-KIT, version **1.5.1**, commit `9bc5cc37a2886612ed10b9a6ea1c7f8dfdff5953` (read-only clone).
 - **Audited:** NINAIVU editor at commit `ffc1f64` (`plugin/source/faceplate.cpp`, `editor.cpp`, `format.cpp`, `entry.cpp`, `version.h`).
 - **How:** every kit rule file, token file and the decision log were read. The face was checked with the kit's own

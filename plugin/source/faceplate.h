@@ -1,10 +1,13 @@
-// NINAIVU faceplate (§13): one custom-rendered VSTGUI view in a fixed 1200x560 logical grid.
-// The delay panel is static; only the clipped cartridge plate moves. Visual state never drives DSP.
+// NINAIVU faceplate (§13), 4 UI KIT 1.5.x: the face is the rendered image (ui/face_scene.py, rig L1, wear 0) with
+// all face text printed in it. Only the live parts are drawn here (RENDERING_GUIDE §7–8): knob pointers, lamp light,
+// display digits, the moving cartridge plate and the focus ring. Controls behave per CONTROL_BEHAVIOUR_SPEC 1.0.1.
+// The top bar zone (40 px) is left to the 4 top bar; BYPASS lives in the bar only.
 #pragma once
+#include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/cview.h"
-#include "vstgui/lib/cvstguitimer.h"
 #include <ninaivu/engine.hpp>
 #include <ninaivu/params.hpp>
+#include <array>
 #include <chrono>
 #include <functional>
 #include <string>
@@ -29,66 +32,73 @@ public:
     bool removed(VSTGUI::CView* parent) override;
 
     void setReducedMotion(bool on) { reducedMotion_ = on; }
-    bool reducedMotion() const { return reducedMotion_; }
-    std::function<void(int)> onScaleStep; // -1 / +1, handled by the editor (host resize)
     // Called by the editor's timer: polls parameters/telemetry, advances animation. Returns true if animating.
     bool tick();
+    /** Draws the face image alone (no live parts): what sits behind the bar and the menu glass. */
+    void drawStatic(VSTGUI::CDrawContext* ctx);
+
+    // keyboard focus in the editor's order: the bar first, then the face
+    void focusFirst(bool fromEnd);
+    void clearFocus();
+    bool hasItemFocus() const { return focus_ >= 0; }
+    std::function<void(bool forward)> onFocusLeave;
+    /** Asks the host for its parameter context menu at a point (right-click on a control). */
+    std::function<void(uint32_t paramId, VSTGUI::CPoint where)> onContextMenu;
 
 private:
-    enum class Kind { Knob, Key, Toggle, Selector, ScaleBtn, MotionBtn };
+    enum class Kind { Knob, Key, Selector };
     struct Ctl {
         uint32_t id = 0;
         Kind kind = Kind::Knob;
-        VSTGUI::CRect hit, readout;
+        VSTGUI::CRect hit, readout;   // readout empty: none
         VSTGUI::CPoint c;
         double d = 0;
-        int value = 0;   // for keys / selectors: index this control sets
-        std::string label;
+        int value = 0;                // keys and selectors: the step this key sets
         bool onPlate = false, enabled = true;
     };
     void layout();
     double norm(uint32_t id) const;
-    void edit(uint32_t id, double v);           // begin/perform/end in one gesture
     void beginGesture(uint32_t id);
     void performGesture(uint32_t id, double v);
     void endGesture();
+    void edit(uint32_t id, double v);   // one gesture
     int hitTest(VSTGUI::CPoint p) const;
-    void stepControl(int idx, double dir, bool fine);
+    bool usable(const Ctl& c) const;
+    void nudge(int idx, double amount);   // keyboard / wheel step of the normalised range (stepped: one step)
     void setDefault(int idx);
     void startTyping(int idx);
     void commitTyping();
-    std::string valueText(const Ctl& c) const;
+    std::string displayText(const Ctl& c) const;
     double plateOffset() const;
     bool plateInteractive() const;
+    bool bipolar(uint32_t id) const;
+    VSTGUI::SharedPointer<VSTGUI::CBitmap> loadImage(const char* name);
 
-    // drawing
-    void drawChassis(VSTGUI::CDrawContext* ctx);
-    void drawHeader(VSTGUI::CDrawContext* ctx);
-    void drawDelayPanel(VSTGUI::CDrawContext* ctx);
-    void drawTimingDisplay(VSTGUI::CDrawContext* ctx);
-    void drawSlot(VSTGUI::CDrawContext* ctx);
-    void drawPlate(VSTGUI::CDrawContext* ctx, int cart, double dy);
-    void drawKnob(VSTGUI::CDrawContext* ctx, const Ctl& c, bool focused, VSTGUI::CColor accent);
-    void drawKey(VSTGUI::CDrawContext* ctx, const Ctl& c, bool on, bool focused, VSTGUI::CColor accent);
-    void drawReadout(VSTGUI::CDrawContext* ctx, const Ctl& c, bool focused);
-    void drawText(VSTGUI::CDrawContext* ctx, const std::string& s, VSTGUI::CRect r, double size, VSTGUI::CColor col,
-                  int align = 1, bool bold = false);
+    // live parts
+    void drawPointer(VSTGUI::CDrawContext* ctx, const Ctl& c, double dy, bool live);
+    void drawLamp(VSTGUI::CDrawContext* ctx, const VSTGUI::CRect& key, bool on, double dy = 0);
+    void drawDigits(VSTGUI::CDrawContext* ctx, const std::string& s, VSTGUI::CRect box, double size, double alpha = 1.0, int align = 1);
+    void drawTiming(VSTGUI::CDrawContext* ctx);
+    void drawFocus(VSTGUI::CDrawContext* ctx, const Ctl& c, double dy);
 
     Controller* ctrl_;
     std::vector<Ctl> ctls_;
     int focus_ = -1, drag_ = -1, typing_ = -1;
     std::string typed_;
-    double dragStartY_ = 0, dragStartV_ = 0;
+    VSTGUI::CPoint dragStart_;
+    double dragStartV_ = 0;
+    bool dragMoved_ = false, detentHeld_ = false;
     uint32_t gestureId_ = 0;
     bool inGesture_ = false;
-    // display cache for change detection
+    double wheelLastMs_ = -1;   // a wheel burst is one gesture; it ends 400 ms after the last notch
     std::array<double, kNumParams> shown_{};
     nnv::Telemetry tele_{};
     bool haveTele_ = false;
+    VSTGUI::SharedPointer<VSTGUI::CBitmap> faceSingle_, faceDual_, plates_[5];
     // plate exchange animation (§13.2)
     enum class Anim { Seated, LatchDown, Out, In, LatchUp };
     Anim anim_ = Anim::Seated;
-    int plateCart_ = 0;   // plate currently drawn
+    int plateCart_ = 0;
     double animT0_ = 0, fromY_ = 0;
     bool reducedMotion_ = false;
     double nowMs() const;

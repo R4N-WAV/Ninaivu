@@ -1167,6 +1167,7 @@ inline constexpr Advance kAdvances[] = {
     { 0x017E, 0.600000f },
     { 0x017F, 0.600000f },
     { 0x2026, 0.600000f },
+    { 0x2212, 0.600000f },
 };
 struct Kern { char32_t a, b; float em; };
 inline constexpr Kern kKerning[] = {
@@ -3418,7 +3419,8 @@ inline constexpr float kOutlineData[] = {
     0.367f, -0.025f, 0.351f, -0.01f, 2.0f, 0.335f, 0.005f, 0.3f, 0.005f, 4.0f, 0.0f, 0.495f, 0.005f, 2.0f, 0.46f, 0.005f,
     0.444f, -0.01f, 2.0f, 0.428f, -0.025f, 0.428f, -0.047f, 1.0f, 0.428f, -0.083f, 2.0f, 0.428f, -0.105f, 0.444f, -0.12f, 2.0f,
     0.46f, -0.135f, 0.495f, -0.135f, 2.0f, 0.53f, -0.135f, 0.546f, -0.12f, 2.0f, 0.562f, -0.105f, 0.562f, -0.083f, 1.0f, 0.562f,
-    -0.047f, 2.0f, 0.562f, -0.025f, 0.546f, -0.01f, 2.0f, 0.53f, 0.005f, 0.495f, 0.005f, 4.0f,
+    -0.047f, 2.0f, 0.562f, -0.025f, 0.546f, -0.01f, 2.0f, 0.53f, 0.005f, 0.495f, 0.005f, 4.0f, 0.0f, 0.062f, -0.261f, 1.0f,
+    0.062f, -0.35f, 1.0f, 0.538f, -0.35f, 1.0f, 0.538f, -0.261f, 4.0f,
 };
 struct Outline { char32_t c; int offset, count; };
 inline constexpr Outline kOutlines[] = {
@@ -3741,6 +3743,7 @@ inline constexpr Outline kOutlines[] = {
     { 0x017E, 35644, 53 },
     { 0x017F, 35697, 53 },
     { 0x2026, 35750, 150 },
+    { 0x2212, 35900, 13 },
 };
 }
 }  // namespace four::ui::metrics

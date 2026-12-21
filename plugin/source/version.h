@@ -15,5 +15,6 @@
 #define stringCompanyName "4 Audio"
 #define stringCompanyWeb ""
 #define stringCompanyEmail ""
-#define stringLegalCopyright "(c) 2026 4 Audio"
+// "© 4 Audio" (4 UI KIT tokens/brand.json). Octal 251 is © in the Windows-1252 code page of ninaivu.rc.
+#define stringLegalCopyright "\251 4 Audio"
 #define stringLegalTrademarks "VST is a trademark of Steinberg Media Technologies GmbH"

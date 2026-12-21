@@ -25,6 +25,9 @@
 |Windows VST3 + FL Studio|plugin/|T17|validator on Windows, FL sequence|blocked|
 |Hardware timing budgets|bench|T18|p99 ≤ 2% base / 8% heavy @48k/512 on i5-11600K|blocked|
 |Cartridge faceplate UI (Linux/X11 captures)|plugin/source/faceplate.cpp|UI captures|every plate, Dual, Ping Pong, focus, typing, min/max, exchange; panel static|implemented|
+|4 UI KIT 1.5.2: rendered face (rig L1, wear 0)|ui/face_scene.py, plugin/resource/face|kit face_check|F1–F9 PASS on 10 face+plate images|implemented|
+|4 UI KIT top bar + preset menu (VSTGUI port)|plugin/source/four|ui/four_compare.py|19 kit cases, layout ≤ 1 px|implemented (0.05 px)|
+|Presets: factory + user, A/B, copy/paste, save/rename/delete/folder|presets/, controller.cpp|U01, U02, captures 13–16|round trip, bypass never stored|implemented|
 |Faceplate on Windows/FL, DPI, UI stress|plugin/|T18|captures and timing on target|pending|
 |Owner listening / blind test|—|T19|owner decision|pending|
 |Windows x64 release zip|packaging|§14.3|4_Audio_NINAIVU_v0.1.0_Windows_x64.zip|blocked|
