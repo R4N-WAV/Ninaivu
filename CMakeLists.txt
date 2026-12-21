@@ -16,6 +16,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# One C runtime everywhere: the VST3 SDK links the static CRT (SMTG_USE_STATIC_CRT), so the engine, presets and
+# tools must too, or MSVC refuses to link the plug-in (LNK2038 RuntimeLibrary mismatch).
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 include(cmake/NnvCompilerFlags.cmake)
 include(cmake/NnvVersion.cmake)
 
