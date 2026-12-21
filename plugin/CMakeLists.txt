@@ -20,7 +20,8 @@ smtg_enable_vst3_sdk()
 
 set(nnv_plugin_sources
   source/entry.cpp source/processor.cpp source/processor.h source/controller.cpp source/controller.h
-  source/format.cpp source/format.h source/ids.h source/version.h)
+  source/format.cpp source/format.h source/ids.h source/version.h
+  ${NNV_SDK_ROOT}/public.sdk/source/vst/utility/dataexchange.cpp)
 if(NNV_WITH_EDITOR)
   list(APPEND nnv_plugin_sources source/editor.cpp source/editor.h source/faceplate.cpp source/faceplate.h)
 endif()

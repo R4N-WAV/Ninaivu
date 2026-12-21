@@ -4,6 +4,7 @@
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include <algorithm>
+#include <cstring>
 #include <thread>
 
 using namespace Steinberg;
@@ -21,6 +22,12 @@ tresult PLUGIN_API Processor::initialize(FUnknown* context) {
     if (r != kResultOk) return r;
     addAudioInput(STR16("Input"), SpeakerArr::kStereo);
     addAudioOutput(STR16("Output"), SpeakerArr::kStereo);
+    dx_ = std::make_unique<DataExchangeHandler>(this, [](DataExchangeHandler::Config& c, const ProcessSetup&) {
+        c.blockSize = sizeof(nnv::Telemetry);
+        c.numBlocks = 8;
+        c.userContextID = 1;
+        return true;
+    });
     return kResultOk;
 }
 
@@ -35,10 +42,22 @@ tresult PLUGIN_API Processor::setBusArrangements(SpeakerArrangement* inputs, int
     return AudioEffect::setBusArrangements(inputs, numIns, outputs, numOuts);
 }
 
+tresult PLUGIN_API Processor::connect(IConnectionPoint* other) {
+    const tresult r = AudioEffect::connect(other);
+    if (dx_) dx_->onConnect(other, getHostContext());
+    return r;
+}
+
+tresult PLUGIN_API Processor::disconnect(IConnectionPoint* other) {
+    if (dx_) dx_->onDisconnect(other);
+    return AudioEffect::disconnect(other);
+}
+
 tresult PLUGIN_API Processor::canProcessSampleSize(int32 s) { return s == kSample32 ? kResultTrue : kResultFalse; }
 
 tresult PLUGIN_API Processor::setupProcessing(ProcessSetup& setup) {
     rate_ = setup.sampleRate;
+    setup_ = setup;
     if (!engine_.prepare({rate_, setup.maxSamplesPerBlock})) return kResultFalse;
     const size_t cap = static_cast<size_t>(std::max<int32>(setup.maxSamplesPerBlock, 1024));
     scratchL_.assign(cap, 0.f);
@@ -53,6 +72,9 @@ tresult PLUGIN_API Processor::setActive(TBool state) {
     if (state && prepared_) {
         engine_.reset(ResetReason::HostReset);
         wasPlaying_ = false;
+        if (dx_) dx_->onActivate(setup_);
+    } else if (!state && dx_) {
+        dx_->onDeactivate();
     }
     return AudioEffect::setActive(state);
 }
@@ -176,6 +198,17 @@ tresult PLUGIN_API Processor::process(ProcessData& data) {
         if (data.numOutputs > 0) data.outputs[0].silenceFlags = engine_.outputWasSilent() ? ((uint64(1) << data.outputs[0].numChannels) - 1) : 0;
     }
     for (int i = 0; i < kNumParams; ++i) mirror_[static_cast<size_t>(i)].store(engine_.paramNormalized(desc(i).id), std::memory_order_relaxed);
+    // ~30 Hz display telemetry; drops silently when the queue is full
+    teleCountdown_ -= n;
+    if (dx_ && teleCountdown_ <= 0) {
+        teleCountdown_ = static_cast<int64_t>(rate_ / 30.0);
+        auto block = dx_->getCurrentOrNewBlock();
+        if (block.blockID != InvalidDataExchangeBlockID && block.size >= sizeof(nnv::Telemetry)) {
+            const nnv::Telemetry t = engine_.telemetry();
+            std::memcpy(block.data, &t, sizeof t);
+            dx_->sendCurrentBlock();
+        }
+    }
     return kResultOk;
 }
 

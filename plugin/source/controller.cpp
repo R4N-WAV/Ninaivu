@@ -94,6 +94,18 @@ tresult PLUGIN_API Controller::getState(IBStream* state) {
     return state->write(b.data(), static_cast<int32>(b.size()), &w);
 }
 
+void PLUGIN_API Controller::onDataExchangeBlocksReceived(DataExchangeUserContextID, uint32 numBlocks, DataExchangeBlock* blocks, TBool) {
+    if (numBlocks == 0 || blocks[numBlocks - 1].size < sizeof(nnv::Telemetry)) return;
+    std::lock_guard<std::mutex> g(teleMx_);
+    std::memcpy(&tele_, blocks[numBlocks - 1].data, sizeof(nnv::Telemetry));
+    haveTele_ = true;
+}
+
+tresult PLUGIN_API Controller::notify(IMessage* message) {
+    if (dxReceiver_.onMessage(message)) return kResultTrue;
+    return EditControllerEx1::notify(message);
+}
+
 IPlugView* PLUGIN_API Controller::createView(FIDString name) {
 #if NNV_WITH_EDITOR
     if (name && std::strcmp(name, ViewType::kEditor) == 0) return new Editor(this);

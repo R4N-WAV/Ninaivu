@@ -1,6 +1,8 @@
 // VST3 boundary only: queue/offset translation, buses, context, state. All DSP lives in nnv::Engine.
 #pragma once
 #include "public.sdk/source/vst/vstaudioeffect.h"
+#include "public.sdk/source/vst/utility/dataexchange.h"
+#include <memory>
 #include <ninaivu/engine.hpp>
 #include <ninaivu/state.hpp>
 #include <array>
@@ -25,6 +27,8 @@ public:
     Steinberg::uint32 PLUGIN_API getTailSamples() SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API setState(Steinberg::IBStream* state) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API getState(Steinberg::IBStream* state) SMTG_OVERRIDE;
+    Steinberg::tresult PLUGIN_API connect(Steinberg::Vst::IConnectionPoint* other) SMTG_OVERRIDE;
+    Steinberg::tresult PLUGIN_API disconnect(Steinberg::Vst::IConnectionPoint* other) SMTG_OVERRIDE;
 
 private:
     void runEngine(const float* iL, const float* iR, float* oL, float* oR, int n, const nnv::Clock& clk);
@@ -47,6 +51,10 @@ private:
     bool wasPlaying_ = false;
     Steinberg::int64 expectedPos_ = 0;
     int outChannels_ = 2, inChannels_ = 2;
+    // display telemetry via the host data exchange (or its message fallback); never logs or blocks
+    std::unique_ptr<Steinberg::Vst::DataExchangeHandler> dx_;
+    Steinberg::Vst::ProcessSetup setup_{};
+    int64_t teleCountdown_ = 0;
 };
 
 } // namespace nnv::vst
