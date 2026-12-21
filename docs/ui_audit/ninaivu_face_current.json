@@ -1,0 +1,565 @@
+{
+ "product": "NINAIVU",
+ "inkMode": "light",
+ "barRows": 1,
+ "plateBase": "#393836",
+ "wearLevel": null,
+ "renderPipeline": "none (live VSTGUI vector drawing)",
+ "lightPanel": "not run",
+ "texts": [
+  {
+   "text": "TIME",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "NUDGE",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "FEEDBACK",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "MIX",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "SATURATION",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "LOW CUT",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "HIGH CUT",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "WIDTH",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "DUCK",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "RADIUS",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "DENSITY",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "DAMPING",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 15,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "AMOUNT",
+   "role": "controlLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "SINGLE",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "DUAL",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "PING PONG",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "FREE",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "SYNC",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "BYPASS",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "ON",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "POST",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "LOOP",
+   "role": "switchLabel",
+   "family": "Liberation Sans",
+   "size": 13,
+   "weight": 700,
+   "kind": "overlay"
+  },
+  {
+   "text": "STAND-IN MARK",
+   "role": "note",
+   "family": "Liberation Sans",
+   "size": 7,
+   "weight": 400,
+   "kind": "overlay"
+  },
+  {
+   "text": "TAPE DELAY",
+   "role": "note",
+   "family": "Liberation Sans",
+   "size": 14,
+   "weight": 400,
+   "kind": "overlay"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Delay panel",
+   "kind": "section",
+   "box": [
+    32,
+    98,
+    680,
+    430
+   ]
+  },
+  {
+   "name": "Slot frame",
+   "kind": "section",
+   "box": [
+    728,
+    98,
+    440,
+    430
+   ]
+  },
+  {
+   "name": "Plate",
+   "kind": "section",
+   "box": [
+    746,
+    166,
+    404,
+    265
+   ]
+  },
+  {
+   "name": "4 stand-in mark",
+   "kind": "other",
+   "box": [
+    40,
+    36,
+    44,
+    44
+   ]
+  },
+  {
+   "name": "NINAIVU wordmark",
+   "kind": "wordmark",
+   "box": [
+    98,
+    36,
+    202,
+    46
+   ]
+  },
+  {
+   "name": "SINGLE",
+   "kind": "control",
+   "box": [
+    52,
+    114,
+    98,
+    32
+   ]
+  },
+  {
+   "name": "DUAL",
+   "kind": "control",
+   "box": [
+    156,
+    114,
+    98,
+    32
+   ]
+  },
+  {
+   "name": "PING PONG",
+   "kind": "control",
+   "box": [
+    260,
+    114,
+    118,
+    32
+   ]
+  },
+  {
+   "name": "FREE",
+   "kind": "control",
+   "box": [
+    470,
+    114,
+    70,
+    32
+   ]
+  },
+  {
+   "name": "SYNC",
+   "kind": "control",
+   "box": [
+    546,
+    114,
+    70,
+    32
+   ]
+  },
+  {
+   "name": "BYPASS",
+   "kind": "control",
+   "box": [
+    622,
+    114,
+    66,
+    32
+   ]
+  },
+  {
+   "name": "scale -",
+   "kind": "control",
+   "box": [
+    1010,
+    44,
+    30,
+    28
+   ]
+  },
+  {
+   "name": "scale +",
+   "kind": "control",
+   "box": [
+    1044,
+    44,
+    30,
+    28
+   ]
+  },
+  {
+   "name": "MOTION",
+   "kind": "control",
+   "box": [
+    1082,
+    44,
+    78,
+    28
+   ]
+  },
+  {
+   "name": "Timing display",
+   "kind": "display",
+   "box": [
+    54,
+    160,
+    278,
+    68
+   ]
+  },
+  {
+   "name": "Time",
+   "kind": "control",
+   "box": [
+    89.0,
+    245.0,
+    118,
+    118
+   ]
+  },
+  {
+   "name": "Nudge",
+   "kind": "control",
+   "box": [
+    345.0,
+    168.0,
+    52,
+    52
+   ]
+  },
+  {
+   "name": "Feedback",
+   "kind": "control",
+   "box": [
+    369.0,
+    244.0,
+    112,
+    112
+   ]
+  },
+  {
+   "name": "Mix",
+   "kind": "control",
+   "box": [
+    536.0,
+    244.0,
+    112,
+    112
+   ]
+  },
+  {
+   "name": "Saturation",
+   "kind": "control",
+   "box": [
+    68.0,
+    399.0,
+    76,
+    76
+   ]
+  },
+  {
+   "name": "Low Cut",
+   "kind": "control",
+   "box": [
+    199.0,
+    399.0,
+    76,
+    76
+   ]
+  },
+  {
+   "name": "High Cut",
+   "kind": "control",
+   "box": [
+    330.0,
+    399.0,
+    76,
+    76
+   ]
+  },
+  {
+   "name": "Width",
+   "kind": "control",
+   "box": [
+    461.0,
+    399.0,
+    76,
+    76
+   ]
+  },
+  {
+   "name": "Duck",
+   "kind": "control",
+   "box": [
+    592.0,
+    399.0,
+    76,
+    76
+   ]
+  },
+  {
+   "name": "Ripple selector",
+   "kind": "control",
+   "box": [
+    746.0,
+    114,
+    77.6,
+    40
+   ]
+  },
+  {
+   "name": "Resonance selector",
+   "kind": "control",
+   "box": [
+    827.6,
+    114,
+    77.6,
+    40
+   ]
+  },
+  {
+   "name": "Fold selector",
+   "kind": "control",
+   "box": [
+    909.2,
+    114,
+    77.6,
+    40
+   ]
+  },
+  {
+   "name": "Grain selector",
+   "kind": "control",
+   "box": [
+    990.8,
+    114,
+    77.6,
+    40
+   ]
+  },
+  {
+   "name": "Pitch selector",
+   "kind": "control",
+   "box": [
+    1072.4,
+    114,
+    77.6,
+    40
+   ]
+  },
+  {
+   "name": "Radius",
+   "kind": "control",
+   "box": [
+    769.0,
+    280.0,
+    86,
+    86
+   ]
+  },
+  {
+   "name": "Density",
+   "kind": "control",
+   "box": [
+    905.0,
+    280.0,
+    86,
+    86
+   ]
+  },
+  {
+   "name": "Damping",
+   "kind": "control",
+   "box": [
+    1041.0,
+    280.0,
+    86,
+    86
+   ]
+  },
+  {
+   "name": "ON",
+   "kind": "control",
+   "box": [
+    756,
+    462,
+    66,
+    30
+   ]
+  },
+  {
+   "name": "Amount",
+   "kind": "control",
+   "box": [
+    911.0,
+    450.0,
+    54,
+    54
+   ]
+  },
+  {
+   "name": "POST",
+   "kind": "control",
+   "box": [
+    1028,
+    462,
+    56,
+    30
+   ]
+  },
+  {
+   "name": "LOOP",
+   "kind": "control",
+   "box": [
+    1088,
+    462,
+    56,
+    30
+   ]
+  }
+ ]
+}

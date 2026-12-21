@@ -7,7 +7,7 @@ A studio tape slap/echo with one tape voice and five interchangeable creative ca
 |---|---|
 | Standalone engine (`engine/`) | Implemented; 32/32 automated tests pass (T01–T16 + primitives + system), ASan/UBSan clean |
 | VST3 (`plugin/`) | Linux development bundle built; SDK validator 537/537; host output bit-identical to the engine harness |
-| Editor | VSTGUI faceplate with animated cartridge exchange; captured headless on Linux |
+| Editor | VSTGUI faceplate with animated cartridge exchange; captured headless on Linux. **Does not follow 4 UI KIT 1.5.1** (docs/ui_audit/4_UI_KIT_AUDIT.md) |
 | Windows x64 / FL Studio / release zip | **Not built or tested** (no Windows machine here) |
 | Owner listening | **Pending** |
 
