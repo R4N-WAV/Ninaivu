@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "description": "Pitch cartridge, 1/4 throw, POST, percussive input [SYNTHETIC stand-in, not a real vocal]",
+ "rate": 48000,
+ "frames": 384000,
+ "blocks": [
+  512
+ ],
+ "tempo": [
+  {
+   "sample": 0,
+   "bpm": 140
+  }
+ ],
+ "stimulus": [
+  {
+   "kind": "drums",
+   "bpm": 140,
+   "sample": 48000,
+   "length": 192000,
+   "seed": 5
+  }
+ ],
+ "parameters": {
+  "10": "Single",
+  "11": "Sync",
+  "14": "1/4",
+  "16": 0,
+  "17": 45,
+  "18": 12,
+  "23": 45,
+  "30": true,
+  "32": 70,
+  "31": "Pitch",
+  "33": "POST"
+ },
+ "events": []
+}

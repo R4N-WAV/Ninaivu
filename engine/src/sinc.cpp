@@ -1,5 +1,6 @@
 #include "ninaivu/sinc.hpp"
 #include "ninaivu/dsp.hpp"
+#include "ninaivu/simd.hpp"
 #include <mutex>
 
 namespace nnv {
@@ -79,10 +80,8 @@ float SincTable::read(const History& h, int64_t i, double mu, const float* k) co
     const int64_t start = i - (kHalf - 1);
     const float* s = h.span(start, kTaps);
     if (!s) { h.gather(start, kTaps, tmp); s = tmp; }
-    float acc = 0.0f;
-    for (int t = 0; t < kTaps; ++t) acc += k[t] * s[t];
     (void)mu;
-    return acc;
+    return dot(k, s, kTaps);
 }
 
 } // namespace nnv

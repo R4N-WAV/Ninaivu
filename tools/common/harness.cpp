@@ -167,7 +167,33 @@ bool TraceCollector::writeCsv(const std::string& path) const {
     return true;
 }
 
-RenderResult render(const Fixture& fx, TraceSink* trace, bool timeCallbacks, Engine* reuse) {
+static std::vector<Event> densify(const Fixture& fx, const Engine& e) {
+    std::vector<Event> out;
+    std::map<uint32_t, std::pair<int64_t, double>> last;
+    for (int i = 0; i < kNumParams; ++i) last[desc(i).id] = {-1, e.paramNormalized(desc(i).id)};
+    for (const auto& ev : fx.events) {
+        auto [s0, v0] = last[ev.id];
+        if (ev.ramp && ev.sample > s0 + 1)
+            for (int64_t t = s0 + 1; t < ev.sample; ++t)
+                out.push_back({t, ev.id, v0 + (ev.norm - v0) * static_cast<double>(t - s0) / static_cast<double>(ev.sample - s0), false});
+        out.push_back({ev.sample, ev.id, ev.norm, false});
+        last[ev.id] = {ev.sample, ev.norm};
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Event& a, const Event& b) { return a.sample < b.sample; });
+    return out;
+}
+
+RenderResult render(const Fixture& fxIn, TraceSink* trace, bool timeCallbacks, Engine* reuse) {
+    Fixture dense;
+    const Fixture* fp = &fxIn;
+    if (fxIn.densePoints) {
+        dense = fxIn;
+        Engine probe;
+        for (auto& p : fxIn.params) probe.setParamNormalized(p.first, p.second);
+        dense.events = densify(fxIn, probe);
+        fp = &dense;
+    }
+    const Fixture& fx = *fp;
     RenderResult rr;
     Engine local;
     Engine& e = reuse ? *reuse : local;
@@ -182,7 +208,7 @@ RenderResult render(const Fixture& fx, TraceSink* trace, bool timeCallbacks, Eng
     // current normalized value per id (for ramp boundary values)
     std::map<uint32_t, std::pair<int64_t, double>> last; // id -> (sample, value) of last delivered point
     for (int i = 0; i < kNumParams; ++i) last[desc(i).id] = {-1, e.paramNormalized(desc(i).id)};
-    std::vector<ParamPoint> pts; pts.reserve(4096);
+    std::vector<ParamPoint> pts; pts.reserve(8192);
     size_t evi = 0; int64_t pos = 0; size_t bi = 0;
     const auto& blocks = fx.blocks.empty() ? std::vector<int>{512} : fx.blocks;
     while (pos < fx.frames) {
@@ -191,7 +217,8 @@ RenderResult render(const Fixture& fx, TraceSink* trace, bool timeCallbacks, Eng
         pts.clear();
         // events inside [pos, pos+n) (or at pos for zero-frame flush)
         const int64_t end = pos + std::max(n, 0);
-        while (evi < fx.events.size() && fx.events[evi].sample < std::max(end, pos + (n == 0 ? 1 : 0)) && (n > 0 || fx.events[evi].sample == pos)) {
+        // zero-frame calls are pure flushes here: timeline points stay with the block that contains their sample
+        while (n > 0 && evi < fx.events.size() && fx.events[evi].sample < end) {
             const auto& ev = fx.events[evi];
             pts.push_back({static_cast<int32_t>(n > 0 ? ev.sample - pos : 0), ev.id, ev.norm});
             last[ev.id] = {ev.sample, ev.norm};

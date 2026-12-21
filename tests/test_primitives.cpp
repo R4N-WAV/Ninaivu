@@ -192,11 +192,12 @@ TEST_CASE("P06_fft", "In-house radix-2 FFT: impulse, scale, DFT agreement, slice
     for (int k = 0; k < 256; ++k) { err = std::max(err, std::abs(std::complex<double>(y[static_cast<size_t>(k)]) - d[static_cast<size_t>(k)])); mag = std::max(mag, std::abs(d[static_cast<size_t>(k)])); }
     t.expectRange("float_fft_rel_err", err / mag, 0, 2e-6);
     // sliced execution
-    std::vector<cf> z = x;
-    for (int s = 0; s < p.swapCount(); s += 3) p.permute(z.data(), s, std::min(s + 3, p.swapCount()));
-    for (int64_t b = 0; b < p.butterflies(); b += 37) p.butterfly(z.data(), b, std::min<int64_t>(b + 37, p.butterflies()));
+    std::vector<float> zr(256), zi(256);
+    for (int i = 0; i < 256; ++i) { zr[static_cast<size_t>(i)] = x[static_cast<size_t>(i)].real(); zi[static_cast<size_t>(i)] = x[static_cast<size_t>(i)].imag(); }
+    for (int s = 0; s < p.swapCount(); s += 3) p.permute(zr.data(), zi.data(), s, std::min(s + 3, p.swapCount()));
+    for (int64_t b = 0; b < p.butterflies(); b += 37) p.butterfly(zr.data(), zi.data(), b, std::min<int64_t>(b + 37, p.butterflies()));
     bool same = true;
-    for (int k = 0; k < 256; ++k) if (z[static_cast<size_t>(k)] != y[static_cast<size_t>(k)]) same = false;
+    for (int k = 0; k < 256; ++k) if (zr[static_cast<size_t>(k)] != y[static_cast<size_t>(k)].real() || zi[static_cast<size_t>(k)] != y[static_cast<size_t>(k)].imag()) same = false;
     t.expect(same, "sliced FFT bit-identical to monolithic");
 }
 

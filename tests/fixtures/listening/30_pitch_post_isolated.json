@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "description": "Pitch -2 POST isolated throw (each echo -2) [SYNTHETIC stand-in, not a real vocal]",
+ "rate": 48000,
+ "frames": 240000,
+ "blocks": [
+  512
+ ],
+ "tempo": [
+  {
+   "sample": 0,
+   "bpm": 120
+  }
+ ],
+ "stimulus": [
+  {
+   "kind": "voice",
+   "f0": 200,
+   "sample": 48000,
+   "length": 21600,
+   "seed": 3
+  }
+ ],
+ "parameters": {
+  "10": "Single",
+  "11": "Sync",
+  "14": "1/4",
+  "16": 0,
+  "17": 65,
+  "18": 12,
+  "23": 100,
+  "30": true,
+  "32": 100,
+  "31": "Pitch",
+  "140": -2,
+  "141": 0,
+  "33": "POST"
+ },
+ "events": []
+}

@@ -21,6 +21,7 @@ struct Fixture {
     nnv::DiagnosticConfig diag{};
     Audio input;                                // generated or loaded stimulus
     std::string description;
+    bool densePoints = false;  // deliver ramps as exact per-sample points (bit-identical across partitions)
 };
 
 // Physical/label value -> normalized for an ID. Accepts labels for E/B ("Single", "Sync", "1/32", "LOOP", "Pitch", true).

@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "description": "1/32 at 140 BPM, low drive, voice alone [SYNTHETIC stand-in, not a real vocal]",
+ "rate": 48000,
+ "frames": 384000,
+ "blocks": [
+  512
+ ],
+ "tempo": [
+  {
+   "sample": 0,
+   "bpm": 140
+  }
+ ],
+ "stimulus": [
+  {
+   "kind": "voice",
+   "f0": 185,
+   "sample": 48000,
+   "length": 240000,
+   "seed": 2
+  }
+ ],
+ "parameters": {
+  "10": "Single",
+  "11": "Sync",
+  "14": "1/32",
+  "16": 0,
+  "17": 0,
+  "18": 12,
+  "23": 22,
+  "30": false
+ },
+ "events": []
+}

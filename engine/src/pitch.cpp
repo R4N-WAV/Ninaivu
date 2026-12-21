@@ -18,6 +18,7 @@ void PitchShifter::prepare(double F) {
     H_ = N_ / 8;
     M_ = 4096 * q_;
     half_ = M_ / 2;
+    skirtBin_ = (0.5 * F_ - 0.02 * F_) * M_ / F_;
     plan_.prepare(M_);
     win_.resize(static_cast<size_t>(N_));
     for (int j = 0; j < N_; ++j) win_[static_cast<size_t>(j)] = static_cast<float>(0.5 - 0.5 * std::cos(kTwoPi * j / N_));
@@ -29,7 +30,8 @@ void PitchShifter::prepare(double F) {
     olaR_.assign(static_cast<size_t>(olaLen), 0.0f);
     inMask_ = inLen - 1;
     olaMask_ = olaLen - 1;
-    work_.assign(static_cast<size_t>(M_), cf{});
+    wRe_.assign(static_cast<size_t>(M_), 0.0f);
+    wIm_.assign(static_cast<size_t>(M_), 0.0f);
     for (auto* v : {&XL_, &XR_, &PL_, &PR_, &YL_, &YR_}) v->assign(static_cast<size_t>(half_ + 1), cf{});
     A_.assign(static_cast<size_t>(half_ + 1), 0.0f);
     Ap_.assign(static_cast<size_t>(half_ + 1), 0.0f);
@@ -46,7 +48,7 @@ void PitchShifter::prepare(double F) {
 size_t PitchShifter::bytes() const {
     size_t b = 0;
     b += (inL_.size() + inR_.size() + olaL_.size() + olaR_.size() + win_.size() + A_.size() + Ap_.size()) * sizeof(float);
-    b += (work_.size() + XL_.size() * 6) * sizeof(cf);
+    b += (wRe_.size() + wIm_.size()) * sizeof(float) + XL_.size() * 6 * sizeof(cf);
     b += (envL_.size() * 4 + prefix_.size()) * sizeof(double);
     b += region_.size() * sizeof(int16_t);
     return b;
@@ -143,27 +145,29 @@ void PitchShifter::runStage(int st, int64_t from, int64_t to) {
             int j;
             if (idx < n2) j = static_cast<int>(idx) + n2;
             else if (idx >= M_ - n2) j = static_cast<int>(idx - (M_ - n2));
-            else { work_[static_cast<size_t>(idx)] = cf{}; continue; }
+            else { wRe_[static_cast<size_t>(idx)] = 0.0f; wIm_[static_cast<size_t>(idx)] = 0.0f; continue; }
             const int64_t si = frameStart_ + j;
             float l = 0.0f, r = 0.0f;
             if (si >= 0) { l = inL_[static_cast<size_t>(si & inMask_)]; r = inR_[static_cast<size_t>(si & inMask_)]; }
             frameEnergy_ += static_cast<double>(l) * l + static_cast<double>(r) * r;
             const float w = win_[static_cast<size_t>(j)];
-            work_[static_cast<size_t>(idx)] = cf(w * l, w * r);
+            wRe_[static_cast<size_t>(idx)] = w * l;
+            wIm_[static_cast<size_t>(idx)] = w * r;
         }
         break;
     case kPermF:
     case kPermI:
-        plan_.permute(work_.data(), static_cast<int>(from), static_cast<int>(to));
+        plan_.permute(wRe_.data(), wIm_.data(), static_cast<int>(from), static_cast<int>(to));
         break;
     case kFftF:
     case kFftI:
-        plan_.butterfly(work_.data(), from, to);
+        plan_.butterfly(wRe_.data(), wIm_.data(), from, to);
         break;
     case kUnpack:
         for (int64_t k = from; k < to; ++k) {
-            const cf a = work_[static_cast<size_t>(k)];
-            const cf bc = std::conj(work_[static_cast<size_t>((M_ - k) & (M_ - 1))]);
+            const size_t km = static_cast<size_t>((M_ - k) & (M_ - 1));
+            const cf a(wRe_[static_cast<size_t>(k)], wIm_[static_cast<size_t>(k)]);
+            const cf bc(wRe_[km], -wIm_[km]);
             const cf xl(0.5f * (a.real() + bc.real()), 0.5f * (a.imag() + bc.imag()));
             const cf d(a.real() - bc.real(), a.imag() - bc.imag());
             const cf xr(0.5f * d.imag(), -0.5f * d.real());
@@ -216,7 +220,7 @@ void PitchShifter::runStage(int st, int64_t from, int64_t to) {
                 continue;
             }
             const Track& tr = cur_[static_cast<size_t>(region_[static_cast<size_t>(k)])];
-            const double t = k + tr.delta * M_ / kTwoPi;
+            const double t = k + tr.shiftBins;
             if (!(t > 0.0) || t >= half_) continue;
             double g = 1.0;
             if (formant_ > 0.0) {
@@ -224,13 +228,10 @@ void PitchShifter::runStage(int st, int64_t from, int64_t to) {
                 const double ln2 = 0.6931471805599453;
                 if (d > ln2) { d = ln2; ++diag_.clampHits; }
                 else if (d < -ln2) { d = -ln2; ++diag_.clampHits; }
-                const double conf = std::min(1.0, (tr.age + 1) / 3.0);
-                g = std::exp(formant_ * conf * d);
+                g = std::exp(formant_ * tr.conf * d);
             }
-            const double fHz = t * F_ / M_;
-            const double edge = 0.5 * F_ - 0.02 * F_;
-            if (fHz > edge) g *= 0.5 + 0.5 * std::cos(kPi * (fHz - edge) / (0.02 * F_));
-            const cf ph(static_cast<float>(g * std::cos(tr.psi)), static_cast<float>(g * std::sin(tr.psi)));
+            if (t > skirtBin_) g *= 0.5 + 0.5 * std::cos(kPi * (t * F_ / M_ - (0.5 * F_ - 0.02 * F_)) / (0.02 * F_));
+            const cf ph(static_cast<float>(g) * tr.phRe, static_cast<float>(g) * tr.phIm);
             const cf sl = cmul(xl, ph), sr = cmul(xr, ph);
             const int t0 = static_cast<int>(t);
             const float fr = static_cast<float>(t - t0);
@@ -261,7 +262,8 @@ void PitchShifter::runStage(int st, int64_t from, int64_t to) {
             if (src == 0 || src == half_) { a = cf(a.real(), 0.0f); b = cf(b.real(), 0.0f); }
             if (k > half_) { a = std::conj(a); b = std::conj(b); }
             // Z = a + i b ; store conj(Z) so a forward FFT yields conj(M * ifft(Z))
-            work_[static_cast<size_t>(k)] = cf(a.real() - b.imag(), -(a.imag() + b.real()));
+            wRe_[static_cast<size_t>(k)] = a.real() - b.imag();
+            wIm_[static_cast<size_t>(k)] = -(a.imag() + b.real());
         }
         break;
     }
@@ -271,11 +273,10 @@ void PitchShifter::runStage(int st, int64_t from, int64_t to) {
         for (int64_t jj = from; jj < to; ++jj) {
             const int j = static_cast<int>(jj);
             const int idx = (j - n2) & (M_ - 1);
-            const cf w = work_[static_cast<size_t>(idx)];
             const float g = win_[static_cast<size_t>(j)] * scale;
             const size_t o = static_cast<size_t>((base + j) & olaMask_);
-            olaL_[o] += g * w.real();
-            olaR_[o] -= g * w.imag();
+            olaL_[o] += g * wRe_[static_cast<size_t>(idx)];
+            olaR_[o] -= g * wIm_[static_cast<size_t>(idx)];
         }
         break;
     }
@@ -398,6 +399,13 @@ void PitchShifter::tracksStage() {
                 t.age = p.age + 1;
             }
         }
+    }
+    for (int i = 0; i < nc; ++i) {
+        Track& t = cur_[static_cast<size_t>(i)];
+        t.phRe = static_cast<float>(std::cos(t.psi));
+        t.phIm = static_cast<float>(std::sin(t.psi));
+        t.conf = static_cast<float>(std::min(1.0, (t.age + 1) / 3.0));
+        t.shiftBins = t.delta * M_ / kTwoPi;
     }
     (void)attack;
 }

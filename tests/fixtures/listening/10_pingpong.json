@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "description": "Ping Pong 1/8, Feedback 55 [SYNTHETIC stand-in, not a real vocal]",
+ "rate": 48000,
+ "frames": 384000,
+ "blocks": [
+  512
+ ],
+ "tempo": [
+  {
+   "sample": 0,
+   "bpm": 140
+  }
+ ],
+ "stimulus": [
+  {
+   "kind": "voice",
+   "f0": 185,
+   "sample": 48000,
+   "length": 240000,
+   "seed": 2
+  }
+ ],
+ "parameters": {
+  "10": "Ping Pong",
+  "11": "Sync",
+  "14": "1/8",
+  "16": 0,
+  "17": 55,
+  "18": 12,
+  "23": 40,
+  "30": false
+ },
+ "events": []
+}

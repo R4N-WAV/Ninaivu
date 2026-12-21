@@ -50,7 +50,7 @@ private:
     double p_ = 0.0, alphaAtt_ = 0.0, alphaRel_ = 0.0, bMem_ = 0.0;
     static constexpr double kA = 0.55;
     // per-sample drive terms
-    double g_ = 0.85, c_ = 0.08, invG_ = 1.0 / 0.85;
+    double g_ = 0.85, c_ = 0.08, invG_ = 1.0 / 0.85, lastS_ = 0.0;
     // states
     double lp_ = 0.0, e_ = 0.0, m_ = 0.0, prev_ = 0.0, out_ = 0.0;
     // FIR histories (mirrored linear buffers)

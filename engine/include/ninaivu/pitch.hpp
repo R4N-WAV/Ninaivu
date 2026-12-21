@@ -54,6 +54,7 @@ private:
 
     double F_ = 48000;
     int q_ = 1, N_ = 1536, H_ = 192, M_ = 4096, half_ = 2048;
+    double skirtBin_ = 0.0;
     FftPlan plan_;
     std::vector<float> win_;
     // input / output rings
@@ -68,7 +69,7 @@ private:
     int64_t totalUnits_ = 0;
     int quota_ = 0;
     // spectra
-    std::vector<cf> work_;
+    std::vector<float> wRe_, wIm_;
     std::vector<cf> XL_, XR_, PL_, PR_, YL_, YR_;
     std::vector<float> A_, Ap_;
     std::vector<double> envL_, envE_, envS_, envTmp_, prefix_;
@@ -76,7 +77,7 @@ private:
     double maxA_ = 0, sumA_ = 0, flux_ = 0, sumA2_ = 0, sumAp2_ = 0, frameEnergy_ = 0;
     bool havePrev_ = false;
     // peaks / tracks
-    struct Track { int bin; double omega, psi, delta, mag; int age; };
+    struct Track { int bin; double omega, psi, delta, mag; int age; float phRe, phIm, conf; double shiftBins; };
     std::array<int, kMaxPeaks> pk_{};
     std::array<float, kMaxPeaks> pkMag_{};
     int npk_ = 0;

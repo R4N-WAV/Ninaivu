@@ -1,4 +1,5 @@
 #include "ninaivu/tape.hpp"
+#include "ninaivu/simd.hpp"
 
 namespace nnv {
 
@@ -87,10 +88,13 @@ inline double RecordChannel::coreTick(double u) {
 float RecordChannel::tick(float u, double s) {
     const auto& fir = OversamplingFir::instance();
     constexpr int K = OversamplingFir::kPolyLen;
-    // drive terms once per base sample
-    g_ = 0.85 * std::pow(8.0, s);
-    invG_ = 1.0 / g_;
-    c_ = 0.08 + 0.25 * s;
+    // drive terms once per base sample, recomputed only when the smoothed drive moves
+    if (s != lastS_) {
+        lastS_ = s;
+        g_ = 0.85 * std::pow(8.0, s);
+        invG_ = 1.0 / g_;
+        c_ = 0.08 + 0.25 * s;
+    }
     // push base input into mirrored history (oldest..newest = xin_[pos+1 .. pos+K])
     // mirrored ring: write at w and w+K, advance; window oldest..newest = buf[w .. w+K-1]
     xin_[static_cast<size_t>(xinPos_)] = u;
@@ -99,19 +103,15 @@ float RecordChannel::tick(float u, double s) {
     const float* hist = xin_.data() + xinPos_;
     constexpr int D = 260;
     for (int k = 0; k < OversamplingFir::kL; ++k) {
-        const float* c = fir.poly[static_cast<size_t>(k)].data();
-        float acc = 0.0f;
-        for (int i = 0; i < K; ++i) acc += c[i] * hist[i];
+        const float acc = dot(fir.poly[static_cast<size_t>(k)].data(), hist, K);
         const double y = coreTick(acc);
         vos_[static_cast<size_t>(vosPos_)] = static_cast<float>(y);
         vos_[static_cast<size_t>(vosPos_ + D)] = static_cast<float>(y);
         vosPos_ = (vosPos_ + 1) % D;
         if (k == 0) {
             // phase 0: decimated output uses v up to os index 4n
-            const float* vh = vos_.data() + vosPos_;
-            float acc2 = 0.0f;
-            for (int j = 0; j < D; ++j) acc2 += fir.dec[static_cast<size_t>(j)] * vh[j];
-            decOut_ = acc2;
+            // dec[0..2] are zero padding: the 257 live taps start at index 3
+            decOut_ = dot(fir.dec.data() + 3, vos_.data() + vosPos_ + 3, D - 3);
         }
     }
     return decOut_;

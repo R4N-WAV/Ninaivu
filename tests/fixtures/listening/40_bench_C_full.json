@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "description": "Tape bench variant C_full, 1/32 at 140, Saturation 60, wet only [SYNTHETIC]",
+ "rate": 48000,
+ "frames": 336000,
+ "blocks": [
+  512
+ ],
+ "tempo": [
+  {
+   "sample": 0,
+   "bpm": 140
+  }
+ ],
+ "stimulus": [
+  {
+   "kind": "voice",
+   "f0": 185,
+   "sample": 48000,
+   "length": 240000,
+   "seed": 2
+  }
+ ],
+ "parameters": {
+  "10": "Single",
+  "11": "Sync",
+  "14": "1/32",
+  "16": 0,
+  "17": 0,
+  "18": 60,
+  "23": 100,
+  "30": false
+ },
+ "events": [],
+ "diagnostic": {
+  "record": "full"
+ }
+}
