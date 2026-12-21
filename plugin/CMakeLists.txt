@@ -23,15 +23,26 @@ set(nnv_plugin_sources
   source/format.cpp source/format.h source/ids.h source/version.h
   ${NNV_SDK_ROOT}/public.sdk/source/vst/utility/dataexchange.cpp)
 if(NNV_WITH_EDITOR)
-  list(APPEND nnv_plugin_sources source/editor.cpp source/editor.h source/faceplate.cpp source/faceplate.h)
+  list(APPEND nnv_plugin_sources source/editor.cpp source/editor.h source/faceplate.cpp source/faceplate.h
+    source/four/four_layout.cpp source/four/four_layout.h source/four/four_views.cpp source/four/four_views.h)
 endif()
 
 smtg_add_vst3plugin(NINAIVU ${nnv_plugin_sources})
 target_compile_features(NINAIVU PUBLIC cxx_std_20)
-target_link_libraries(NINAIVU PRIVATE sdk nnv_engine)
+target_link_libraries(NINAIVU PRIVATE sdk nnv_engine nnv_presets)
 target_compile_definitions(NINAIVU PRIVATE NNV_WITH_EDITOR=$<BOOL:${NNV_WITH_EDITOR}>)
 if(NNV_WITH_EDITOR)
   target_link_libraries(NINAIVU PRIVATE vstgui_support)
+  target_include_directories(NINAIVU PRIVATE source/four)
+  # the rendered face (ui/face_scene.py) and the 4 (the kit's own images, never redrawn), as bundle resources
+  file(GLOB nnv_face_png ${CMAKE_CURRENT_SOURCE_DIR}/resource/face/*.png)
+  set(nnv_brand_png ${CMAKE_CURRENT_SOURCE_DIR}/resource/brand/4_white.png ${CMAKE_CURRENT_SOURCE_DIR}/resource/brand/4_black.png)
+  smtg_target_add_plugin_resources(NINAIVU RESOURCES ${nnv_face_png} ${nnv_brand_png})
+
+  # VSTGUI snapshot of the kit's compare cases (ui/four_compare.py --snap)
+  add_executable(fourbar_snapshot ${CMAKE_SOURCE_DIR}/tools/fourbar/snapshot.cpp source/four/four_layout.cpp source/four/four_views.cpp)
+  target_include_directories(fourbar_snapshot PRIVATE source/four ${NNV_SDK_ROOT}/vstgui4)
+  target_link_libraries(fourbar_snapshot PRIVATE vstgui)
 endif()
 if(SMTG_WIN)
   target_sources(NINAIVU PRIVATE resource/ninaivu.rc)

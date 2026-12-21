@@ -5,3 +5,8 @@ add_executable(nnv_render render/main.cpp)
 target_link_libraries(nnv_render PRIVATE nnv_toolkit)
 add_executable(nnv_bench bench/main.cpp)
 target_link_libraries(nnv_bench PRIVATE nnv_toolkit)
+# 4 UI KIT top bar + preset menu layout core (framework-free), checked against the kit's browser reference
+add_library(nnv_four_layout STATIC ${CMAKE_SOURCE_DIR}/plugin/source/four/four_layout.cpp)
+target_include_directories(nnv_four_layout PUBLIC ${CMAKE_SOURCE_DIR}/plugin/source/four)
+add_executable(fourbar_boxes fourbar/boxes.cpp)
+target_link_libraries(fourbar_boxes PRIVATE nnv_four_layout)
