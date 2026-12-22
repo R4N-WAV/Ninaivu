@@ -3,6 +3,7 @@
 #include "dsp.hpp"
 #include "history.hpp"
 #include "sinc.hpp"
+#include "voicing.hpp"
 #include <array>
 #include <complex>
 
@@ -29,6 +30,8 @@ public:
     static constexpr int kTaps = 12;
     static constexpr int kUpdate = 16;
     void prepare(double F) { F_ = F; gap_ = 0.5 * F * 0.016; }
+    void setLagLaw(double lin, double ex) { lagLin_ = lin; lagRest_ = 1.0 - lin; lagExp_ = ex; }
+    void setLegacyLagLaw() { lagLin_ = 0.36; lagRest_ = 0.64; lagExp_ = 1.65; }
     void reset(const CartControls& c);
     void tick(const SlotHistory& h, double bL, double bR, const CartControls& c, double& oL, double& oR);
     // test access
@@ -38,6 +41,7 @@ public:
                  std::array<double, kTaps>& k) const;
 private:
     double F_ = 48000, gap_ = 384;
+    double lagLin_ = 0.36, lagRest_ = 0.64, lagExp_ = 1.65;
     int count_ = 0;
     std::array<double, kTaps> lag_{}, lagT_{}, w_{}, w0_{}, w1_{}, k_{}, k0_{}, k1_{};
     std::array<FirstOrder, kTaps> lpL_{}, lpR_{};
@@ -48,7 +52,7 @@ class Resonance {
 public:
     static constexpr int kModes = 12;
     static constexpr int kUpdate = 8;
-    void prepare(double F) { F_ = F; envRel_ = std::exp(-1.0 / (F * 0.080)); }
+    void prepare(double F) { F_ = F; envRel_ = std::exp(-1.0 / (F * 0.080)); capRise_ = 1.0 / (0.002 * F); }
     void reset(const CartControls& c);
     void tick(double bL, double bR, const CartControls& c, double& oL, double& oR);
     // Pole/endpoint computation (exposed for tests).
@@ -62,6 +66,12 @@ public:
     double kneeEngagements() const { return kneeCount_; }
     // Linear (pre-knee) diagnostic.
     void setKnee(bool on) { knee_ = on; }
+    // Updated voice: the linked modal peak may not exceed cap times an input reference that releases with
+    // max(refMin, Decay/ln 1000) seconds. cap <= 0: the v0.1.0 behaviour (knee only).
+    void setCap(double cap, double refMinS) { cap_ = cap; refMin_ = refMinS; }
+    uint64_t capEngagements() const { return capCount_; }
+    double inputReference() const { return ref_; }
+    double modalPeak() const { return env_; }
 private:
     double F_ = 48000;
     int count_ = 0;
@@ -69,6 +79,10 @@ private:
     std::array<std::complex<double>, kModes> zL_{}, zR_{};
     double kneeCount_ = 0;
     bool knee_ = true;
+    double cap_ = 0.0, refMin_ = 0.25;
+    double ref_ = 0.0, refRel_ = 0.0, refRelA_ = 0.0, refRelB_ = 0.0, capGain_ = 1.0, capRise_ = 0.0;
+    uint64_t capCount_ = 0;
+    double refRelease(const CartControls& c) const { return std::exp(-1.0 / (F_ * std::max(refMin_, c.p1 / std::log(1000.0)))); }
     double env_ = 0.0, envRel_ = 0.0; // linked peak envelope driving the knee gain (decision D-008)
 };
 
@@ -76,6 +90,7 @@ private:
 class Fold {
 public:
     void prepare(double F) { F_ = F; }
+    void setDepthCurve(double c) { depthCurve_ = c; }
     void reset();
     void tick(const SlotHistory& h, double bL, double bR, const CartControls& c, double& oL, double& oR);
     // analytic lag shape and speed for tests
@@ -87,7 +102,7 @@ public:
 private:
     double F_ = 48000;
     int64_t L_ = 0, age_ = 0;
-    double a_ = 0, s_ = 0;
+    double a_ = 0, s_ = 0, depthCurve_ = 0;
     bool pending_ = false;
     double lastSpeed_ = 1.0;
 };
@@ -97,6 +112,8 @@ class Grain {
 public:
     static constexpr int kPerCohort = 4;
     void prepare(double F) { F_ = F; }
+    // scatter offset law: legacy S*S; updated S*(lin + (1-lin)*S)
+    void setScatterLaw(bool updated, double lin) { scatterNew_ = updated; scatterLin_ = lin; }
     void reset(const CartControls& c);
     void tick(const SlotHistory& h, double bL, double bR, const CartControls& c, double& oL, double& oR);
     double unityWeight(const CartControls& c) const;
@@ -133,6 +150,8 @@ private:
     int pendingL_ = 0;
     int64_t stableSince_ = 0;
     double lastWsum_ = 0, maxLag_ = 0;
+    bool scatterNew_ = false;
+    double scatterLin_ = 0.6;
     uint64_t launches_ = 0;
 };
 

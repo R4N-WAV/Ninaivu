@@ -27,10 +27,13 @@ public:
     Steinberg::uint32 PLUGIN_API getTailSamples() SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API setState(Steinberg::IBStream* state) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API getState(Steinberg::IBStream* state) SMTG_OVERRIDE;
+    // controller -> processor: a sound version together with the values it belongs to (presets, A/B, migration)
+    Steinberg::tresult PLUGIN_API notify(Steinberg::Vst::IMessage* message) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API connect(Steinberg::Vst::IConnectionPoint* other) SMTG_OVERRIDE;
     Steinberg::tresult PLUGIN_API disconnect(Steinberg::Vst::IConnectionPoint* other) SMTG_OVERRIDE;
 
 private:
+    bool postSnapshot(const nnv::Snapshot& s);   // non-audio thread: hand over or apply at once
     void runEngine(const float* iL, const float* iR, float* oL, float* oR, int n, const nnv::Clock& clk);
 
     nnv::Engine engine_;
@@ -46,6 +49,8 @@ private:
     // state mailbox (non-audio writer, audio reader). 0 empty, 1 writing, 2 ready, 3 reading
     std::atomic<int> mailbox_{0};
     std::array<double, nnv::kNumParams> pendingNorm_{};
+    nnv::SoundMode pendingSound_ = nnv::SoundMode::Updated;
+    std::atomic<int> soundMirror_{static_cast<int>(nnv::SoundMode::Updated)};
     std::array<std::atomic<double>, nnv::kNumParams> mirror_{};
     // transport tracking
     bool wasPlaying_ = false;

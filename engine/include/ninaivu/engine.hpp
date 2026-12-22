@@ -7,6 +7,7 @@
 #include "spatial.hpp"
 #include "tape.hpp"
 #include "transport.hpp"
+#include "voicing.hpp"
 #include <array>
 #include <cstdint>
 
@@ -95,7 +96,15 @@ struct TraceSink {
 
 class Engine {
 public:
-    Engine();
+    explicit Engine(SoundMode sound = defaultSound());
+    // Sound of engines constructed without an explicit mode. The product never changes it; the test runner does, so
+    // the whole regression suite runs on both voices.
+    static SoundMode& defaultSound();
+    // Not real-time ordered: call before reset(), or use requestSnapshot during playback.
+    void setSoundMode(SoundMode m) noexcept { sound_ = m; applySound(); }
+    SoundMode soundMode() const { return sound_; }
+    void setVoicing(const Voicing& v) { vc_ = v; applySound(); }   // bench only
+    const Voicing& voicing() const { return vc_; }
     bool prepare(const PrepareSpec& spec);   // allocate, touch, precompute. Not real-time.
     void reset(ResetReason why) noexcept;    // O(1) tape invalidation, deterministic restart
     // Stereo in-place-safe processing. Points must be sorted by offset (stable). Any frame count >= 0.
@@ -108,7 +117,9 @@ public:
     void snapControls();                                        // initialize smoothers at targets
     // Preset transaction during playback (§11.2): fade wet down, apply, invalidate, fade back up.
     // Audio-thread call; the adapter hands over a validated, fixed-size snapshot (no allocation).
-    void requestSnapshot(const std::array<double, kNumParams>& norm) noexcept;
+    void requestSnapshot(const std::array<double, kNumParams>& norm) noexcept { requestSnapshot(norm, sound_); }
+    // The sound version travels in the same transaction as the values it belongs to.
+    void requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound) noexcept;
     bool snapshotPending() const { return snapPhase_ != 0; }
 
     void setDiagnostics(const DiagnosticConfig& d);
@@ -143,6 +154,7 @@ private:
     void processSample(double xL, double xR, double& oL, double& oR);
     void quarantine(uint32_t code);
     void clearWet();
+    void applySound() noexcept;
     int desiredCartridge() const;
     void tickSlot();
     void startCartridge(int c, bool cold);
@@ -154,6 +166,8 @@ private:
     double F_ = 48000.0;
     bool prepared_ = false;
     DiagnosticConfig dc_{};
+    SoundMode sound_ = SoundMode::Updated, snapSound_ = SoundMode::Updated;
+    Voicing vc_{};
     TraceSink* trace_ = nullptr;
 
     // controls

@@ -75,7 +75,7 @@ inline double RecordChannel::coreTick(double u) {
         e_ = alpha * e_ + (1.0 - alpha) * v2;
         const double z = g_ * v / std::sqrt(1.0 + c_ * g_ * g_ * e_);
         m_ = bMem_ * m_ + (1.0 - bMem_) * std::tanh(z);
-        y = std::tanh(0.915 * z + 0.085 * m_) * invG_;
+        y = std::tanh(q1_ * z + q_ * m_) * invG_;
         break;
     }
     }
@@ -91,9 +91,19 @@ float RecordChannel::tick(float u, double s) {
     // drive terms once per base sample, recomputed only when the smoothed drive moves
     if (s != lastS_) {
         lastS_ = s;
-        g_ = 0.85 * std::pow(8.0, s);
+        if (updated_) {
+            const double S = s + voice_.curve * s * (1.0 - s);
+            g_ = 0.85 * std::pow(8.0, S);
+            c_ = 0.08 + voice_.loadSlope * s;
+            q_ = 0.085 + voice_.memSlope * s;
+            q1_ = 1.0 - q_;
+        } else {
+            g_ = 0.85 * std::pow(8.0, s);
+            c_ = 0.08 + 0.25 * s;
+            q_ = 0.085;
+            q1_ = 0.915;
+        }
         invG_ = 1.0 / g_;
-        c_ = 0.08 + 0.25 * s;
     }
     // push base input into mirrored history (oldest..newest = xin_[pos+1 .. pos+K])
     // mirrored ring: write at w and w+K, advance; window oldest..newest = buf[w .. w+K-1]

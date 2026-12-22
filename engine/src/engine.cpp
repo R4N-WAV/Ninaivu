@@ -16,7 +16,12 @@ const int iBypass = paramIndex(kBypass), iMode = paramIndex(kMode), iSource = pa
           iRoute = paramIndex(kRoute);
 } // namespace
 
-Engine::Engine() {
+SoundMode& Engine::defaultSound() {
+    static SoundMode m = SoundMode::Updated;
+    return m;
+}
+
+Engine::Engine(SoundMode sound) : sound_(sound), snapSound_(sound) {
     for (int i = 0; i < kNumParams; ++i) {
         const auto& d = desc(i);
         norm_[static_cast<size_t>(i)] = defaultNormalized(d);
@@ -45,7 +50,6 @@ bool Engine::prepare(const PrepareSpec& spec) {
     recR_.prepare(F_);
     recL_.setModel(dc_.record);
     recR_.setModel(dc_.record);
-    kLpFix_ = FirstOrder::kFor(15200.0, F_);
     kHpFix_ = FirstOrder::kFor(25.0, F_);
     width_.prepare(F_);
     ducker_.prepare(F_);
@@ -72,9 +76,22 @@ bool Engine::prepare(const PrepareSpec& spec) {
         const double range = logDomain_[static_cast<size_t>(i)] ? std::log(d.hi / d.lo) : (d.hi - d.lo);
         s.snap = 1e-7 * range;
     }
+    applySound();
     prepared_ = true;
     reset(ResetReason::Prepare);
     return true;
+}
+
+void Engine::applySound() noexcept {
+    const bool up = sound_ == SoundMode::Updated;
+    recL_.setVoice(up ? &vc_.record : nullptr);
+    recR_.setVoice(up ? &vc_.record : nullptr);
+    if (up) ripple_.setLagLaw(vc_.rippleLagLin, vc_.rippleLagExp);
+    else ripple_.setLegacyLagLaw();
+    resonance_.setCap(up ? vc_.resonanceCap : 0.0, vc_.resonanceRefMin);
+    fold_.setDepthCurve(up ? vc_.foldDepthCurve : 0.0);
+    grain_.setScatterLaw(up, vc_.grainScatterLin);
+    kLpFix_ = FirstOrder::kFor(up ? std::min(vc_.playbackLpHz, 0.43 * F_) : 15200.0, F_);
 }
 
 void Engine::setDiagnostics(const DiagnosticConfig& d) {
@@ -412,7 +429,8 @@ void Engine::clearWet() {
     }
 }
 
-void Engine::requestSnapshot(const std::array<double, kNumParams>& norm) noexcept {
+void Engine::requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound) noexcept {
+    snapSound_ = sound;
     for (int i = 0; i < kNumParams; ++i) {
         const double v = norm[static_cast<size_t>(i)];
         snap_[static_cast<size_t>(i)] = std::isfinite(v) ? clampd(v, 0.0, 1.0) : norm_[static_cast<size_t>(i)];
@@ -436,6 +454,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             // apply the validated snapshot, logically invalidate histories, restart the slot cold
             snapGain_ = 0.0;
             norm_ = snap_;
+            if (snapSound_ != sound_) { sound_ = snapSound_; applySound(); }
             snapControls();
             clearWet();
             bool lim;
@@ -528,6 +547,8 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     double effAmt = 0.0;
     double unityW = 0.0;
     double pitchFloorMs = 0.0;
+    const bool updated = sound_ == SoundMode::Updated;
+    double trim = 1.0, blendGain = 1.0;
     if (sounding_ >= 0) {
         slotHist_.write(static_cast<float>(bL), static_cast<float>(bR));
         const CartControls k = cartControls(sounding_);
@@ -552,6 +573,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             eL = earlyL_.tick(eL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
             eR = earlyR_.tick(eR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
             const double st = k.p0 + k.p1 / 100.0;
+            if (updated) trim = smoothstep01(std::fabs(st) / 0.5);   // no level step near unison
             double pL, pR;
             pitch_.tick(eL, eR, st, k.p2 / 100.0, pL, pR);
             // exact unison: crossfade to the matched b path over 12 ms
@@ -569,12 +591,36 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             break;
         }
         }
-        if (xs_ != XState::Warm) effAmt = amount * raisedCos(xf_);
+        if (updated) {
+            // Updated: Amount opens earlier, f(t) = t + k t(1-t); each cartridge has a loudness trim that fades out
+            // towards its exact unity setting.
+            if (xs_ != XState::Warm) effAmt = raisedCos(xf_) * (amount + vc_.amountCurve * amount * (1.0 - amount));
+            const double away = trim * (1.0 - unityW);   // 0 at the exact unity setting
+            trim = 1.0 + (vc_.trim[static_cast<size_t>(sounding_)] - 1.0) * away;
+            if (effAmt > 0.0 && effAmt < 1.0) {
+                const double u = effAmt * (1.0 - effAmt);
+                const double p = 1.0 - 2.0 * u * (1.0 - vc_.blendCorr[static_cast<size_t>(sounding_)]) * away;
+                blendGain = 1.0 / std::sqrt(p);
+            }
+        } else if (xs_ != XState::Warm) {
+            effAmt = amount * raisedCos(xf_);
+        }
     }
-    const double aL = bL + effAmt * (cL - bL);
-    const double aR = bR + effAmt * (cR - bR);
-    const double rL = bL + routeW_ * (aL - bL);
-    const double rR = bR + routeW_ * (aR - bR);
+    double aL, aR, rL, rR;
+    if (updated) {
+        // The trim is for the ear only: the recirculating path takes the untrimmed cartridge, so a loudness correction
+        // cannot accumulate from pass to pass.
+        aL = blendGain * (bL + effAmt * (trim * cL - bL));
+        aR = blendGain * (bR + effAmt * (trim * cR - bR));
+        const double w = routeW_ * effAmt, tr = vc_.separatedReturn ? 1.0 : trim;
+        rL = bL + w * (tr * cL - bL);
+        rR = bR + w * (tr * cR - bR);
+    } else {
+        aL = bL + effAmt * (cL - bL);
+        aR = bR + effAmt * (cR - bR);
+        rL = bL + routeW_ * (aL - bL);
+        rR = bR + routeW_ * (aR - bR);
+    }
 
     // ---- return guard and matrix
     const double w = routeW_ * effAmt;

@@ -138,7 +138,7 @@ tresult PLUGIN_API Processor::process(ProcessData& data) {
     // 1. validated snapshot from setState (preset during playback: engine fades, applies, invalidates)
     int expect = 2;
     if (mailbox_.compare_exchange_strong(expect, 3, std::memory_order_acquire)) {
-        engine_.requestSnapshot(pendingNorm_);
+        engine_.requestSnapshot(pendingNorm_, pendingSound_);
         mailbox_.store(0, std::memory_order_release);
     }
     // 2. normalized queue points, all of them, in time order (stable by queue then point index)
@@ -223,12 +223,18 @@ tresult PLUGIN_API Processor::setState(IBStream* state) {
     }
     Snapshot s;
     if (total > kStateMaxBytes || !decodeState(buf.data(), total, s)) return kResultFalse; // transactional
+    return postSnapshot(s) ? kResultOk : kResultFalse;
+}
+
+bool Processor::postSnapshot(const Snapshot& s) {
     for (int i = 0; i < kNumParams; ++i) mirror_[static_cast<size_t>(i)].store(s.norm[static_cast<size_t>(i)]);
+    soundMirror_.store(static_cast<int>(s.sound));
     if (!active_) {
         // project open: initialise immediately at restored values (no glide from defaults)
         for (int i = 0; i < kNumParams; ++i) engine_.setParamNormalized(desc(i).id, s.norm[static_cast<size_t>(i)]);
+        engine_.setSoundMode(s.sound);
         if (prepared_) engine_.reset(ResetReason::Preset);
-        return kResultOk;
+        return true;
     }
     // during playback: hand a validated snapshot to the audio thread (single-slot, latest wins)
     for (;;) {
@@ -237,14 +243,28 @@ tresult PLUGIN_API Processor::setState(IBStream* state) {
         if (mailbox_.compare_exchange_weak(cur, 1, std::memory_order_acq_rel)) break;
     }
     pendingNorm_ = s.norm;
+    pendingSound_ = s.sound;
     mailbox_.store(2, std::memory_order_release);
-    return kResultOk;
+    return true;
+}
+
+tresult PLUGIN_API Processor::notify(IMessage* message) {
+    if (message && FIDStringsEqual(message->getMessageID(), kMsgSnapshot)) {
+        const void* data = nullptr;
+        uint32 size = 0;
+        Snapshot s;
+        if (message->getAttributes()->getBinary("nnv1", data, size) != kResultOk ||
+            !decodeState(static_cast<const uint8_t*>(data), size, s)) return kResultFalse;
+        return postSnapshot(s) ? kResultOk : kResultFalse;
+    }
+    return AudioEffect::notify(message);
 }
 
 tresult PLUGIN_API Processor::getState(IBStream* state) {
     if (!state) return kResultFalse;
     Snapshot s = Snapshot::defaults();
     for (int i = 0; i < kNumParams; ++i) s.norm[static_cast<size_t>(i)] = mirror_[static_cast<size_t>(i)].load(std::memory_order_relaxed);
+    s.sound = static_cast<SoundMode>(soundMirror_.load());
     const auto bytes = encodeState(s);
     int32 written = 0;
     return state->write(const_cast<uint8_t*>(bytes.data()), static_cast<int32>(bytes.size()), &written) == kResultOk &&

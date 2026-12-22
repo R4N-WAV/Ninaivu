@@ -1,5 +1,6 @@
 #include "controller.h"
 #include "format.h"
+#include "ids.h"
 #include "pluginterfaces/base/ibstream.h"
 #include "pluginterfaces/base/ustring.h"
 #include "pluginterfaces/vst/ivstplugview.h"
@@ -81,6 +82,8 @@ tresult PLUGIN_API Controller::setComponentState(IBStream* state) {
     if (!readAll(state, bytes, kStateMaxBytes) || !decodeState(bytes.data(), bytes.size(), s)) return kResultFalse;
     // aligned with the processor's restoration; no edits are sent during restore
     for (int i = 0; i < nnv::kNumParams; ++i) setParamNormalized(nnv::desc(i).id, s.norm[static_cast<size_t>(i)]);
+    sound_ = s.sound;
+    session.initial(s);
     return kResultOk;
 }
 
@@ -107,10 +110,12 @@ tresult PLUGIN_API Controller::setState(IBStream* state) {
             const std::string name(reinterpret_cast<const char*>(bytes.data() + ext + 8), n);
             Snapshot cur;
             cur.norm = liveValues();
+            cur.sound = sound_;
             const auto* e = presetStore().find(name);
             Snapshot stored;
             // the stored values of a known preset (for the edited mark), else the restored values themselves
             if (!(e && presetStore().load(name, stored))) stored = cur;
+            stored.sound = sound_;   // a restored session keeps its sound: Revert must never migrate it
             if (!name.empty()) session.loaded(name, stored);
         }
     }
@@ -148,6 +153,7 @@ std::array<double, nnv::kNumParams> Controller::liveValues() const {
 }
 
 void Controller::applySnapshot(const Snapshot& s) {
+    if (s.sound != sound_) sendSound(s);   // first: the engine fades, takes the version and its values as one, fades back
     for (int i = 0; i < nnv::kNumParams; ++i) {
         const auto id = nnv::desc(i).id;
         if (id == nnv::kBypass) continue;   // bypass is never part of a preset
@@ -158,6 +164,28 @@ void Controller::applySnapshot(const Snapshot& s) {
         performEdit(id, v);
         endEdit(id);
     }
+}
+
+void Controller::sendSound(const Snapshot& target) {
+    Snapshot t = target;
+    t.norm[static_cast<size_t>(paramIndex(kBypass))] = getParamNormalized(kBypass);   // bypass is not part of a sound
+    const auto bytes = encodeState(t);
+    if (auto m = owned(allocateMessage())) {
+        m->setMessageID(kMsgSnapshot);
+        m->getAttributes()->setBinary("nnv1", bytes.data(), static_cast<uint32>(bytes.size()));
+        sendMessage(m);
+    }
+    sound_ = target.sound;
+    FUnknownPtr<IComponentHandler2> h2(getComponentHandler());
+    if (h2) h2->setDirty(true);   // not a parameter, so the host must be told the project changed
+}
+
+void Controller::setSoundMode(SoundMode m) {
+    if (m == sound_) return;
+    Snapshot s;
+    s.norm = liveValues();
+    s.sound = m;
+    sendSound(s);
 }
 
 bool Controller::loadPreset(const std::string& name) {
@@ -175,6 +203,7 @@ void Controller::revertPreset() { applySnapshot(session.stored()); }
 bool Controller::savePreset(const std::string& name, std::string& error) {
     Snapshot s;
     s.norm = liveValues();
+    s.sound = sound_;
     if (!presetStore().save(name, s, &error)) return false;
     session.loaded(name, s);
     return true;
@@ -194,16 +223,17 @@ bool Controller::deletePreset() {
     if (!presetStore().remove(name)) return false;
     Snapshot cur;
     cur.norm = liveValues();
+    cur.sound = sound_;
     session.loaded("Init", cur);   // the values stay; the deleted name is gone
     return true;
 }
 
 void Controller::selectSlot(int slot) {
     if (slot == session.activeSlot()) return;
-    applySnapshot(session.switchTo(slot, liveValues()));
+    applySnapshot(session.switchTo(slot, liveValues(), sound_));
 }
 
-void Controller::copySlot() { session.copy(liveValues()); }
+void Controller::copySlot() { session.copy(liveValues(), sound_); }
 
 void Controller::pasteSlot() {
     if (auto s = session.paste()) applySnapshot(*s);

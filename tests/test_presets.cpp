@@ -13,7 +13,7 @@ TEST_CASE("U01_presets", "Factory banks decode to valid values; user save/rename
     fs::remove_all(root);
     presets::Store st(root / "Presets", root / "Settings");
     t.expectRange("factory_count", static_cast<double>(presets::factory().size()), 12, 64);
-    t.expect(st.factoryCategories() == std::vector<std::string>({"Slap", "Throws", "Cartridges"}), "bank order Slap, Throws, Cartridges");
+    t.expect(st.factoryCategories() == std::vector<std::string>({"Slap", "Throws", "Cartridges", "Cartridge Tour"}), "bank order Slap, Throws, Cartridges, Cartridge Tour");
     bool allValid = true;
     for (auto& f : presets::factory()) {
         Snapshot s;
@@ -58,22 +58,22 @@ TEST_CASE("U02_session", "A/B slots keep their own state; copy/paste; edited mar
     Snapshot base = Snapshot::defaults();
     ss.loaded("Init", base);
     auto live = base.norm;
-    t.expect(!ss.edited(live), "freshly loaded is not edited");
+    t.expect(!ss.edited(live, SoundMode::Updated), "freshly loaded is not edited");
     live[static_cast<size_t>(paramIndex(kMix))] = 0.9;
-    t.expect(ss.edited(live), "a change marks the preset edited");
+    t.expect(ss.edited(live, SoundMode::Updated), "a change marks the preset edited");
     auto bypassOnly = base.norm;
     bypassOnly[static_cast<size_t>(paramIndex(kBypass))] = 1.0;
-    t.expect(!ss.edited(bypassOnly), "bypass does not mark the preset edited");
-    const Snapshot& b = ss.switchTo(1, live);
+    t.expect(!ss.edited(bypassOnly, SoundMode::Updated), "bypass does not mark the preset edited");
+    const Snapshot& b = ss.switchTo(1, live, SoundMode::Updated);
     t.expect(ss.activeSlot() == 1 && b.norm[static_cast<size_t>(paramIndex(kMix))] == base.norm[static_cast<size_t>(paramIndex(kMix))], "slot B starts from its own state");
     auto liveB = b.norm;
     liveB[static_cast<size_t>(paramIndex(kFeedback))] = 0.5;
-    const Snapshot& a = ss.switchTo(0, liveB);
+    const Snapshot& a = ss.switchTo(0, liveB, SoundMode::Updated);
     t.expect(a.norm[static_cast<size_t>(paramIndex(kMix))] == 0.9, "slot A comes back with its edits");
-    const Snapshot& b2 = ss.switchTo(1, a.norm);
+    const Snapshot& b2 = ss.switchTo(1, a.norm, SoundMode::Updated);
     t.expect(b2.norm[static_cast<size_t>(paramIndex(kFeedback))] == 0.5, "slot B kept its edits");
     t.expect(!ss.canPaste(), "paste disabled until something is copied");
-    ss.copy(b2.norm);
+    ss.copy(b2.norm, SoundMode::Updated);
     t.expect(ss.canPaste() && ss.paste()->norm[static_cast<size_t>(paramIndex(kFeedback))] == 0.5, "copy then paste");
     t.expect(ss.stored().norm == base.norm, "revert target is the stored preset");
 }

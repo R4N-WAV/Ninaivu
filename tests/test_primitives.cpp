@@ -259,7 +259,7 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
     s.ui.bankFocus = 3;
     auto bytes = encodeState(s);
     t.metric("chunk_bytes", static_cast<double>(bytes.size()));
-    t.expect(bytes.size() == 12 + 12 * kNumParams + 16, "chunk layout size");
+    t.expect(bytes.size() == 12 + 12 * (kNumParams + 1) + 16, "chunk layout size");
     t.expect(bytes[0] == 'N' && bytes[1] == 'N' && bytes[2] == 'V' && bytes[3] == '1', "magic NNV1 little-endian");
     Snapshot r;
     t.expect(decodeState(bytes.data(), bytes.size(), r), "round trip decodes");
@@ -272,7 +272,7 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
         Snapshot keep = Snapshot::defaults();
         keep.norm[0] = 0.123;
         if (!decodeState(bytes.data(), n, keep) && keep.norm[0] == 0.123) ++rejected;
-        else if (n >= 12 + 12 * static_cast<size_t>(kNumParams)) ++rejected; // without UI section is valid
+        else if (n >= 12 + 12 * static_cast<size_t>(kNumParams + 1)) ++rejected; // without UI section is valid
     }
     t.expectRange("truncations_rejected_or_valid_prefix", rejected, static_cast<double>(bytes.size()), static_cast<double>(bytes.size()));
     // nonfinite rejects transactionally
@@ -300,7 +300,7 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
     t.expect(!decodeState(ws.data(), ws.size(), q), "unknown schema rejected");
     // golden byte fixture of the default snapshot (first 40 bytes)
     auto d = encodeState(Snapshot::defaults());
-    const uint8_t golden[] = {'N', 'N', 'V', '1', 1, 0, 0, 0, 34, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0};
+    const uint8_t golden[] = {'N', 'N', 'V', '1', 1, 0, 0, 0, 35, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0};
     t.expect(std::memcmp(d.data(), golden, sizeof golden) == 0, "default chunk prefix matches golden bytes");
 }
 

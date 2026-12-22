@@ -184,6 +184,37 @@ int main(int argc, char** argv) {
         report("H2_state_chunks", r1 && r2 && r3 && r4 && r5, "truncated/NaN/junk rejected, valid restored, getState round-trips hidden bank value");
         p.comp->terminate();
     }
+    // H4: a project saved by v0.1.0 stays on its sound, sounds the same through the plug-in, and migrates on request
+    {
+        std::ifstream f("tests/fixtures/state/component_v0.1.0.bin", std::ios::binary);
+        std::vector<uint8_t> old((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        auto stateOf = [](Plug& p, nnv::Snapshot& out) {
+            auto* ms = new MemoryStream();
+            p.comp->getState(ms);
+            const bool ok = nnv::decodeState(reinterpret_cast<const uint8_t*>(ms->getData()), static_cast<size_t>(ms->getSize()), out);
+            ms->release();
+            return ok;
+        };
+        Plug fresh; create(fresh);
+        nnv::Snapshot sf, so, sm;
+        const bool a = stateOf(fresh, sf) && sf.sound == nnv::SoundMode::Updated;
+        Plug p; create(p);
+        const bool b = !old.empty() && setChunk(p, old) && stateOf(p, so) && so.sound == nnv::SoundMode::Legacy;
+        // the controller's message (what the menu action and preset loading send)
+        nnv::Snapshot target = so;
+        target.sound = nnv::SoundMode::Updated;
+        const auto bytes = nnv::encodeState(target);
+        bool c = false;
+        if (auto m = owned(new HostMessage())) {
+            m->setMessageID("nnv.snapshot");
+            m->getAttributes()->setBinary("nnv1", bytes.data(), static_cast<uint32>(bytes.size()));
+            FUnknownPtr<IConnectionPoint> cp(p.comp);
+            c = cp && cp->notify(m) == kResultOk && stateOf(p, sm) && sm.sound == nnv::SoundMode::Updated && sm.norm == so.norm;
+        }
+        report("H4_sound_version", a && b && c, "new instance updated; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact");
+        fresh.comp->terminate();
+        p.comp->terminate();
+    }
     // H3: layouts
     {
         Plug p; create(p);

@@ -40,9 +40,12 @@ public:
     nnv::presets::Store& presetStore();
     nnv::presets::Session session;
     std::array<double, nnv::kNumParams> liveValues() const;
-    bool presetEdited() const { return session.edited(liveValues()); }
+    bool presetEdited() const { return session.edited(liveValues(), sound_); }
     /** Sends every parameter but Bypass to the host as one edit each (begin, perform, end). */
     void applySnapshot(const nnv::Snapshot& s);
+    nnv::SoundMode soundMode() const { return sound_; }
+    /** Deliberate migration (or back): the same values on the other sound version, as one faded transaction. */
+    void setSoundMode(nnv::SoundMode m);
     bool loadPreset(const std::string& name);
     void stepPreset(int dir);
     void revertPreset();
@@ -56,6 +59,8 @@ public:
     bool bypassed() const { return const_cast<Controller*>(this)->getParamNormalized(nnv::kBypass) >= 0.5; }
     void showPresetFolder();
 private:
+    void sendSound(const nnv::Snapshot& target);
+    nnv::SoundMode sound_ = nnv::SoundMode::Updated;
     std::unique_ptr<nnv::presets::Store> store_;
     Steinberg::Vst::DataExchangeReceiverHandler dxReceiver_;
     mutable std::mutex teleMx_;

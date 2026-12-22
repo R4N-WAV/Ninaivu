@@ -48,7 +48,7 @@ jobs:
           if ($c -ne 0) { throw "moduleinfotool failed" }
           Get-Content "$b/Contents/Resources/moduleinfo.json" | Select-Object -First 30
       - name: Engine and preset tests
-        run: ctest --test-dir build/win -C Release --output-on-failure --timeout 1200
+        run: ctest --test-dir build/win -C Release --output-on-failure --timeout 1200 --parallel 4
       - name: VST3 validator (built bundle)
         shell: bash
         run: |

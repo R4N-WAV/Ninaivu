@@ -194,6 +194,13 @@ void Editor::openMore() {
                         if (face_) face_->setReducedMotion(ctrl_->reducedMotion);
                         closeOverlays();
                     }});
+    // Projects saved with 0.1.0 keep its sound until this is used; it can be switched back the same way
+    const bool upd = ctrl_->soundMode() == SoundMode::Updated;
+    rows.push_back({"Use updated sound (0.2)", upd ? "on" : "off", upd, true, [this, upd] {
+                        ctrl_->setSoundMode(upd ? SoundMode::Legacy : SoundMode::Updated);
+                        syncBar();
+                        closeOverlays();
+                    }});
     rows.push_back({"Show preset folder", {}, false, true, [this] { ctrl_->showPresetFolder(); closeOverlays(); }});
     rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "\xC2\xA9 4 Audio", false, false, nullptr});
     showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Ninaivu", rows));

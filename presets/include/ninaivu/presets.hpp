@@ -61,13 +61,15 @@ public:
     // The preset that was loaded into the active slot, and its stored values (for the edited mark and Revert).
     void loaded(const std::string& name, const Snapshot& s);
     const std::string& currentName() const { return slot_[static_cast<size_t>(active_)].name; }
-    bool edited(const std::array<double, kNumParams>& live) const;
+    bool edited(const std::array<double, kNumParams>& live, SoundMode sound) const;
     const Snapshot& stored() const { return slot_[static_cast<size_t>(active_)].stored; }
 
     int activeSlot() const { return active_; }
     // Switch A/B: the live values are kept in the slot being left; returns the slot's state to apply.
-    const Snapshot& switchTo(int slot, const std::array<double, kNumParams>& live);
-    void copy(const std::array<double, kNumParams>& live);
+    const Snapshot& switchTo(int slot, const std::array<double, kNumParams>& live, SoundMode sound);
+    void copy(const std::array<double, kNumParams>& live, SoundMode sound);
+    // Until something is loaded, both slots are the state the host restored (or a new instance).
+    void initial(const Snapshot& s);
     bool canPaste() const { return clip_.has_value(); }
     std::optional<Snapshot> paste() const { return clip_; }
 

@@ -16,7 +16,7 @@ void Ripple::targets(const CartControls& c, std::array<double, kTaps>& lag, std:
         const double rho = j / d;
         const double a = clampd(d - j + 1.0, 0.0, 1.0);
         const double rm = std::min(rho, 1.0);
-        lag[j - 1] = std::max(3.0, radiusS * (0.36 * rm + 0.64 * std::pow(rm, 1.65)));
+        lag[j - 1] = std::max(3.0, radiusS * (lagLin_ * rm + lagRest_ * std::pow(rm, lagExp_)));
         raw[j - 1] = a * std::exp(-lam * rho);
         sum += raw[j - 1];
         const double fc = std::min(0.43 * F_, 16500.0 * std::exp(-1.8 * damping * rho));
@@ -100,12 +100,16 @@ void Resonance::reset(const CartControls& c) {
     zR_.fill({0.0, 0.0});
     count_ = 0;
     env_ = 0.0;
+    ref_ = 0.0;
+    capGain_ = 1.0;
+    refRelA_ = refRelB_ = refRelease(c);
 }
 
 void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, double& oR) {
     if (count_ == 0) {
         a_ = b_;
         b_ = compute(c);
+        if (cap_ > 0.0) { refRelA_ = refRelB_; refRelB_ = refRelease(c); }
     }
     const double t = static_cast<double>(count_ + 1) / kUpdate;
     if (++count_ == kUpdate) count_ = 0;
@@ -129,8 +133,17 @@ void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, do
         // peak envelope: output peak stays below 1.25 without squaring sustained resonances.
         const double pk = std::max(std::fabs(sL), std::fabs(sR));
         env_ = std::max(pk, env_ * envRel_);
-        const double s = kneeScale(env_, 0.65, 0.60);
-        if (s < 1.0) { sL *= s; sR *= s; kneeCount_ += 1; }
+        double s = kneeScale(env_, 0.65, 0.60);
+        if (s < 1.0) kneeCount_ += 1;
+        if (cap_ > 0.0) {
+            // the ring follows what drives it: falls at once, reopens over 2 ms so a retrigger cannot click
+            ref_ = std::max(std::max(std::fabs(bL), std::fabs(bR)), ref_ * (refRelA_ + t * (refRelB_ - refRelA_)));
+            const double g = std::min(1.0, cap_ * ref_ / std::max(env_, 1e-14));
+            capGain_ = g < capGain_ ? g : std::min(g, capGain_ + capRise_);
+            if (capGain_ < 1.0) ++capCount_;
+            s = std::min(s, capGain_);
+        }
+        if (s < 1.0) { sL *= s; sR *= s; }
     }
     oL = sL;
     oR = sR;
@@ -159,7 +172,8 @@ void Fold::reset() {
 }
 
 void Fold::tick(const SlotHistory& hist, double bL, double bR, const CartControls& c, double& oL, double& oR) {
-    const double depth = clampd(c.p0 / 100.0, 0.0, 1.0);
+    double depth = clampd(c.p0 / 100.0, 0.0, 1.0);
+    if (depthCurve_ != 0.0) depth += depthCurve_ * depth * (1.0 - depth);
     const int64_t Lt = std::max<int64_t>(1, std::llround(F_ * c.p1 / 1000.0));
     const double sym = clampd(c.p2 / 100.0, 0.0, 1.0);
     if (L_ == 0 || age_ >= L_) { // cycle start: latch
@@ -212,7 +226,8 @@ void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter) {
     g.birth = birth;
     g.rate = r;
     g.L = co.L;
-    g.lag0 = 32.0 + std::ceil(std::max(0.0, r - 1.0) * co.L) + std::nearbyint(0.175 * F_ * S * S * u);
+    const double S2 = scatterNew_ ? S * (scatterLin_ + (1.0 - scatterLin_) * S) : S * S;
+    g.lag0 = 32.0 + std::ceil(std::max(0.0, r - 1.0) * co.L) + std::nearbyint(0.175 * F_ * S2 * u);
     const double pan = 0.55 * S * sg;
     g.gl = std::sqrt(1.0 - pan);
     g.gr = std::sqrt(1.0 + pan);

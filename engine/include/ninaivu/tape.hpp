@@ -1,6 +1,7 @@
 // The studio tape voice (§05): 4x oversampled record circuit and playback reproduction.
 #pragma once
 #include "dsp.hpp"
+#include "voicing.hpp"
 #include <array>
 #include <vector>
 
@@ -37,6 +38,8 @@ public:
     // One base-rate sample in, one base-rate sample out (64 base samples later in time).
     float tick(float u, double saturation);
     void setModel(RecordModel m) { model_ = m; }
+    // nullptr: the v0.1.0 drive law, arithmetic unchanged. Real-time safe.
+    void setVoice(const RecordVoice* v) { updated_ = v != nullptr; if (v) voice_ = *v; lastS_ = -1.0; }
 
     // Inspectable state for tests.
     double envelope() const { return e_; }
@@ -51,6 +54,9 @@ private:
     static constexpr double kA = 0.55;
     // per-sample drive terms
     double g_ = 0.85, c_ = 0.08, invG_ = 1.0 / 0.85, lastS_ = 0.0;
+    RecordVoice voice_{};
+    bool updated_ = false;
+    double q_ = 0.085, q1_ = 0.915;   // memory share and its complement
     // states
     double lp_ = 0.0, e_ = 0.0, m_ = 0.0, prev_ = 0.0, out_ = 0.0;
     // FIR histories (mirrored linear buffers)

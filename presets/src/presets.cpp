@@ -71,6 +71,14 @@ const std::vector<FactoryPreset>& factory() {
         {"Grain Cloud", "Cartridges", {{14, 13}, {17, 50}, {23, 30}, {30, 1}, {31, 3}, {32, 80}, {33, 1}, {131, 60}}},
         {"Pitch Down Stairs", "Cartridges", {{14, 13}, {17, 65}, {23, 32}, {30, 1}, {31, 4}, {32, 100}, {33, 1}, {140, -2}}},
         {"Octave Up Throw", "Cartridges", {{14, 13}, {17, 40}, {23, 28}, {30, 1}, {31, 4}, {32, 70}, {140, 12}}},
+        // v0.2.0: one clear use for each cartridge, a slap to compare them with, and the same throw on both routes
+        {"Tour 0 Tape Slap", "Cartridge Tour", {{14, 4}, {18, 45}, {19, 120}, {20, 9000}, {23, 24}}},
+        {"Tour 1 Ripple Room Slap", "Cartridge Tour", {{14, 4}, {18, 35}, {19, 140}, {23, 28}, {30, 1}, {31, 0}, {32, 75}, {100, 90}, {101, 70}, {102, 60}}},
+        {"Tour 2 Resonance A3 Halo", "Cartridge Tour", {{14, 10}, {17, 25}, {18, 30}, {19, 160}, {22, 35}, {23, 22}, {30, 1}, {31, 1}, {32, 60}, {110, 57}, {111, 0.9}, {112, 20}}},
+        {"Tour 3 Fold Turnaround", "Cartridge Tour", {{14, 13}, {17, 30}, {18, 30}, {22, 30}, {23, 28}, {30, 1}, {31, 2}, {32, 100}, {120, 92}, {121, 215}, {122, 50}}},
+        {"Tour 4 Grain Octave Dust", "Cartridge Tour", {{14, 13}, {17, 45}, {18, 25}, {19, 250}, {21, 70}, {22, 35}, {23, 26}, {30, 1}, {31, 3}, {32, 85}, {33, 1}, {130, 80}, {131, 65}, {132, 12}}},
+        {"Tour 5 Pitch, Output Only", "Cartridge Tour", {{14, 13}, {17, 65}, {18, 20}, {23, 40}, {30, 1}, {31, 4}, {32, 100}, {33, 0}, {140, -2}, {142, 0}}},
+        {"Tour 6 Pitch, In Feedback", "Cartridge Tour", {{14, 13}, {17, 65}, {18, 20}, {23, 40}, {30, 1}, {31, 4}, {32, 100}, {33, 1}, {140, -2}, {142, 0}}},
     };
     return f;
 }
@@ -214,7 +222,8 @@ void Session::loaded(const std::string& name, const Snapshot& s) {
     sl.live = s;
 }
 
-bool Session::edited(const std::array<double, kNumParams>& live) const {
+bool Session::edited(const std::array<double, kNumParams>& live, SoundMode sound) const {
+    if (sound != stored().sound) return true;
     const auto& st = stored().norm;
     for (int i = 0; i < kNumParams; ++i) {
         if (desc(i).id == kBypassId) continue;
@@ -223,16 +232,23 @@ bool Session::edited(const std::array<double, kNumParams>& live) const {
     return false;
 }
 
-const Snapshot& Session::switchTo(int slot, const std::array<double, kNumParams>& live) {
+const Snapshot& Session::switchTo(int slot, const std::array<double, kNumParams>& live, SoundMode sound) {
     slot = slot ? 1 : 0;
     slot_[static_cast<size_t>(active_)].live.norm = live;
+    slot_[static_cast<size_t>(active_)].live.sound = sound;
     active_ = slot;
     return slot_[static_cast<size_t>(active_)].live;
 }
 
-void Session::copy(const std::array<double, kNumParams>& live) {
+void Session::initial(const Snapshot& s) {
+    for (auto& sl : slot_)
+        if (sl.name == "Init") sl.stored.sound = sl.live.sound = s.sound;
+}
+
+void Session::copy(const std::array<double, kNumParams>& live, SoundMode sound) {
     Snapshot s = Snapshot::defaults();
     s.norm = live;
+    s.sound = sound;
     clip_ = s;
 }
 

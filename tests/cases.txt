@@ -32,3 +32,10 @@ S06_memory_lifecycle
 P10_scalar_regression
 U01_presets
 U02_session
+V01_state_versions
+V02_legacy_golden
+V03_amount_and_level
+V04_resonance_ring
+V05_high_feedback_decay
+V06_migration
+V07_record_drive
