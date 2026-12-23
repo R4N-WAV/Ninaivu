@@ -14,3 +14,4 @@ for w in 500 600 700; do
   getttf "Archivo+Narrow:wght@$w" ArchivoNarrow-$w.ttf
 done
 getttf "Catamaran:wght@800" Catamaran-800.ttf
+getttf "Anek+Tamil:wdth,wght@125,800" AnekTamilExpanded-800.ttf   # base letterforms of the moulded logo

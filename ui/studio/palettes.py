@@ -32,6 +32,22 @@ P["pista-forest"] = dict(_PI, name="Pistachio & Forest", knob=(20, 84, 74), ptr=
 P["pista-saffron"] = dict(_PI, name="Pistachio & Saffron", knob=(236, 164, 40), ptr=(30, 44, 38))
 P["pista-plum"] = dict(_PI, name="Pistachio & Plum", knob=(116, 36, 80), ptr=CREAM)
 
+P["pista-cream"].update(dark=(20, 36, 32), logo=((246, 236, 208), (20, 84, 74), (96, 146, 118), (138, 176, 144)))
+
+# Cartridge sets for the cream-and-pistachio panel. carts: Ripple, Resonance, Fold, Grain, Pitch.
+# la / lb: the label's two inks (one pair, or one per cartridge); ink: print on the shell; cap / cap2: knob caps
+_G = (20, 84, 74); _A = (246, 190, 70); _C = (240, 230, 204); _K = (26, 42, 36)
+SETS = {
+ "orchard": dict(name="Orchard", carts=P["pista-cream"]["carts"], la=(246, 196, 84), lb=_G, ink=CREAM, cap=_A, cap2=_C),
+ "silk": dict(name="Silk", carts=[(22, 74, 158), (166, 82, 4), (98, 50, 146), (8, 100, 78), (166, 28, 98)], la=(250, 240, 214),
+    lb=[(12, 44, 104), (108, 48, 6), (60, 26, 98), (6, 62, 50), (104, 14, 62)], ink=CREAM, cap=_A, cap2=_C),
+ "spice": dict(name="Spice Box", carts=[(48, 74, 70), (156, 88, 8), (76, 48, 42), (92, 96, 34), (112, 56, 40)], la=(240, 206, 138), lb=(66, 38, 32), ink=CREAM, cap=(236, 160, 48), cap2=(236, 214, 168)),
+ "sweets": dict(name="Sweet Shop", carts=[(146, 190, 206), (240, 184, 116), (194, 178, 218), (242, 220, 136), (232, 176, 182)], la=(252, 244, 222),
+    lb=[(20, 88, 112), (150, 80, 14), (78, 62, 138), (104, 98, 24), (136, 44, 82)], ink=_K, cap=_G, cap2=(252, 244, 226), capline=(252, 244, 226), shine=_K),
+ "onebody": dict(name="One Body", carts=[(24, 58, 52)] * 5, la=[(138, 198, 212), (246, 188, 76), (192, 180, 230), (180, 212, 126), (238, 168, 180)],
+    lb=[(14, 88, 108), (146, 78, 10), (76, 68, 148), (44, 100, 58), (134, 42, 88)], ink=CREAM, cap=None, cap2=_C),
+}
+
 
 def _l(c):
     f = lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
@@ -42,7 +58,17 @@ def contrast(a, b):
     x, y = sorted((_l(a), _l(b)), reverse=True); return (x + .05) / (y + .05)
 
 
+def cartset(name, c):
+    """one cartridge's colours; a cap of None takes the label's first ink"""
+    s = SETS[name]; one = lambda v: v[c] if isinstance(v, list) else v
+    la = one(s["la"])
+    return dict(shell=s["carts"][c], la=la, lb=one(s["lb"]), ink=s["ink"], cap=s["cap"] or la, cap2=s["cap2"], capline=s.get("capline"), shine=s.get("shine"))
+
+
 if __name__ == "__main__":
+    for n in SETS:
+        r = [cartset(n, c) for c in range(5)]
+        print(f"{n:9s} print {min(contrast(x['shell'], x['ink']) for x in r):.1f}  name on label {min(contrast(x['la'], _K) for x in r):.1f}  mark on label {min(contrast(x['lb'], CREAM) for x in r):.1f}")
     for k, p in P.items():
         r = {"print": contrast(p["body"], p["ink"]), "key": contrast(p["key"], p["ink"]), "lit key": contrast(p["acc"], p["acc_ink"]),
              "cartridge": min(contrast(c, CREAM) for c in p["carts"]), "mark(3)": contrast(p["body"], p["mark"]) * 1.5,

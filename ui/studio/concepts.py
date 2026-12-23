@@ -15,8 +15,10 @@ ap.add_argument("concept"); ap.add_argument("state"); ap.add_argument("out")
 ap.add_argument("--samples", type=int, default=24); ap.add_argument("--scale", type=float, default=1.0)
 ap.add_argument("--cart", type=int, default=4); ap.add_argument("--slide", type=float, default=None); ap.add_argument("--region", default="")
 ap.add_argument("--palette", default="ivory", help="colourway of design B (palettes.py)")
+ap.add_argument("--set", default="orchard", help="cartridge colour set"); ap.add_argument("--logo", default="echo")
 A = ap.parse_args()
-from palettes import P as PALETTES, CREAM  # noqa: E402
+from palettes import P as PALETTES, CREAM, cartset  # noqa: E402
+import logo as LG  # noqa: E402
 PAL = PALETTES[A.palette]
 
 CART = ["RIPPLE", "RESONANCE", "FOLD", "GRAIN", "PITCH"]
@@ -55,12 +57,14 @@ def motif(sh, cart, x0, y0, x1, y1, col):
     def f(d, k):
         L = lambda pts, wd: d.line([(x * k, y * k) for x, y in pts], fill=255, width=round(wd * k), joint="curve")
         if cart == 0:
+            fx = min(2.2, w / 2 / (h * .91))
             for i in range(1, 8):
-                r = h * .13 * i; d.arc([(cx - r * 2.2) * k, (y1 - r) * k, (cx + r * 2.2) * k, (y1 + r) * k], 180, 360, fill=255, width=round(max(1.2, 3.6 - .38 * i) * k))
+                r = h * .13 * i; d.arc([(cx - r * fx) * k, (y1 - r) * k, (cx + r * fx) * k, (y1 + r) * k], 180, 360, fill=255, width=round(max(1.2, 3.6 - .38 * i) * k))
         elif cart == 1:
             for i in range(12):
                 bh = h * (1 - .062 * i); bx = x0 + w * (i + .5) / 12
-                d.rounded_rectangle([(bx - 5) * k, (y1 - bh) * k, (bx + 5) * k, y1 * k], radius=2 * k, fill=255)
+                bw = min(5, w / 40)
+                d.rounded_rectangle([(bx - bw) * k, (y1 - bh) * k, (bx + bw) * k, y1 * k], radius=min(2, bw) * k, fill=255)
         elif cart == 2:
             a, b, c = cy + h * .36, cy, cy - h * .36; xr, xl = x1 - h * .3, x0 + h * .9
             L([(x0, a), (xr, a)], 3); L([(xl, b), (xr, b)], 3); L([(xl, c), (x1, c)], 3)
@@ -124,7 +128,7 @@ class Concept:
         self.dial("FEEDBACK", prim[2], ypr, D, v["fb"], FB, FBMIN)
         self.dial("MIX", prim[3], ypr, D, v["mix"], PCT, PMIN)
         for (t, k, m, mi), x in zip((("SATURATION", "sat", PCT, PMIN), ("LOW CUT", "lc", LC, None), ("HIGH CUT", "hc", HC, None), ("WIDTH", "width", PCT, PMIN), ("DUCK", "duck", PCT, PMIN)), tone):
-            self.dial(t, x, yt, d, v[k], m, mi, slot=116, kind="tone")
+            self.dial(t, x, yt, d, v[k], m, mi, slot=132, kind="tone")
 
 
 class Peacock(Concept):
@@ -238,11 +242,11 @@ class Matchbox(Concept):
         R = D / 2; m = self.mk; h = .11 * D + 3; g = .13 * D + 4
         if kind == "tone":
             # round moulded knob: the big knobs' skirt and plastic, a plain finger-dished cap instead of the pointer grip
-            lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .84, z + h + 1.2, 0)], m["tone"], angle=a, parent=parent)
+            lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .86, z + h + .8, 0), (R * .60, z + h + .8, 0), (.01, z + h + .8, 0)], m["tone"], angle=a, parent=parent)
             t = z + h + g + 1
-            lathe("cap", x, y, [(R * .80, z + h * .6, .4), (R * .80, z + h + 1.5, 1), (R * .77, t - 1.6, 1), (R * .72, t, .1), (R * .62, t + .5, 0), (R * .35, t - .5, 0), (.01, t - .9, 0)], m["tone"], flutes=30, depth=.045 * R, angle=a, parent=parent)
-            bar("kp", x, y, a, R * .30, R * .70, max(2.6, D * .05), t - .7, t + 1.0, m["tptr"], bevel=.2, parent=parent)
-            bar("kq", x, y, a, R * .845, R * .955, max(2.6, D * .05), z + h * .8, z + h + 1.5, m["tptr"], bevel=.15, parent=parent)
+            lathe("cap", x, y, [(R * .87, z + h * .7, 0), (R * .845, z + h + 1.4, .5), (R * .82, t - 1.8, 1), (R * .77, t - .2, .3), (R * .70, t + .4, 0), (R * .40, t - .3, 0), (.01, t - .6, 0)], m["tone"], flutes=36, depth=.03 * R, angle=a, parent=parent)
+            bar("kp", x, y, a, R * .30, R * .74, max(2.6, D * .05), t - .7, t + 1.0, m["tptr"], bevel=.2, parent=parent)
+            bar("kq", x, y, a, R * .87, R * .955, max(2.6, D * .05), z + h * .8, z + h + 1.3, m["tptr"], bevel=.15, parent=parent)
             return
         if kind.startswith("cart"):
             # console knob, small and tall for a small module: flange, ribbed dark body, coloured push-in cap, white line
@@ -250,7 +254,7 @@ class Matchbox(Concept):
             lathe("k", x, y, [(R, z, 0), (R, z + 1.6, 0), (R * .93, z + 2.6, 0), (R * .82, z + 3.0, .2), (R * .80, z + 4.2, 1), (R * .74, t - 1.4, 1), (R * .70, t, .2), (R * .60, t, 0), (R * .59, t - .8, 0), (.01, t - .8, 0)],
                   m["console"], flutes=16, depth=.13 * R, sharp=.6, angle=a, parent=parent)
             lathe("cap", x, y, [(R * .57, t - 1, 0), (R * .57, t + .7, 0), (R * .53, t + 1.4, 0), (R * .25, t + 1.1, 0), (.01, t + 1.0, 0)], m["cap" if kind == "cart0" else "cap2"], angle=a, parent=parent)
-            bar("kp", x, y, a, R * .02, R * .52, 2.6, t + .7, t + 1.75, m["console"], bevel=.15, parent=parent)
+            bar("kp", x, y, a, R * .02, R * .52, 2.6, t + .7, t + 1.75, m["capline"] if kind == "cart0" and "capline" in m else m["console"], bevel=.15, parent=parent)
             bar("kq", x, y, a, R * .60, R * .985, 2.6, z + 2.2, t + .25, m["white"], bevel=.15, parent=parent)
             return
         body, ptr = m["knob"], m["ptr"]
@@ -274,24 +278,51 @@ class Matchbox(Concept):
         else:
             self.sheet.text(t, x + w / 2, y + h / 2, 12 if small else 12.5, weight=700, track=0 if small else .05, slot=w - 14, col=c)
 
+    def keyrow(self, x0, x1, y, groups, on, gap=7, group_gap=22):
+        """keys share the free width as equal padding, so no word is ever squeezed"""
+        ws = [[width_of(t, "ArchivoExpanded-700", 12.5, .05) for t in g] for g in groups]
+        n = sum(len(g) for g in groups)
+        pad = (x1 - x0 - sum(map(sum, ws)) - gap * (n - len(groups)) - group_gap * (len(groups) - 1)) / n
+        assert pad >= 15, f"key row too tight: {pad:.1f}"
+        x, i = x0, 0
+        for g, wg in zip(groups, ws):
+            for t, w in zip(g, wg):
+                self.key([x, y, w + pad, 28], t, on=i in on); x += w + pad + gap; i += 1
+            x += group_gap - gap
+
+    def logo(self, cx, cy, kind):
+        W_, H_ = 260, 76; ox, oy = cx - W_ / 2, cy - H_ / 2; z = S.P
+        top, dark, mid, pale = [material(f"logo{i}", c, .36, grain=.01) for i, c in enumerate(PAL["logo"])]
+        if kind == "echo":
+            for n, (m_, d, h) in enumerate(((pale, 13.5, 1.6), (mid, 9, 3.0), (dark, 4.5, 4.6))):
+                shapes("echo", LG.polys(LG.letters(FONTS, 47, W_, H_, dx=d - 6, dy=d * .42 - 2), ox, oy), z - .5, z + h, m_, bevel=.5)
+            shapes("word", LG.polys(LG.letters(FONTS, 47, W_, H_, dx=-6, dy=-2), ox, oy), z - .5, z + 7.6, top, bevel=.9)
+        else:                                                         # cast nameplate; "both" adds the repeats
+            both = kind == "both"
+            slab("rim", rrect(cx - 130, cy - 33, 260, 66, 33), z - 1, z + 4.4, dark, bevel=1.8, holes=[rrect(cx - 124, cy - 27, 248, 54, 27)])
+            slab("plate", rrect(cx - 125, cy - 28, 250, 56, 28), z - 1, z + 1.2, dark, bevel=.3)
+            dx = -4 if both else 0
+            if both:
+                for d, h, m_ in ((9, 2.4, material("e2", (58, 122, 100), .36, grain=.01)), (4.5, 3.8, material("e1", (246, 190, 70), .36, grain=.01))):
+                    shapes("echo", LG.polys(LG.letters(FONTS, 35, W_, H_, dx=dx + d, dy=d * .3 - 1), ox, oy), z, z + h, m_, bevel=.4)
+            shapes("word", LG.polys(LG.letters(FONTS, 35, W_, H_, dx=dx, dy=-1 if both else 0), ox, oy), z, z + 5.6, top, bevel=.8)
+            for sx in (-1, 1):
+                lathe("rivet", cx + sx * 111, cy, [(3.4, z, 0), (3.4, z + 2, 0), (2.3, z + 3.2, 0), (.01, z + 3.6, 0)], top)
+
     def build(self, state, cart, slide):
         P = S.P; self.sheet = sh = Sheet(self.ink)
         self.mk = m = dict(
             red=material("red", self.red, .36, grain=.015, bump=.03), knob=material("knob", PAL["knob"], .36, grain=.015, bump=.03), ptr=material("ptr", PAL["ptr"], .4),
-            tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), console=material("console", (62, 60, 64), .42), cap=material("cap", PAL.get("cap", PAL["la"]), .35), cap2=material("cap2", PAL.get("cap2", (240, 230, 204)), .35), black=material("black", (34, 30, 30), .42), white=material("white", (248, 242, 226), .4),
-            cavity=material("cavity", (44, 36, 34), .75), wall=material("wallb", tuple(int(v * .64) for v in PAL["body"]), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
+            tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), console=material("console", (62, 60, 64), .42), cap=material("cap", PAL.get("cap", PAL["la"]), .35), cap2=material("cap2", PAL.get("cap2", (240, 230, 204)), .35), black=material("black", PAL.get("dark", (34, 30, 30)), .42), white=material("white", (248, 242, 226), .4),
+            cavity=material("cavity", PAL.get("dark", (44, 36, 34)), .75), wall=material("wallb", tuple(int(v * .64) for v in PAL["body"]), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
             lamp=material("lamp", (255, 170, 70), .3, emit=LAMP), lampoff=material("lampoff", (120, 70, 40), .3), ksheet=material("ksheet", self.plate), ksheet_on=material("ksheet_on", self.red),
             metal=material("nickel", (176, 172, 164), .35, 1.0), slotm=material("slotm", (40, 36, 32), .6))
-        for i, (x, w, t) in enumerate(((36, 82, "SINGLE"), (126, 70, "DUAL"), (204, 108, "PING PONG"))):
-            self.key([x, 62, w, 28], t, on=i == 1)
-        for i, t in enumerate(("FREE", "SYNC")):
-            self.key([342 + 78 * i, 62, 70, 28], t, on=i == 1)
-        sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
+        self.keyrow(36, 502, 62, (("SINGLE", "DUAL", "PING PONG"), ("FREE", "SYNC")), {1, 4})
+        self.logo(532, 334, A.logo) if "logo" in PAL else sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
         self.nudge(528, 80)
         self.common((112, 280, 448, 616), (112, 238, 364, 490, 616), 226, 456)
         n0, ny0, ny1 = 724, 108, 396
-        for i, t in enumerate(CART):
-            self.key([720 + 93 * i, 62, 85, 28], t, on=i == cart and state == "seated")
+        self.keyrow(718, 1180, 62, (CART,), {cart} if state == "seated" else set())
         self.key([728, 474, 84, 34], "ON", on=state == "seated")
         self.dial("AMOUNT", 898, 492, 60, self.values["amt"], MT["AMOUNT"], [i / 10 for i in range(11)], slot=110, kind="tone", lab_dy=54)
         self.key([984, 452, 184, 30], "OUTPUT ONLY", on=False)
@@ -321,17 +352,19 @@ class Matchbox(Concept):
             self.cart(cart, slide)
 
     def cart(self, c, slide):
-        m = self.mk; z0, z1 = 5, S.P - 1; col = self.carts[c]
+        m = self.mk; z0, z1 = 5, S.P - 1; cs = cartset(A.set, c); col = cs["shell"]
         root = empty("cart", slide, 0)
-        x, y, w, h = 726, 116, 456, 272; s2 = Sheet((250, 242, 222))
+        x, y, w, h = 726, 116, 456, 272; s2 = Sheet(cs["ink"])
+        m["cap"] = material("capA", cs["cap"], .35); m["cap2"] = material("capB", cs["cap2"], .35)
+        if cs["capline"]:
+            m["capline"] = material("capL", cs["capline"], .4)
         lx, lw = x + 24, w - 88
-        yel, red, pap = PAL["la"], PAL["lb"], PAL["lp"]
+        yel, red, pap = cs["la"], cs["lb"], PAL["lp"]
         # the printed label: three flat inks slightly out of register, like a Sivakasi matchbox
         s2.draw(lambda d, k: d.rectangle([lx * k, (y + 12) * k, (lx + lw) * k, (y + 84) * k], fill=255), yel)
-        s2.draw(lambda d, k: d.polygon([(px * k, py * k) for px, py in [(lx + lw * .42 + 0, y + 12), (lx + lw, y + 12), (lx + lw, y + 84), (lx + lw * .56, y + 84)]], fill=255), red)
-        s2.text(CART[c], lx + 14.8, y + 49, 24 if c != 1 else 18, file="ArchivoExpanded-700", col=tuple(int(v + (255 - v) * .45) for v in yel), anchor="l")
-        s2.text(CART[c], lx + 14, y + 48, 24 if c != 1 else 18, file="ArchivoExpanded-700", col=tuple(int(v * .45) for v in col), anchor="l")
-        motif(s2, c, lx + lw * .62, y + 26, lx + lw - 16, y + 70, pap)
+        s2.draw(lambda d, k: d.polygon([(px * k, py * k) for px, py in [(lx + lw * .53, y + 12), (lx + lw, y + 12), (lx + lw, y + 84), (lx + lw * .65, y + 84)]], fill=255), red)
+        s2.text(CART[c], lx + 14, y + 48, 21.5, file="ArchivoExpanded-700", col=(26, 42, 36), anchor="l", track=.02)
+        motif(s2, c, lx + lw * .68, y + 26, lx + lw - 16, y + 70, pap)
         D = 50; cy = y + 186
         for i, t, cx, u, mk in zip(range(3), CLAB[c], (lx + 54, lx + 54 + 130, lx + 54 + 260), CVAL[c], CSC[c]):
             self.dial(t, cx, cy, D, u, mk, slot=112, base=z1, sh=s2, parent=root, kind=f"cart{i}", unit=CUN[c][i], lab_dy=66)

@@ -135,6 +135,11 @@ def slab(name, outline, z0, z1, mat, bevel=1.0, holes=(), parent=None, segs=4):
     return o
 
 
+def shapes(name, polys, z0, z1, mat, bevel=0.5, parent=None):
+    """a flat part from any set of outlines (holes included)"""
+    return slab(name, polys[0], z0, z1, mat, bevel=bevel, holes=polys[1:], parent=parent, segs=3)
+
+
 def lathe(name, cx, cy, profile, mat, flutes=0, depth=0.0, sharp=1.0, seg=None, angle=0.0, parent=None):
     """profile: [(radius, z, flute 0..1)] from the foot up to the centre; angle in degrees clockwise from 12 o'clock"""
     seg = seg or max(160, flutes * 8)
