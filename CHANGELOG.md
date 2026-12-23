@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.2.0 (2026-12-23)
+## 0.2.0 (published 2026-12-23, GitHub release v0.2.0, 4 Audio Launcher r4n.ninaivu)
 
+- Published from commit 03bb2ce as buildId r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c. In the signed launcher catalog
+  since sequence 26.
 - Two sound versions: saved 0.1.0 projects keep their voice bit for bit; new instances and factory presets use the
   Updated voice. Stored in the component state, carried by presets, A/B, paste and Revert, switchable in the ⋯ menu.
 - Updated voice: Saturation spread over the whole control, Amount law with blend make-up, a loudness trim per cartridge
