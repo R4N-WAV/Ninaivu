@@ -15,7 +15,7 @@ ap.add_argument("concept"); ap.add_argument("state"); ap.add_argument("out")
 ap.add_argument("--samples", type=int, default=24); ap.add_argument("--scale", type=float, default=1.0)
 ap.add_argument("--cart", type=int, default=4); ap.add_argument("--slide", type=float, default=None); ap.add_argument("--region", default="")
 ap.add_argument("--palette", default="ivory", help="colourway of design B (palettes.py)")
-ap.add_argument("--set", default="orchard", help="cartridge colour set"); ap.add_argument("--logo", default="echo")
+ap.add_argument("--set", default="orchard", help="cartridge colour set"); ap.add_argument("--logo", default="echo"); ap.add_argument("--first", type=float, default=None, help="value 0..1 of the cartridge's first control")
 A = ap.parse_args()
 from palettes import P as PALETTES, CREAM, cartset  # noqa: E402
 import logo as LG  # noqa: E402
@@ -43,6 +43,8 @@ CSC = [
     [[(0, "−12"), (5 / 24, "−7"), (.5, "0"), (19 / 24, "+7"), (1, "+12")], [(0, "−100"), (.25, ""), (.5, "0"), (.75, ""), (1, "+100")], PCT],
 ]
 CVAL = [[geo(110, 12, 480), .42, .55], [lin01(57, 36, 81), geo(1, .12, 4), .35], [.85, geo(145, 20, 500), .5], [geo(64, 12, 160), .38, .5], [10 / 24, .5, .5]]
+if A.first is not None:
+    CVAL[A.cart][0] = A.first
 ang = lambda u: -135 + 270 * u
 LAMP = tuple(np.array(lin((255, 150, 40))) * 1.05)
 UNIT = {"FEEDBACK": "%", "MIX": "%", "SATURATION": "%", "LOW CUT": "Hz", "HIGH CUT": "Hz", "WIDTH": "%", "DUCK": "%", "AMOUNT": "%"}
@@ -291,23 +293,11 @@ class Matchbox(Concept):
             x += group_gap - gap
 
     def logo(self, cx, cy, kind):
-        W_, H_ = 260, 76; ox, oy = cx - W_ / 2, cy - H_ / 2; z = S.P
+        W_, H_ = 300, 82; ox, oy = cx - W_ / 2, cy - H_ / 2 - (6 if kind == "sunrise" else 0); z = S.P
         top, dark, mid, pale = [material(f"logo{i}", c, .36, grain=.01) for i, c in enumerate(PAL["logo"])]
-        if kind == "echo":
-            for n, (m_, d, h) in enumerate(((pale, 13.5, 1.6), (mid, 9, 3.0), (dark, 4.5, 4.6))):
-                shapes("echo", LG.polys(LG.letters(FONTS, 47, W_, H_, dx=d - 6, dy=d * .42 - 2), ox, oy), z - .5, z + h, m_, bevel=.5)
-            shapes("word", LG.polys(LG.letters(FONTS, 47, W_, H_, dx=-6, dy=-2), ox, oy), z - .5, z + 7.6, top, bevel=.9)
-        else:                                                         # cast nameplate; "both" adds the repeats
-            both = kind == "both"
-            slab("rim", rrect(cx - 130, cy - 33, 260, 66, 33), z - 1, z + 4.4, dark, bevel=1.8, holes=[rrect(cx - 124, cy - 27, 248, 54, 27)])
-            slab("plate", rrect(cx - 125, cy - 28, 250, 56, 28), z - 1, z + 1.2, dark, bevel=.3)
-            dx = -4 if both else 0
-            if both:
-                for d, h, m_ in ((9, 2.4, material("e2", (58, 122, 100), .36, grain=.01)), (4.5, 3.8, material("e1", (246, 190, 70), .36, grain=.01))):
-                    shapes("echo", LG.polys(LG.letters(FONTS, 35, W_, H_, dx=dx + d, dy=d * .3 - 1), ox, oy), z, z + h, m_, bevel=.4)
-            shapes("word", LG.polys(LG.letters(FONTS, 35, W_, H_, dx=dx, dy=-1 if both else 0), ox, oy), z, z + 5.6, top, bevel=.8)
-            for sx in (-1, 1):
-                lathe("rivet", cx + sx * 111, cy, [(3.4, z, 0), (3.4, z + 2, 0), (2.3, z + 3.2, 0), (.01, z + 3.6, 0)], top)
+        mats = {"top": top, "dark": dark, "mid": mid, "pale": pale, "amber": material("amber", (246, 190, 70), .36, grain=.01)}
+        for polys, h, mk in LG.build(kind, FONTS, W_, H_):
+            shapes("logo", [[(x + ox, y + oy) for x, y in p_] for p_ in polys], z - .5, z + h, mats[mk], bevel=.9 if mk == "top" else .5)
 
     def build(self, state, cart, slide):
         P = S.P; self.sheet = sh = Sheet(self.ink)
@@ -351,6 +341,43 @@ class Matchbox(Concept):
         if state != "empty":
             self.cart(cart, slide)
 
+    def tunewheel(self, cx, cy, u, z1, sh, root, cs):
+        """TUNE: one wheel lying in the cartridge. Its left part is a lit drum printed with every note, read at the
+        index line; its right part is the ribbed edge the thumb turns. Print is drawn as the eye sees the curve."""
+        m = self.mk; R, zf, deg = 58, z1 + 4.5, 15.0; xa, xb = cx - 36, cx + 12; hw = 48
+        self.label("TUNE", cx, cy - 68, 116, sh)
+        dr = Sheet((44, 24, 10)); note = 36 + 45 * u; k = dr.K
+        for yy in range(-hw * k, hw * k):                         # warm light behind the drum, falling off round the curve
+            q_ = yy / k / R; f = max(0.0, 1 - q_ * q_) ** 1.15
+            col = tuple(int(v) for v in np.array((255, 222, 156)) * (.10 + .90 * f) * np.array((1, .72 + .28 * f, .45 + .55 * f)))
+            ImageDraw.Draw(dr.img).line([((xa - 1) * k, cy * k + yy), ((xb + 1) * k, cy * k + yy)], fill=(*col, 255))
+        names = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+        for q4 in range(int((note - 5) * 4), int((note + 5) * 4) + 1):
+            n = q4 / 4; t = math.radians((note - n) * deg)       # higher notes come up from above
+            if abs(t) > 1.0 or not 36 <= n <= 81:
+                continue
+            y = cy + R * math.sin(t); L = 9 if q4 % 4 == 0 else 5
+            dr.draw(lambda d, k: d.line([((xa + 2) * k, y * k), ((xa + 2 + L) * k, y * k)], fill=255, width=max(2, round((1.5 if L > 5 else .8) * k * math.cos(t)))))
+            if q4 % 4 == 0:
+                nm = names[int(n) % 12]; txt = nm + (str(int(n) // 12 - 1) if "#" not in nm else "")
+                sz = 13 if "#" not in nm else 10.5
+                f = font("Archivo-700", round(sz * k)); wd = f.getlength(txt)
+                g = Image.new("L", (math.ceil(wd) + 8, round(sz * k * 1.2)), 0); ImageDraw.Draw(g).text((4, g.height * .5), txt, font=f, fill=255, anchor="lm")
+                g = g.resize((g.width, max(1, round(g.height * math.cos(t)))), Image.LANCZOS)
+                dr._paste(g, dr.ink, (round((xa + 15) * k), round(y * k - g.height / 2)))
+        lit = material("drum", (255, 214, 150), .5, grain=0, sheet=dr.image("B_drum"), glow=.62)
+        dark = m["console"]
+        slab("well", rrect(cx - 44, cy - 56, 88, 112, 4), 4, 4.6, m["cavity"], bevel=.2, parent=root)
+        drum("drum", xa, xb, cy, R, zf - 2.5, lit, parent=root)
+        drum("thumb", xb + 3, cx + 41, cy, R + 2, zf + 3.5, m["cap"], ribs=44, depth=3.0, parent=root)
+        slab("bezel", rrect(cx - 43, cy - 55, 86, 110, 8), z1 - .5, z1 + 4.6, dark, bevel=1.7, parent=root,
+             holes=[rrect(xa, cy - hw, xb - xa, 2 * hw, 3), rrect(xb + 5, cy - hw, 23, 2 * hw, 3)])
+        idx = material("index", cs["lb"], .4)
+        for ia, ib in ((xa - 1, xa + 13), (xb - 8, xb + 1)):                 # the line frames the note, never crosses it
+            slab("idx", [(ia, cy - .9), (ib, cy - .9), (ib, cy + .9), (ia, cy + .9)], z1 + 2.2, z1 + 3.4, idx, bevel=.2, parent=root)
+        for sx, d in ((xa - 5.6, 1), (xb + 4.4, -1)):
+            slab("mark", [(sx, cy - 3.4), (sx + 4.4 * d, cy), (sx, cy + 3.4)], z1 + 4, z1 + 5, m["cap"], bevel=.2, parent=root)
+
     def cart(self, c, slide):
         m = self.mk; z0, z1 = 5, S.P - 1; cs = cartset(A.set, c); col = cs["shell"]
         root = empty("cart", slide, 0)
@@ -367,11 +394,13 @@ class Matchbox(Concept):
         motif(s2, c, lx + lw * .68, y + 26, lx + lw - 16, y + 70, pap)
         D = 50; cy = y + 186
         for i, t, cx, u, mk in zip(range(3), CLAB[c], (lx + 54, lx + 54 + 130, lx + 54 + 260), CVAL[c], CSC[c]):
+            if c == 1 and i == 0:
+                self.tunewheel(cx, cy + 2, u, z1, s2, root, cs); continue
             self.dial(t, cx, cy, D, u, mk, slot=112, base=z1, sh=s2, parent=root, kind=f"cart{i}", unit=CUN[c][i], lab_dy=66)
         im = s2.image("B_cart")
         shell = material("shell", col, .42, grain=.015, bump=.08, bump_scale=.9, sheet=im)
         paper = material("paper", pap, .7, grain=.02, sheet=im)
-        slab("shell", rrect(x, y, w, h, [5, 18, 18, 5]), z0, z1, shell, bevel=3.4, parent=root)
+        slab("shell", rrect(x, y, w, h, [5, 18, 18, 5]), z0, z1, shell, bevel=3.4, parent=root, holes=[rrect(lx + 54 - 41, cy + 2 - 52, 82, 104, 5)] if c == 1 else [])
         slab("label", rrect(lx, y + 12, lw, 72, 3), z1 - .3, z1 + .4, paper, bevel=.15, parent=root)
         for i in range(8):
             slab("rib", rrect(x + w - 44, y + 50 + 22.6 * i, 26, 12, 5), z1 - 1, z1 + 4, shell, bevel=1.9, parent=root)

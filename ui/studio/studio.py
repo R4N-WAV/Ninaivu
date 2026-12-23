@@ -36,7 +36,7 @@ def _noise(nt, scale, detail=3.0):
     return n.outputs["Fac"]
 
 
-def material(name, srgb, rough=0.6, metal=0.0, grain=0.03, bump=0.0, bump_scale=0.6, coat=0.0, aniso=0.0, emit=None, spec=None, sheet=None):
+def material(name, srgb, rough=0.6, metal=0.0, grain=0.03, bump=0.0, bump_scale=0.6, coat=0.0, aniso=0.0, emit=None, spec=None, sheet=None, glow=0.0):
     """sheet: a print image (RGBA, window coordinates) laid over the base colour as ink"""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
@@ -85,10 +85,19 @@ def material(name, srgb, rough=0.6, metal=0.0, grain=0.03, bump=0.0, bump_scale=
             nt.links.new(im.outputs["Alpha"], mm.inputs["Factor"]); nt.links.new(mm.outputs["Result"], b.inputs["Metallic"])
     if col is not None:
         nt.links.new(col, b.inputs["Base Color"])
+        if glow:                                          # lit from behind: the print stays dark, the ground shines
+            nt.links.new(col, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     if bump:
         f = _noise(nt, bump_scale, 4.0)
         bn = nt.nodes.new("ShaderNodeBump"); bn.inputs["Strength"].default_value = bump; bn.inputs["Distance"].default_value = 0.5
         nt.links.new(f, bn.inputs["Height"]); nt.links.new(bn.outputs["Normal"], b.inputs["Normal"])
+    if sheet is not None and not glow:                    # print sits in the surface: pressed in, filled with ink
+        press = nt.nodes.new("ShaderNodeBump"); press.invert = True
+        press.inputs["Strength"].default_value = 0.55; press.inputs["Distance"].default_value = 0.8
+        nt.links.new(im.outputs["Alpha"], press.inputs["Height"])
+        if bump:
+            nt.links.new(bn.outputs["Normal"], press.inputs["Normal"])
+        nt.links.new(press.outputs["Normal"], b.inputs["Normal"])
     return m
 
 
@@ -167,6 +176,22 @@ def lathe(name, cx, cy, profile, mat, flutes=0, depth=0.0, sharp=1.0, seg=None, 
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT"); o.select_set(False)
     return o
+
+
+def drum(name, x0, x1, cy, R, zfront, mat, half=62.0, ribs=0, depth=0.0, parent=None):
+    """the visible part of a wheel lying in the panel, axis along x; ribs per turn for the thumb edge"""
+    n = 240; vs, fs = [], []
+    for i in range(n + 1):
+        t = math.radians(-half + 2 * half * i / n)
+        r = R - (depth * (0.5 + 0.5 * math.cos(ribs * t)) ** .6 if ribs else 0)
+        for x in (x0, x1):
+            X, Y = xy(x, cy + r * math.sin(t)); vs.append((X, Y, zfront - R + r * math.cos(t)))
+    for i in range(n):
+        fs.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+    me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs); me.update()
+    for f in me.polygons:
+        f.use_smooth = True
+    return _link(name, me, mat, parent)
 
 
 def bar(name, cx, cy, angle, r0, r1, width, z0, z1, mat, bevel=0.4, parent=None, w2=None):
