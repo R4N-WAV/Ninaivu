@@ -25,6 +25,12 @@ P = {
     knob=(206, 62, 44), ptr=CREAM, tone=(24, 58, 52), tptr=CREAM,
     carts=[(24, 78, 136), (156, 84, 10), (162, 40, 34), (30, 86, 60), (130, 36, 82)], la=(246, 196, 84), lb=(206, 62, 44), lp=(250, 240, 214)),
 }
+# Pistachio without the chilli (owner, 2026-12-23): same body, print, keys and lock bar; no red anywhere, shells included
+_PI = dict(P["pista"], lb=(20, 84, 74), carts=[(14, 92, 110), (156, 84, 10), (62, 58, 132), (34, 92, 62), (124, 36, 82)], cap=(246, 190, 70), cap2=(240, 230, 204))
+P["pista-cream"] = dict(_PI, name="Pistachio & Cream", knob=(242, 231, 202), ptr=(20, 84, 74))
+P["pista-forest"] = dict(_PI, name="Pistachio & Forest", knob=(20, 84, 74), ptr=CREAM, tone=(236, 225, 196), tptr=(20, 84, 74))
+P["pista-saffron"] = dict(_PI, name="Pistachio & Saffron", knob=(236, 164, 40), ptr=(30, 44, 38))
+P["pista-plum"] = dict(_PI, name="Pistachio & Plum", knob=(116, 36, 80), ptr=CREAM)
 
 
 def _l(c):

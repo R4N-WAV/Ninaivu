@@ -236,7 +236,24 @@ class Matchbox(Concept):
 
     def knob(self, x, y, D, a, z, parent, kind):
         R = D / 2; m = self.mk; h = .11 * D + 3; g = .13 * D + 4
-        body, ptr = (m["tone"], m["tptr"]) if kind == "tone" else (m["knob"], m["ptr"])
+        if kind == "tone":
+            # round moulded knob: the big knobs' skirt and plastic, a plain finger-dished cap instead of the pointer grip
+            lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .84, z + h + 1.2, 0)], m["tone"], angle=a, parent=parent)
+            t = z + h + g + 1
+            lathe("cap", x, y, [(R * .80, z + h * .6, .4), (R * .80, z + h + 1.5, 1), (R * .77, t - 1.6, 1), (R * .72, t, .1), (R * .62, t + .5, 0), (R * .35, t - .5, 0), (.01, t - .9, 0)], m["tone"], flutes=30, depth=.045 * R, angle=a, parent=parent)
+            bar("kp", x, y, a, R * .30, R * .70, max(2.6, D * .05), t - .7, t + 1.0, m["tptr"], bevel=.2, parent=parent)
+            bar("kq", x, y, a, R * .845, R * .955, max(2.6, D * .05), z + h * .8, z + h + 1.5, m["tptr"], bevel=.15, parent=parent)
+            return
+        if kind.startswith("cart"):
+            # console knob, small and tall for a small module: flange, ribbed dark body, coloured push-in cap, white line
+            t = z + 17
+            lathe("k", x, y, [(R, z, 0), (R, z + 1.6, 0), (R * .93, z + 2.6, 0), (R * .82, z + 3.0, .2), (R * .80, z + 4.2, 1), (R * .74, t - 1.4, 1), (R * .70, t, .2), (R * .60, t, 0), (R * .59, t - .8, 0), (.01, t - .8, 0)],
+                  m["console"], flutes=16, depth=.13 * R, sharp=.6, angle=a, parent=parent)
+            lathe("cap", x, y, [(R * .57, t - 1, 0), (R * .57, t + .7, 0), (R * .53, t + 1.4, 0), (R * .25, t + 1.1, 0), (.01, t + 1.0, 0)], m["cap" if kind == "cart0" else "cap2"], angle=a, parent=parent)
+            bar("kp", x, y, a, R * .02, R * .52, 2.6, t + .7, t + 1.75, m["console"], bevel=.15, parent=parent)
+            bar("kq", x, y, a, R * .60, R * .985, 2.6, z + 2.2, t + .25, m["white"], bevel=.15, parent=parent)
+            return
+        body, ptr = m["knob"], m["ptr"]
         lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .80, z + h + 1.4, 0), (R * .74, z + h * .75, 0), (.01, z + h * .72, 0)], body, angle=a, parent=parent)
         bar("grip", x, y, a, -R * .72, R * .93, D * .30, z + h * .6, z + h + g, body, bevel=D * .055, parent=parent, w2=D * .20)
         bar("kp", x, y, a, R * .10, R * .88, max(2.6, D * .05), z + h + g - .6, z + h + g + .5, ptr, bevel=.2, parent=parent)
@@ -261,7 +278,7 @@ class Matchbox(Concept):
         P = S.P; self.sheet = sh = Sheet(self.ink)
         self.mk = m = dict(
             red=material("red", self.red, .36, grain=.015, bump=.03), knob=material("knob", PAL["knob"], .36, grain=.015, bump=.03), ptr=material("ptr", PAL["ptr"], .4),
-            tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), black=material("black", (34, 30, 30), .42), white=material("white", (248, 242, 226), .4),
+            tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), console=material("console", (62, 60, 64), .42), cap=material("cap", PAL.get("cap", PAL["la"]), .35), cap2=material("cap2", PAL.get("cap2", (240, 230, 204)), .35), black=material("black", (34, 30, 30), .42), white=material("white", (248, 242, 226), .4),
             cavity=material("cavity", (44, 36, 34), .75), wall=material("wallb", tuple(int(v * .64) for v in PAL["body"]), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
             lamp=material("lamp", (255, 170, 70), .3, emit=LAMP), lampoff=material("lampoff", (120, 70, 40), .3), ksheet=material("ksheet", self.plate), ksheet_on=material("ksheet_on", self.red),
             metal=material("nickel", (176, 172, 164), .35, 1.0), slotm=material("slotm", (40, 36, 32), .6))
@@ -312,12 +329,12 @@ class Matchbox(Concept):
         # the printed label: three flat inks slightly out of register, like a Sivakasi matchbox
         s2.draw(lambda d, k: d.rectangle([lx * k, (y + 12) * k, (lx + lw) * k, (y + 84) * k], fill=255), yel)
         s2.draw(lambda d, k: d.polygon([(px * k, py * k) for px, py in [(lx + lw * .42 + 0, y + 12), (lx + lw, y + 12), (lx + lw, y + 84), (lx + lw * .56, y + 84)]], fill=255), red)
-        s2.text(CART[c], lx + 14.8, y + 49, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=tuple(int(v + (255 - v) * .45) for v in yel), anchor="l")
-        s2.text(CART[c], lx + 14, y + 48, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=tuple(int(v * .45) for v in col), anchor="l")
+        s2.text(CART[c], lx + 14.8, y + 49, 24 if c != 1 else 18, file="ArchivoExpanded-700", col=tuple(int(v + (255 - v) * .45) for v in yel), anchor="l")
+        s2.text(CART[c], lx + 14, y + 48, 24 if c != 1 else 18, file="ArchivoExpanded-700", col=tuple(int(v * .45) for v in col), anchor="l")
         motif(s2, c, lx + lw * .62, y + 26, lx + lw - 16, y + 70, pap)
-        D = 72; cy = y + 180
+        D = 50; cy = y + 186
         for i, t, cx, u, mk in zip(range(3), CLAB[c], (lx + 54, lx + 54 + 130, lx + 54 + 260), CVAL[c], CSC[c]):
-            self.dial(t, cx, cy, D, u, mk, slot=112, base=z1, sh=s2, parent=root, kind="cart", unit=CUN[c][i])
+            self.dial(t, cx, cy, D, u, mk, slot=112, base=z1, sh=s2, parent=root, kind=f"cart{i}", unit=CUN[c][i], lab_dy=66)
         im = s2.image("B_cart")
         shell = material("shell", col, .42, grain=.015, bump=.08, bump_scale=.9, sheet=im)
         paper = material("paper", pap, .7, grain=.02, sheet=im)
