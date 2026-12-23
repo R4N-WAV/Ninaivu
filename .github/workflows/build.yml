@@ -59,6 +59,19 @@ jobs:
           tail -5 validator.log
           echo "validator exit $code"
           grep -q " 0 tests failed" validator.log && [ $code -eq 0 ]
+      - name: Editor on a Windows desktop (opened, clicked, photographed)
+        shell: pwsh
+        run: |
+          cmake --build build/win --config Release --target editorhost --parallel
+          $h = (Get-ChildItem -Recurse -Filter editorhost.exe build/win | Select-Object -First 1).FullName
+          if (!$h) { throw "editorhost.exe was not built" }
+          ./tools/scripts/windows_editor_check.ps1 -Bundle (Resolve-Path build/win/VST3/Release/NINAIVU.vst3).Path -HostExe $h -Out editor-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ninaivu-editor-windows
+          path: editor-shots
+          if-no-files-found: warn
       - name: Package (portable zip + Inno installer)
         shell: pwsh
         run: |
