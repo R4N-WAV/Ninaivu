@@ -101,6 +101,33 @@ def material(name, srgb, rough=0.6, metal=0.0, grain=0.03, bump=0.0, bump_scale=
     return m
 
 
+def glass(name, cx, cy, hw, hh):
+    """a clear pane: see-through, with the studio window reflected in its curve and a little dirt-free sheen"""
+    k = 4; im = Image.new("RGBA", (W * k, H * k), (255, 255, 255, 0))
+    yy, xx = np.mgrid[0:2 * hh * k, 0:2 * hw * k].astype(np.float32); u, v = xx / (2 * hw * k), yy / (2 * hh * k)
+    st = lambda a, b, t: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
+    bow = v + .055 * np.sin(np.pi * u)                                    # the reflection's lower edge follows the curve
+    a = .26 * st(.02, .05, v) * (1 - st(.20, .225, bow)) * (1 - .6 * u)       # window, upper left
+    a += .07 * st(.80, .84, v - .03 * np.sin(np.pi * u)) * (1 - st(.93, .97, v))  # floor bounce
+    a += .28 * (1 - st(.0, .035, u)) * st(.05, .2, v) * (1 - st(.8, .95, v))      # lit left edge
+    im.paste((255, 252, 240, 255), (round((cx - hw) * k), round((cy - hh) * k)), Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "L"))
+    p = os.path.join(WORK, name + ".png"); os.makedirs(WORK, exist_ok=True); im.save(p)
+    img = bpy.data.images.load(p); img.alpha_mode = "STRAIGHT"
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); em = nt.nodes.new("ShaderNodeEmission")
+    gl = nt.nodes.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = .06
+    fr = nt.nodes.new("ShaderNodeFresnel"); fr.inputs["IOR"].default_value = 1.5
+    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1 / W, 1 / H, 1); mp.inputs["Location"].default_value = (.5, .5, 0)
+    ti = nt.nodes.new("ShaderNodeTexImage"); ti.image = img; ti.extension = "CLIP"
+    a1 = nt.nodes.new("ShaderNodeMixShader"); a2 = nt.nodes.new("ShaderNodeMixShader"); lk = nt.links.new
+    lk(tc.outputs["Object"], mp.inputs["Vector"]); lk(mp.outputs["Vector"], ti.inputs["Vector"])
+    lk(fr.outputs[0], a1.inputs[0]); lk(tr.outputs[0], a1.inputs[1]); lk(gl.outputs[0], a1.inputs[2])
+    lk(ti.outputs["Alpha"], a2.inputs[0]); lk(a1.outputs[0], a2.inputs[1]); lk(em.outputs[0], a2.inputs[2])
+    lk(a2.outputs[0], out.inputs["Surface"])
+    return m
+
+
 # ------------------------------------------------------------------------------------------------ geometry
 def xy(x, y):
     return x - W / 2, H / 2 - y
@@ -178,14 +205,14 @@ def lathe(name, cx, cy, profile, mat, flutes=0, depth=0.0, sharp=1.0, seg=None, 
     return o
 
 
-def drum(name, x0, x1, cy, R, zfront, mat, half=62.0, ribs=0, depth=0.0, parent=None):
+def drum(name, x0, x1, cy, R, zfront, mat, half=62.0, ribs=0, depth=0.0, parent=None, flat=1.0):
     """the visible part of a wheel lying in the panel, axis along x; ribs per turn for the thumb edge"""
     n = 240; vs, fs = [], []
     for i in range(n + 1):
         t = math.radians(-half + 2 * half * i / n)
         r = R - (depth * (0.5 + 0.5 * math.cos(ribs * t)) ** .6 if ribs else 0)
         for x in (x0, x1):
-            X, Y = xy(x, cy + r * math.sin(t)); vs.append((X, Y, zfront - R + r * math.cos(t)))
+            X, Y = xy(x, cy + r * math.sin(t)); vs.append((X, Y, zfront - flat * (R - r * math.cos(t))))
     for i in range(n):
         fs.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
     me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs); me.update()

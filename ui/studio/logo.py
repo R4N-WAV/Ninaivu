@@ -90,3 +90,57 @@ def build(kind, fd, w, h):
         band = lambda r, t: fill(r) & ~fill(r - t)
         return [(polys(band(r, 2.6)), z, c) for r, z, c in ((18, 1.8, "pale"), (13, 2.8, "mid"), (8.2, 4, "amber"))] + [(polys(fill(4)), 4.6, "dark"), (polys(m), 7.6, "top")]
     raise SystemExit(f"no logo '{kind}'")
+
+
+# ------------------------------------------------------------------------------------------------ flat, printed logos
+PRINTS = ("label", "lines", "contour", "halftone", "lockup", "arch", "cassette2d")
+
+
+def prints(kind, fd, w, h):
+    """flat ink for the faceplate: [(mask, ink)] in printing order"""
+    X, Y = grid(w, h); rr = lambda hw, hh, r: np.hypot(np.maximum(np.abs(X) - hw + r, 0), np.maximum(np.abs(Y) - hh + r, 0)) - r
+    if kind == "label":                      # the cartridges' own matchbox label
+        box = rr(148, 31, 3) < 0; right = X > 62 - (Y + 31) * -.32
+        arcs = np.zeros_like(box); q = np.hypot(X - 150, Y - 33)
+        for i in range(1, 7):
+            arcs |= np.abs(q - 9.5 * i) < 2.5 - .22 * i
+        return [(box, "light"), (box & right, "green"), (box & right & arcs & (X > 74 + (Y + 31) * .32), "light"), (letters(fd, 36, w, h, dx=-46), "green")]
+    if kind == "lines":                      # tape running past: heavy at the bottom, a hair at the top
+        m = letters(fd, 47, w, h); lines = np.zeros_like(m, bool); y = -31.0
+        for t in (1.0, 1.8, 2.7, 3.7, 4.8, 6.0):
+            lines |= (Y > y) & (Y < y + t); y += t + 8.2
+        lines &= (np.abs(X) < 152) & ~grow(m, 3.2)
+        lab, n = ndi.label(lines); edge = np.unique(lab[np.abs(X) > 148])   # only lines that reach an end: no crumbs between the letters
+        lines = lines & np.isin(lab, edge)
+        return [(lines, "amber"), (m, "green")]
+    if kind == "contour":                    # rings on water, thinner each time
+        m = letters(fd, 38, w, h); fill = lambda r: ndi.binary_fill_holes(grow(m, r))
+        out = [(m, "green")]
+        for r, t, c in ((5.0, 2.2, "green"), (9.6, 1.6, "green"), (13.8, 1.1, "green"), (17.6, .7, "green")):
+            out.append((fill(r) & ~fill(r - t), c))
+        return out
+    if kind == "halftone":                   # the echo is a screen of dots that runs out
+        m = letters(fd, 46, w, h, dx=-13, dy=-3); I = np.zeros_like(m)
+        for s in np.arange(1, 34, .5):
+            I = np.maximum(I, np.roll(np.roll(m, round(s * K), 1), round(s * .22 * K), 0) * (1 - s / 34))
+        p = 3.4; a, b = (X + Y) / p, (X - Y) / p
+        d = np.hypot(a - np.round(a), b - np.round(b)) * p / np.sqrt(2) * 1.0
+        return [((d < 1.75 * np.sqrt(I)) & ~grow(m, 1.4), "green"), (m, "green")]
+    if kind == "lockup":                     # matchbox emblem and word
+        cx = -112.0; q, a = np.hypot(X - cx, Y), np.arctan2(Y, X - cx)
+        rays = (q < 37) & (q > 25.5) & (np.abs(((a / (2 * np.pi) * 20) % 1) - .5) < .25)
+        f = letters(fd, 27, w, h, dx=cx, word=FIRST)
+        word = letters(fd, 38, w, h, dx=38, dy=-4)
+        rules = ((np.abs(Y - 27) < 1.3) & (X > -60) & (X < 138)) | ((np.abs(Y - 31.5) < .5) & (X > -60) & (X < 138))
+        return [(rays, "amber"), (q < 24, "green"), (f, "light"), (word, "green"), (rules, "green")]
+    if kind == "arch":
+        R, cy = 118.0, 100.0; m = letters(fd, 40, w, h); r_, th = np.hypot(X, Y - cy), np.arctan2(X, cy - Y)
+        word = warp(m, lambda x, y: (np.arctan2(x, cy - y) * R, R - np.hypot(x, y - cy)))
+        return [((np.abs(r_ - r0) < 2.4) & (Y < 34) & (np.abs(th) < .9), c) for r0, c in ((91, "green"), (84, "mid"), (77, "amber"))] + [(word, "green")]
+    if kind == "cassette2d":                 # line drawing of the tape window
+        out = [(np.abs(rr(150, 31, 31)) < 1.4, "green"), ((rr(143, 24, 24) < 0), "green")]
+        for sx in (-1, 1):
+            q, a = np.hypot(X - sx * 116, Y), np.arctan2(Y, X - sx * 116)
+            out.append(((q < 17.5) & ~((q < 10.5) & ~((q > 5.5) & (np.abs(((a + .3) / (np.pi / 3) + .5) % 1 - .5) < .17))), "light"))
+        return out + [(letters(fd, 34, w, h), "light")]
+    raise SystemExit(kind)

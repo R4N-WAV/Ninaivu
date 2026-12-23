@@ -293,6 +293,13 @@ class Matchbox(Concept):
             x += group_gap - gap
 
     def logo(self, cx, cy, kind):
+        if kind in LG.PRINTS:
+            inks = {"green": (20, 84, 74), "mid": (92, 142, 114), "light": (246, 238, 214), "amber": (236, 166, 44)}
+            for mask, ink in LG.prints(kind, FONTS, 312, 84):
+                k = LG.K; g = Image.fromarray((np.clip(LG.ndi.gaussian_filter(np.asarray(mask, np.float32), .8), 0, 1) * 255).astype(np.uint8), "L")
+                g = g.resize((round(g.width * Sheet.K / k), round(g.height * Sheet.K / k)), Image.LANCZOS)
+                self.sheet._paste(g, inks[ink], (round((cx - 156) * Sheet.K), round((cy - 42) * Sheet.K)))
+            return
         W_, H_ = 300, 82; ox, oy = cx - W_ / 2, cy - H_ / 2 - (6 if kind == "sunrise" else 0); z = S.P
         top, dark, mid, pale = [material(f"logo{i}", c, .36, grain=.01) for i, c in enumerate(PAL["logo"])]
         mats = {"top": top, "dark": dark, "mid": mid, "pale": pale, "amber": material("amber", (246, 190, 70), .36, grain=.01)}
@@ -341,42 +348,41 @@ class Matchbox(Concept):
         if state != "empty":
             self.cart(cart, slide)
 
-    def tunewheel(self, cx, cy, u, z1, sh, root, cs):
-        """TUNE: one wheel lying in the cartridge. Its left part is a lit drum printed with every note, read at the
-        index line; its right part is the ribbed edge the thumb turns. Print is drawn as the eye sees the curve."""
-        m = self.mk; R, zf, deg = 58, z1 + 4.5, 15.0; xa, xb = cx - 36, cx + 12; hw = 48
-        self.label("TUNE", cx, cy - 68, 116, sh)
-        dr = Sheet((44, 24, 10)); note = 36 + 45 * u; k = dr.K
-        for yy in range(-hw * k, hw * k):                         # warm light behind the drum, falling off round the curve
-            q_ = yy / k / R; f = max(0.0, 1 - q_ * q_) ** 1.15
-            col = tuple(int(v) for v in np.array((255, 222, 156)) * (.10 + .90 * f) * np.array((1, .72 + .28 * f, .45 + .55 * f)))
-            ImageDraw.Draw(dr.img).line([((xa - 1) * k, cy * k + yy), ((xb + 1) * k, cy * k + yy)], fill=(*col, 255))
-        names = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-        for q4 in range(int((note - 5) * 4), int((note + 5) * 4) + 1):
-            n = q4 / 4; t = math.radians((note - n) * deg)       # higher notes come up from above
-            if abs(t) > 1.0 or not 36 <= n <= 81:
+    TW = 29; TH = 48                                              # half size of the housing: as tall as the scales beside it
+
+    def tunemeter(self, cx, cy, u, z1, sh, root, cs):
+        """TUNE: a paper note scale on a drum, turning behind curved glass. The whole meter is the control.
+        Print is drawn as the eye sees the curve (rows close up towards the top and bottom)."""
+        m = self.mk; hw, hh = 22, 40; R, deg, zf = 44.0, 14.5, z1 - 5
+        self.label("TUNE", cx, cy - 66, 116, sh)
+        dr = Sheet((46, 34, 26)); note = 36 + 45 * u; k = dr.K; pap = np.array(cs["la"], float)
+        for yy in range(-(hh + 4) * k, (hh + 4) * k):             # paper, darker and warmer as it curves away
+            f = math.sqrt(max(0.0, 1 - min(1, abs(yy / k / R)) ** 2)); f = f ** 1.25
+            col = np.array((255, 240, 206)) * (np.array((.34, .22, .12)) * (1 - f) + f)
+            ImageDraw.Draw(dr.img).line([((cx - hw - 3) * k, cy * k + yy), ((cx + hw + 3) * k, cy * k + yy)], fill=(*[int(v) for v in col], 255))
+        dr.draw(lambda d, k: d.line([((cx - 4.5) * k, (cy - hh - 4) * k), ((cx - 4.5) * k, (cy + hh + 4) * k)], fill=255, width=round(.8 * k)))
+        names = ("C", "", "D", "", "E", "F", "", "G", "", "A", "", "B")
+        for h2 in range(int((note - 5) * 2), int((note + 5) * 2) + 1):
+            n = h2 / 2; t = math.radians((note - n) * deg)        # higher notes come down from above
+            if abs(t) > 1.15 or not 36 <= n <= 81:
                 continue
-            y = cy + R * math.sin(t); L = 9 if q4 % 4 == 0 else 5
-            dr.draw(lambda d, k: d.line([((xa + 2) * k, y * k), ((xa + 2 + L) * k, y * k)], fill=255, width=max(2, round((1.5 if L > 5 else .8) * k * math.cos(t)))))
-            if q4 % 4 == 0:
-                nm = names[int(n) % 12]; txt = nm + (str(int(n) // 12 - 1) if "#" not in nm else "")
-                sz = 13 if "#" not in nm else 10.5
-                f = font("Archivo-700", round(sz * k)); wd = f.getlength(txt)
-                g = Image.new("L", (math.ceil(wd) + 8, round(sz * k * 1.2)), 0); ImageDraw.Draw(g).text((4, g.height * .5), txt, font=f, fill=255, anchor="lm")
+            y = cy + R * math.sin(t); whole = h2 % 2 == 0; nm = names[int(n) % 12] if whole else ""
+            L = 9 if nm else 6.5 if whole else 3.5
+            dr.draw(lambda d, k: d.line([((cx - 4.5 - L) * k, y * k), ((cx - 4.5) * k, y * k)], fill=255, width=max(2, round((1.5 if nm else 1.0 if whole else .7) * k * math.cos(t)))))
+            if nm:
+                f = font("Archivo-700", round(13 * k)); txt = nm + str(int(n) // 12 - 1); wd = f.getlength(txt)
+                g = Image.new("L", (math.ceil(wd) + 8, round(16 * k)), 0); ImageDraw.Draw(g).text((4, g.height * .5), txt, font=f, fill=255, anchor="lm")
                 g = g.resize((g.width, max(1, round(g.height * math.cos(t)))), Image.LANCZOS)
-                dr._paste(g, dr.ink, (round((xa + 15) * k), round(y * k - g.height / 2)))
-        lit = material("drum", (255, 214, 150), .5, grain=0, sheet=dr.image("B_drum"), glow=.62)
-        dark = m["console"]
-        slab("well", rrect(cx - 44, cy - 56, 88, 112, 4), 4, 4.6, m["cavity"], bevel=.2, parent=root)
-        drum("drum", xa, xb, cy, R, zf - 2.5, lit, parent=root)
-        drum("thumb", xb + 3, cx + 41, cy, R + 2, zf + 3.5, m["cap"], ribs=44, depth=3.0, parent=root)
-        slab("bezel", rrect(cx - 43, cy - 55, 86, 110, 8), z1 - .5, z1 + 4.6, dark, bevel=1.7, parent=root,
-             holes=[rrect(xa, cy - hw, xb - xa, 2 * hw, 3), rrect(xb + 5, cy - hw, 23, 2 * hw, 3)])
-        idx = material("index", cs["lb"], .4)
-        for ia, ib in ((xa - 1, xa + 13), (xb - 8, xb + 1)):                 # the line frames the note, never crosses it
-            slab("idx", [(ia, cy - .9), (ib, cy - .9), (ib, cy + .9), (ia, cy + .9)], z1 + 2.2, z1 + 3.4, idx, bevel=.2, parent=root)
-        for sx, d in ((xa - 5.6, 1), (xb + 4.4, -1)):
-            slab("mark", [(sx, cy - 3.4), (sx + 4.4 * d, cy), (sx, cy + 3.4)], z1 + 4, z1 + 5, m["cap"], bevel=.2, parent=root)
+                dr._paste(g, dr.ink, (round((cx - 1.8) * k), round(y * k - g.height / 2)))
+        paper = material("scale", cs["la"], .7, grain=0, sheet=dr.image("B_scale"), glow=.66)
+        slab("back", rrect(cx - 27, cy - 46, 54, 92, 4), 4, 4.6, m["cavity"], bevel=.2, parent=root)
+        drum("scale", cx - hw - 2, cx + hw + 2, cy, R + 1, zf, paper, half=68, parent=root, flat=.36)
+        hole = rrect(cx - hw, cy - hh, 2 * hw, 2 * hh, 4)
+        slab("housing", rrect(cx - self.TW, cy - self.TH, 2 * self.TW, 2 * self.TH, 8), z1 - .5, z1 + 4.4, m["console"], bevel=1.7, parent=root, holes=[rrect(cx - hw - 2.6, cy - hh - 2.6, 2 * hw + 5.2, 2 * hh + 5.2, 5.5)])
+        slab("step", rrect(cx - hw - 3.4, cy - hh - 3.4, 2 * hw + 6.8, 2 * hh + 6.8, 6), z1 - 7, z1 + 1.4, m["black"], bevel=.9, parent=root, holes=[hole])
+        # the marker: a bar over the scale half of the paper, so the note beside it stays clear
+        slab("marker", rrect(cx - hw - 1, cy - 1.9, 18.5, 3.8, .8), z1 - 3.6, z1 - 2.2, material("marker", (214, 84, 8), .3, grain=0, emit=tuple(np.array(lin((214, 84, 8))) * .45)), bevel=.5, parent=root)
+        slab("glass", hole, z1 - .6, z1 + .2, glass("glass", cx, cy, hw, hh), bevel=.35, parent=root)
 
     def cart(self, c, slide):
         m = self.mk; z0, z1 = 5, S.P - 1; cs = cartset(A.set, c); col = cs["shell"]
@@ -395,12 +401,12 @@ class Matchbox(Concept):
         D = 50; cy = y + 186
         for i, t, cx, u, mk in zip(range(3), CLAB[c], (lx + 54, lx + 54 + 130, lx + 54 + 260), CVAL[c], CSC[c]):
             if c == 1 and i == 0:
-                self.tunewheel(cx, cy + 2, u, z1, s2, root, cs); continue
+                self.tunemeter(cx, cy, u, z1, s2, root, cs); continue
             self.dial(t, cx, cy, D, u, mk, slot=112, base=z1, sh=s2, parent=root, kind=f"cart{i}", unit=CUN[c][i], lab_dy=66)
         im = s2.image("B_cart")
         shell = material("shell", col, .42, grain=.015, bump=.08, bump_scale=.9, sheet=im)
         paper = material("paper", pap, .7, grain=.02, sheet=im)
-        slab("shell", rrect(x, y, w, h, [5, 18, 18, 5]), z0, z1, shell, bevel=3.4, parent=root, holes=[rrect(lx + 54 - 41, cy + 2 - 52, 82, 104, 5)] if c == 1 else [])
+        slab("shell", rrect(x, y, w, h, [5, 18, 18, 5]), z0, z1, shell, bevel=3.4, parent=root, holes=[rrect(lx + 54 - 26, cy - 45, 52, 90, 5)] if c == 1 else [])
         slab("label", rrect(lx, y + 12, lw, 72, 3), z1 - .3, z1 + .4, paper, bevel=.15, parent=root)
         for i in range(8):
             slab("rib", rrect(x + w - 44, y + 50 + 22.6 * i, 26, 12, 5), z1 - 1, z1 + 4, shell, bevel=1.9, parent=root)
