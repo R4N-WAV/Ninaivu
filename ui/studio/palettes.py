@@ -1,0 +1,44 @@
+"""Colourways of design B (Matchbox). Geometry never changes; a colourway is this table and nothing else.
+body/ink: panel and its print · key: raised key · acc/acc_ink: lit key, lock bar, rules · mark: wordmark
+knob/ptr, tone/tptr: big and small knobs with their pointer lines · carts: five shells (cream print) · la/lb/lp: label inks"""
+CREAM = (252, 244, 226)
+P = {
+ "ivory": dict(name="Ivory & Vermilion", body=(228, 214, 182), ink=(38, 30, 28), key=(240, 230, 204), acc=(196, 40, 24), acc_ink=CREAM, mark=(196, 40, 24),
+    knob=(204, 44, 26), ptr=CREAM, tone=(34, 30, 30), tptr=CREAM,
+    carts=[(14, 92, 110), (158, 84, 10), (140, 30, 38), (54, 92, 52), (48, 50, 118)], la=(244, 178, 36), lb=(196, 40, 24), lp=(248, 236, 204)),
+ "night": dict(name="Night Press", body=(42, 38, 40), ink=(244, 232, 206), key=(70, 64, 66), acc=(196, 44, 26), acc_ink=CREAM, mark=(232, 84, 52),
+    knob=(204, 44, 26), ptr=CREAM, tone=(226, 212, 180), tptr=(38, 30, 28),
+    carts=[(14, 98, 116), (164, 88, 10), (150, 34, 42), (54, 98, 56), (54, 60, 140)], la=(244, 178, 36), lb=(196, 40, 24), lp=(248, 236, 204)),
+ "teal": dict(name="Peacock & Marigold", body=(12, 92, 98), ink=(250, 238, 208), key=(20, 116, 122), acc=(240, 168, 34), acc_ink=(40, 28, 20), mark=(246, 184, 60),
+    knob=(238, 156, 24), ptr=(40, 26, 20), tone=(30, 28, 30), tptr=(250, 238, 208),
+    carts=[(30, 62, 142), (150, 76, 8), (164, 38, 26), (40, 92, 48), (168, 26, 88)], la=(246, 184, 60), lb=(168, 26, 88), lp=(250, 240, 214)),
+ "oxblood": dict(name="Oxblood & Ivory", body=(112, 24, 30), ink=(250, 236, 208), key=(140, 40, 44), acc=(240, 178, 48), acc_ink=(56, 16, 16), mark=(244, 188, 72),
+    knob=(234, 220, 188), ptr=(150, 28, 28), tone=(38, 26, 28), tptr=(250, 236, 208),
+    carts=[(24, 74, 140), (152, 84, 10), (72, 44, 100), (44, 92, 52), (10, 92, 98)], la=(244, 184, 52), lb=(150, 32, 34), lp=(250, 238, 210)),
+ "indigo": dict(name="Indigo & Saffron", body=(38, 46, 116), ink=(248, 238, 214), key=(58, 68, 148), acc=(244, 172, 36), acc_ink=(34, 28, 48), mark=(248, 190, 70),
+    knob=(222, 74, 30), ptr=CREAM, tone=(236, 222, 190), tptr=(38, 34, 80),
+    carts=[(12, 98, 112), (156, 84, 10), (158, 34, 34), (48, 96, 54), (156, 32, 84)], la=(246, 184, 48), lb=(12, 98, 112), lp=(250, 240, 214)),
+ "marigold": dict(name="Marigold & Black", body=(234, 164, 38), ink=(42, 26, 20), key=(248, 200, 96), acc=(150, 26, 34), acc_ink=CREAM, mark=(132, 20, 32),
+    knob=(36, 30, 30), ptr=(250, 236, 204), tone=(150, 26, 34), tptr=(250, 236, 204),
+    carts=[(12, 88, 104), (112, 52, 20), (140, 28, 36), (44, 88, 52), (44, 44, 116)], la=(250, 236, 204), lb=(150, 26, 34), lp=(250, 236, 204)),
+ "pista": dict(name="Pistachio & Chilli", body=(174, 200, 164), ink=(26, 42, 36), key=(204, 222, 190), acc=(20, 84, 74), acc_ink=CREAM, mark=(20, 84, 74),
+    knob=(206, 62, 44), ptr=CREAM, tone=(24, 58, 52), tptr=CREAM,
+    carts=[(24, 78, 136), (156, 84, 10), (162, 40, 34), (30, 86, 60), (130, 36, 82)], la=(246, 196, 84), lb=(206, 62, 44), lp=(250, 240, 214)),
+}
+
+
+def _l(c):
+    f = lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+    return sum(w * f(v / 255) for w, v in zip((.2126, .7152, .0722), c))
+
+
+def contrast(a, b):
+    x, y = sorted((_l(a), _l(b)), reverse=True); return (x + .05) / (y + .05)
+
+
+if __name__ == "__main__":
+    for k, p in P.items():
+        r = {"print": contrast(p["body"], p["ink"]), "key": contrast(p["key"], p["ink"]), "lit key": contrast(p["acc"], p["acc_ink"]),
+             "cartridge": min(contrast(c, CREAM) for c in p["carts"]), "mark(3)": contrast(p["body"], p["mark"]) * 1.5,
+             "pointers(3)": 1.5 * min(contrast(p["knob"], p["ptr"]), contrast(p["tone"], p["tptr"]))}
+        print(f"{k:9s}", {a: round(b, 1) for a, b in r.items()}, "LOW " + str([a for a, b in r.items() if b < 4.5]) if min(r.values()) < 4.5 else "ok")

@@ -14,7 +14,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("concept"); ap.add_argument("state"); ap.add_argument("out")
 ap.add_argument("--samples", type=int, default=24); ap.add_argument("--scale", type=float, default=1.0)
 ap.add_argument("--cart", type=int, default=4); ap.add_argument("--slide", type=float, default=None); ap.add_argument("--region", default="")
+ap.add_argument("--palette", default="ivory", help="colourway of design B (palettes.py)")
 A = ap.parse_args()
+from palettes import P as PALETTES, CREAM  # noqa: E402
+PAL = PALETTES[A.palette]
 
 CART = ["RIPPLE", "RESONANCE", "FOLD", "GRAIN", "PITCH"]
 CLAB = [("RADIUS", "DENSITY", "DAMPING"), ("TUNE", "DECAY", "MATERIAL"), ("FOLD", "SCALE", "SYMMETRY"), ("SIZE", "SCATTER", "PITCH"), ("SHIFT", "FINE", "FORMANT")]
@@ -227,29 +230,28 @@ class Peacock(Concept):
 
 class Matchbox(Concept):
     """B: ivory moulded body, vermilion grips, black print; the cartridge slides in from the open right side"""
-    plate, ink = (228, 214, 182), (38, 30, 28)
-    carts = [(18, 104, 124), (206, 128, 18), (150, 34, 40), (62, 98, 58), (48, 50, 118)]
+    plate, ink, carts = PAL["body"], PAL["ink"], PAL["carts"]
     slide_axis = (1, 0)
-    red = (204, 44, 26)
+    red = PAL["acc"]
 
     def knob(self, x, y, D, a, z, parent, kind):
         R = D / 2; m = self.mk; h = .11 * D + 3; g = .13 * D + 4
-        body = m["black"] if kind == "tone" else m["red"]
+        body, ptr = (m["tone"], m["tptr"]) if kind == "tone" else (m["knob"], m["ptr"])
         lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .80, z + h + 1.4, 0), (R * .74, z + h * .75, 0), (.01, z + h * .72, 0)], body, angle=a, parent=parent)
         bar("grip", x, y, a, -R * .72, R * .93, D * .30, z + h * .6, z + h + g, body, bevel=D * .055, parent=parent, w2=D * .20)
-        bar("kp", x, y, a, R * .10, R * .88, max(2.6, D * .05), z + h + g - .6, z + h + g + .5, m["white"], bevel=.2, parent=parent)
+        bar("kp", x, y, a, R * .10, R * .88, max(2.6, D * .05), z + h + g - .6, z + h + g + .5, ptr, bevel=.2, parent=parent)
 
     def fadercap(self, x, y):
         z = S.P
-        slab("fc", rrect(x - 7, y - 12, 14, 24, 6), z + 1, z + 13, self.mk["red"], bevel=2.5)
-        slab("fl", rrect(x - 1.4, y - 8, 2.8, 16, 1), z + 12.6, z + 13.4, self.mk["white"], bevel=.3)
+        slab("fc", rrect(x - 7, y - 12, 14, 24, 6), z + 1, z + 13, self.mk["knob"], bevel=2.5)
+        slab("fl", rrect(x - 1.4, y - 8, 2.8, 16, 1), z + 12.6, z + 13.4, self.mk["ptr"], bevel=.3)
 
     def key(self, b, t, on=False, small=False, straight=False, base=None):
         x, y, w, h = b; z = S.P if base is None else base; r = h / 2
         slab("well", rrect(x - 2.5, y - 2.5, w + 5, h + 5, r + 2), z - 1, z + .3, self.mk["black"], bevel=.3)
         top = z + (2.4 if on else 6.0)
         slab("key", rrect(x, y, w, h, r), z - 1, top, self.mk["ksheet_on" if on else "ksheet"], bevel=2.2)
-        c = (252, 244, 226) if on else self.ink
+        c = PAL["acc_ink"] if on else self.ink
         if straight:
             self.sheet.draw(lambda d, k: d.rounded_rectangle([(x + w / 2 - 6) * k, (y + h / 2 - 1.2) * k, (x + w / 2 + 6) * k, (y + h / 2 + 1.2) * k], radius=k, fill=255), c)
         else:
@@ -258,15 +260,16 @@ class Matchbox(Concept):
     def build(self, state, cart, slide):
         P = S.P; self.sheet = sh = Sheet(self.ink)
         self.mk = m = dict(
-            red=material("red", self.red, .36, grain=.015, bump=.03), black=material("black", (34, 30, 30), .42), white=material("white", (248, 242, 226), .4),
-            cavity=material("cavity", (44, 36, 34), .75), wall=material("wallb", (150, 136, 110), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
+            red=material("red", self.red, .36, grain=.015, bump=.03), knob=material("knob", PAL["knob"], .36, grain=.015, bump=.03), ptr=material("ptr", PAL["ptr"], .4),
+            tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), black=material("black", (34, 30, 30), .42), white=material("white", (248, 242, 226), .4),
+            cavity=material("cavity", (44, 36, 34), .75), wall=material("wallb", tuple(int(v * .64) for v in PAL["body"]), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
             lamp=material("lamp", (255, 170, 70), .3, emit=LAMP), lampoff=material("lampoff", (120, 70, 40), .3), ksheet=material("ksheet", self.plate), ksheet_on=material("ksheet_on", self.red),
             metal=material("nickel", (176, 172, 164), .35, 1.0), slotm=material("slotm", (40, 36, 32), .6))
         for i, (x, w, t) in enumerate(((36, 82, "SINGLE"), (126, 70, "DUAL"), (204, 108, "PING PONG"))):
             self.key([x, 62, w, 28], t, on=i == 1)
         for i, t in enumerate(("FREE", "SYNC")):
             self.key([342 + 78 * i, 62, 70, 28], t, on=i == 1)
-        sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=self.red)
+        sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
         self.nudge(528, 80)
         self.common((112, 280, 448, 616), (112, 238, 364, 490, 616), 226, 456)
         n0, ny0, ny1 = 724, 108, 396
@@ -281,7 +284,7 @@ class Matchbox(Concept):
         sh.draw(lambda d, k: d.line([(712 * k, 404 * k), (1200 * k, 404 * k)], fill=255, width=2 * k), self.red)
         im = sh.image("B_face")
         body = material("body", self.plate, .55, grain=.015, bump=.10, bump_scale=.9, sheet=im)
-        rep = {"ksheet": material("ks", (240, 230, 204), .45, sheet=im, grain=.01), "ksheet_on": material("kso", self.red, .4, sheet=im, grain=.01)}
+        rep = {"ksheet": material("ks", PAL["key"], .45, sheet=im, grain=.01), "ksheet_on": material("kso", self.red, .4, sheet=im, grain=.01)}
         for o in bpy.data.objects:
             if o.type == "CURVE" and o.data.materials and o.data.materials[0].name in rep:
                 o.data.materials[0] = rep[o.data.materials[0].name]
@@ -305,12 +308,12 @@ class Matchbox(Concept):
         root = empty("cart", slide, 0)
         x, y, w, h = 726, 116, 456, 272; s2 = Sheet((250, 242, 222))
         lx, lw = x + 24, w - 88
-        yel, red, pap = (244, 178, 36), self.red, (248, 236, 204)
+        yel, red, pap = PAL["la"], PAL["lb"], PAL["lp"]
         # the printed label: three flat inks slightly out of register, like a Sivakasi matchbox
         s2.draw(lambda d, k: d.rectangle([lx * k, (y + 12) * k, (lx + lw) * k, (y + 84) * k], fill=255), yel)
         s2.draw(lambda d, k: d.polygon([(px * k, py * k) for px, py in [(lx + lw * .42 + 0, y + 12), (lx + lw, y + 12), (lx + lw, y + 84), (lx + lw * .56, y + 84)]], fill=255), red)
-        s2.text(CART[c], lx + 14.8, y + 49, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=(250, 214, 120), anchor="l")
-        s2.text(CART[c], lx + 14, y + 48, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=tuple(int(v * .8) for v in col), anchor="l")
+        s2.text(CART[c], lx + 14.8, y + 49, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=tuple(int(v + (255 - v) * .45) for v in yel), anchor="l")
+        s2.text(CART[c], lx + 14, y + 48, 24 if c != 1 else 20, file="ArchivoExpanded-700", col=tuple(int(v * .45) for v in col), anchor="l")
         motif(s2, c, lx + lw * .62, y + 26, lx + lw - 16, y + 70, pap)
         D = 72; cy = y + 180
         for i, t, cx, u, mk in zip(range(3), CLAB[c], (lx + 54, lx + 54 + 130, lx + 54 + 260), CVAL[c], CSC[c]):

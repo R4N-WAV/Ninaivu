@@ -278,7 +278,7 @@ class Sheet:
         return im
 
 
-WORK = os.path.join(UI, "work", "studio")
+WORK = os.path.join(UI, "work", f"studio-{os.getpid()}")   # own folder: renders may run side by side
 
 
 # ------------------------------------------------------------------------------------------------ studio
