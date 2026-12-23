@@ -34,7 +34,7 @@ def onto(a, ground):
     want = to_s(rgb * al + to_l(g) * (1 - al)); al2 = 1 - (1 - al) ** (1 / 2.2)
     solid = al > .995; al2 = np.where(solid, 1, al2)
     col = np.clip((want - g * (1 - al2)) / np.maximum(al2, 1e-4), 0, 1)
-    al2 = np.where(al2 < .004, 0, al2)
+    al2 = np.where(solid, 1, np.clip((al2 - .014) / (1 - .014), 0, 1))   # the catcher's last whisper of shade would show as a box
     return np.concatenate([col, al2], -1)
 
 
@@ -45,7 +45,11 @@ def save(a, name, one=False, opaque=False):
         im(half(a)).save(os.path.join(RES, name + ".png"), optimize=True)
 
 
+PAD = 3   # clear units round every knob cell: Direct2D clips a slightly turned image to its unturned box
+
+
 def grid(cells, cols):
+    cells = [np.pad(c, ((2 * PAD, 2 * PAD), (2 * PAD, 2 * PAD), (0, 0))) for c in cells]
     h, w = cells[0].shape[:2]; rows = math.ceil(len(cells) / cols); out = np.zeros((rows * h, cols * w, 4))
     for i, c in enumerate(cells):
         assert c.shape == cells[0].shape, (i, c.shape, cells[0].shape)
@@ -67,7 +71,7 @@ for c in range(5):
 save(grid([onto(load(f"big_{i:02d}"), plate) for i in range(97)], 10), "knob_big")
 save(grid([onto(load(f"tone_{i:02d}"), plate) for i in range(4)], 4), "knob_tone")
 save(grid([onto(load(f"ck{c}_{i:02d}"), cartset("silk2", c if c < 5 else 2)["shell"]) for c in range(6) for i in range(8)], 8), "knob_cart")
-save(load("tone_ptr"), "ptr_tone"); save(load("cart_ptr"), "ptr_cart"); save(onto(load("nudge"), plate), "nudge")
+save(onto(load("nudge"), plate), "nudge")
 Image.open(os.path.join(IN, "strip.png")).convert("RGB").save(os.path.join(RES, "tune_strip.png"), optimize=True)
 
 # where the meter's ink is veiled: by the glass's reflections (its share), fully by the marker. Window 44 x 80 units.
@@ -120,11 +124,11 @@ o += [f"inline constexpr double kNudge[4] = {{{f['x'] - 62:g}, {f['x'] + 62:g}, 
       "inline constexpr double kTravel = 484;",
       "inline constexpr unsigned kCartParams[5][3] = {{100, 101, 102}, {110, 111, 112}, {120, 121, 122}, {130, 131, 132}, {140, 141, 142}};",
       "// sprite cells: size and where the knob's centre sits in the cell; frames cover the 270 degree travel in 96 steps",
-      "inline constexpr double kBigCell = 118, kBigC = 48, kToneCell = 88, kToneC = 34, kCartCell = 82, kCartC = 30, kPtrCell = 68;",
+      "inline constexpr double kBigCell = 124, kBigC = 51, kToneCell = 94, kToneC = 37, kCartCell = 88, kCartC = 33;",
       "inline constexpr double kNudgeCell[4] = {44, 50, 14, 18};",
       "inline constexpr int kFrames = 96;",
       f"inline constexpr double kMeter[4] = {{782, 262, 44, 80}}, kMeterR = 44, kMeterDeg = 16.0, kStripPerSt = {strip['perSemitone']:.6f}, kStripTop = {strip['top']}, kStripK = {strip['k']};",
-      "inline constexpr unsigned kPlateBase = 0xFF%02X%02X%02Xu, kInk = 0xFF%02X%02X%02Xu, kDeep = 0xFF142420u, kCream = 0xFFFCF4E2u;" % (*base, *PAL["pista-cream"]["ink"]),
+      "inline constexpr unsigned kPlateBase = 0xFF%02X%02X%02Xu, kInk = 0xFF%02X%02X%02Xu, kDeep = 0xFF142420u, kCream = 0xFFFCF4E2u, kPaint = 0xFFF4EDDDu, kConsole = 0xFF2F2D31u;" % (*base, *PAL["pista-cream"]["ink"]),
       "}  // namespace nnv::layout"]
 open(os.path.join(S.ROOT, "plugin", "source", "generated", "NinaivuLayout.h"), "w").write("\n".join(o) + "\n")
 print("packed", len(os.listdir(RES)), "images", round(sum(os.path.getsize(os.path.join(RES, x)) for x in os.listdir(RES)) / 1e6, 1), "MB; plate", plate, base)

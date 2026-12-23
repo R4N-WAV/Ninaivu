@@ -8,7 +8,7 @@ VST3 for Windows x64. Released through the 4 Audio Launcher (product `r4n.ninaiv
 | Engine | `engine/` | C++20, no SDK. 64/64 tests on Linux and Windows CI, clean under ASan and UBSan |
 | VST3 adapter and editor | `plugin/` | SDK validator 537/0; host output identical to the engine |
 | Face | `ui/studio/` | One Blender scene in 4 UI KIT rig L1, split into the layers the plug-in moves |
-| Not verified | | FL Studio, the editor on Windows, listening by the owner (docs/LIMITATIONS.md) |
+| Not verified | | FL Studio, Windows display scaling, listening by the owner (docs/LIMITATIONS.md) |
 
 Start with `docs/reports/V0.2.0_REPORT.md`, `docs/BUILD.md`, `docs/DECISIONS.md` and `docs/OWNER_GUIDE.md`.
 

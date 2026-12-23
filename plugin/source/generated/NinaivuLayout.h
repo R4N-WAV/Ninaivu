@@ -54,9 +54,9 @@ inline constexpr double kCartImage[4] = {716, 100, 484, 304}, kLip[4] = {700, 92
 inline constexpr double kTravel = 484;
 inline constexpr unsigned kCartParams[5][3] = {{100, 101, 102}, {110, 111, 112}, {120, 121, 122}, {130, 131, 132}, {140, 141, 142}};
 // sprite cells: size and where the knob's centre sits in the cell; frames cover the 270 degree travel in 96 steps
-inline constexpr double kBigCell = 118, kBigC = 48, kToneCell = 88, kToneC = 34, kCartCell = 82, kCartC = 30, kPtrCell = 68;
+inline constexpr double kBigCell = 124, kBigC = 51, kToneCell = 94, kToneC = 37, kCartCell = 88, kCartC = 33;
 inline constexpr double kNudgeCell[4] = {44, 50, 14, 18};
 inline constexpr int kFrames = 96;
 inline constexpr double kMeter[4] = {782, 262, 44, 80}, kMeterR = 44, kMeterDeg = 16.0, kStripPerSt = 12.287118, kStripTop = 85, kStripK = 8;
-inline constexpr unsigned kPlateBase = 0xFFACC5A2u, kInk = 0xFF1A2A24u, kDeep = 0xFF142420u, kCream = 0xFFFCF4E2u;
+inline constexpr unsigned kPlateBase = 0xFFACC5A2u, kInk = 0xFF1A2A24u, kDeep = 0xFF142420u, kCream = 0xFFFCF4E2u, kPaint = 0xFFF4EDDDu, kConsole = 0xFF2F2D31u;
 }  // namespace nnv::layout

@@ -4,7 +4,7 @@
 
 | ID | Item | Status |
 |---|---|---|
-| L-20 | FL Studio and other DAWs on Windows were not run. CI covers the Windows build, tests, SDK validator and installer. The editor was operated and captured on Linux only; Windows (Direct2D), fractional DPI and mixed monitors are unverified. | Owner check |
+| L-20 | FL Studio and other DAWs on Windows were not run. CI covers the Windows build, tests, SDK validator and installer. On Windows the editor is opened and clicked through in CI at 100 % (Direct2D, SDK test host); other DPI scales and mixed monitors are unverified. | Owner check |
 | L-21 | Nobody has judged the Updated voice by ear. Tuning used recorded speech set to a melody, synthetic drums, guitar and bass. EchoBoy, H-Delay and PluginDoctor were not available: no comparison with them is claimed. | Owner listening |
 | L-22 | 0.1.0 can open a project saved by 0.2.0, but plays it with the old sound and drops the version if it saves again. | By design of 0.1.0 |
 | L-23 | Changing the sound version is not a parameter, so host undo does not reverse it; the same menu entry does. | Open |

@@ -93,7 +93,7 @@ Faceplate::Faceplate(Controller* c) : CView(CRect(0, 0, kW, kH)), ctrl_(c) {
     setWantsFocus(true);
     for (int i = 0; i < kNumParams; ++i) shown_[static_cast<size_t>(i)] = norm(desc(i).id);
     // decoded now, so the first exchange does not wait for a file
-    for (const char* n : {"lip", "keys", "nudge", "knob_big", "knob_tone", "knob_cart", "ptr_tone", "ptr_cart", "cart_0", "cart_1", "cart_2", "cart_3", "cart_4"}) images().get(n);
+    for (const char* n : {"lip", "keys", "nudge", "knob_big", "knob_tone", "knob_cart", "cart_0", "cart_1", "cart_2", "cart_3", "cart_4"}) images().get(n);
     coverage("tune_strip.png");
     coverage("tune_veil.png");
     cart_ = step(kCartridge);
@@ -651,15 +651,31 @@ void Faceplate::drawTurning(CDrawContext* ctx, const Ctl& c, double dx, float al
     const int i = static_cast<int>(std::lround(f));
     const double rest = (f - i) * kFrameDeg, whole = -kSweep / 2 + f * kFrameDeg;
     const CPoint at(c.c.x + dx, c.c.y);
+    // The painted line of the round knobs: flat paint in the render, so it is drawn at its exact angle. (Not a turned
+    // image: VSTGUI's Direct2D backend clips an image to the box of its two turned corners and loses it.)
+    const double rad = whole * kPi / 180.0, sx = std::sin(rad), sy = -std::cos(rad);
+    auto mark = [&](double r0, double r1, double w, unsigned colour) {
+        auto p = owned(ctx->createGraphicsPath());
+        const double nx = -sy * w / 2, ny = sx * w / 2;
+        p->beginSubpath(CPoint(at.x + sx * r0 + nx, at.y + sy * r0 + ny));
+        p->addLine(CPoint(at.x + sx * r1 + nx, at.y + sy * r1 + ny));
+        p->addLine(CPoint(at.x + sx * r1 - nx, at.y + sy * r1 - ny));
+        p->addLine(CPoint(at.x + sx * r0 - nx, at.y + sy * r0 - ny));
+        p->closeSubpath();
+        ctx->setFillColor(argb(colour, alpha));
+        ctx->drawGraphicsPath(p, CDrawContext::kPathFilled);
+    };
     switch (c.art) {
     case L::kBig: cell(ctx, "knob_big", i % 10, i / 10, L::kBigCell, L::kBigC, at, rest, alpha); break;
     case L::kTone:
         cell(ctx, "knob_tone", i % 4, 0, L::kToneCell, L::kToneC, at, rest, alpha);
-        cell(ctx, "ptr_tone", 0, 0, L::kPtrCell, L::kPtrCell / 2, at, whole, alpha);
+        mark(9.0, 22.2, 3.0, L::kPaint);
+        mark(26.1, 28.7, 3.0, L::kPaint);
         break;
     default:
         cell(ctx, "knob_cart", i % 8, c.slot == 0 ? cart_ : 5, L::kCartCell, L::kCartC, at, rest, alpha);
-        cell(ctx, "ptr_cart", 0, 0, L::kPtrCell, L::kPtrCell / 2, at, whole, alpha);
+        mark(0.5, 13.0, 2.6, L::kConsole);
+        mark(15.0, 24.6, 2.6, L::kPaint);
     }
 }
 

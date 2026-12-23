@@ -20,6 +20,7 @@ public static class U {
 }
 "@
 [U]::SetProcessDPIAware() | Out-Null
+if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2 }
 $p = Start-Process $HostExe -ArgumentList "`"$Bundle`"" -PassThru -RedirectStandardError "$Out/editorhost.err.txt"
 for ($i = 0; $i -lt 60 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); if ($p.HasExited) { throw "editorhost exited ($($p.ExitCode))" } }
 $h = $p.MainWindowHandle
@@ -45,10 +46,24 @@ function Click($x, $y) { Point $x $y; [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Ze
 $a = Shot "1_default"
 $c = @{}; for ($x = 20; $x -lt $r.Rr; $x += 37) { for ($y = 60; $y -lt $r.B; $y += 29) { $c[$a.GetPixel($x, $y).ToArgb()] = 1 } }
 Write-Host "distinct colours on a sparse grid: $($c.Count)"
+if ($r.Rr -ne 1200 -or $r.B -ne 560) { throw "the window is $($r.Rr) x $($r.B), not 1200 x 560" }
 if ($c.Count -lt 40) { throw "the editor is blank" }
+function Light($b, $x, $y) {   # the brightest pixel within 2 px
+  $best = 0
+  foreach ($i in -2..2) { foreach ($j in -2..2) { $c = $b.GetPixel([int]($x * $z) + $i, [int]($y * $z) + $j); $best = [math]::Max($best, [int]($c.R * .3 + $c.G * .59 + $c.B * .11)) } }
+  $best
+}
+# the painted lines of the round knobs, where Saturation 12 % and Duck 0 % put them
+foreach ($k in @(@(112, 456, -102.6), @(616, 456, -135))) {
+  $w = $k[2] * [math]::PI / 180
+  $v = Light $a ($k[0] + 16 * [math]::Sin($w)) ($k[1] - 16 * [math]::Cos($w)); Write-Host "knob line at $($k[0]): $v"
+  if ($v -lt 170) { throw "a round knob has no pointer line" }
+}
 Click 166 76; Click 874 76; $d = Shot "2_dual_resonance"
 $q = [int](1000 * $z), [int](350 * $z)
 if ($a.GetPixel($q[0], $q[1]).ToArgb() -eq $d.GetPixel($q[0], $q[1]).ToArgb()) { throw "the Resonance cartridge did not appear" }
+$m = $d.GetPixel([int](790 * $z), [int](302 * $z)); Write-Host "Tune marker: $m"
+if ($m.R - $m.B -lt 80) { throw "the Tune meter has no marker" }
 Click 1143 76; Click 388 76; Shot "3_pitch_free" | Out-Null
 Point 616 226; Start-Sleep 1; Shot "4_hover" | Out-Null
 Click 348 20; Shot "5_presets" | Out-Null
