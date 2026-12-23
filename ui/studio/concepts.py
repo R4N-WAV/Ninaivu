@@ -16,7 +16,7 @@ ap.add_argument("--samples", type=int, default=24); ap.add_argument("--scale", t
 ap.add_argument("--cart", type=int, default=4); ap.add_argument("--slide", type=float, default=None); ap.add_argument("--region", default="")
 ap.add_argument("--palette", default="ivory", help="colourway of design B (palettes.py)")
 ap.add_argument("--set", default="orchard", help="cartridge colour set"); ap.add_argument("--logo", default="echo"); ap.add_argument("--first", type=float, default=None, help="value 0..1 of the cartridge's first control")
-A = ap.parse_args()
+A = ap.parse_args() if __name__ == "__main__" else ap.parse_args(["B", "seated", "-", "--palette", "pista-cream", "--set", "silk2", "--logo", "halftone"])
 from palettes import P as PALETTES, CREAM, cartset  # noqa: E402
 import logo as LG  # noqa: E402
 PAL = PALETTES[A.palette]
@@ -246,7 +246,7 @@ class Matchbox(Concept):
             # round moulded knob: the big knobs' skirt and plastic, a plain finger-dished cap instead of the pointer grip
             lathe("k", x, y, [(R, z, 0), (R, z + h * .6, 0), (R * .96, z + h, 0), (R * .86, z + h + .8, 0), (R * .60, z + h + .8, 0), (.01, z + h + .8, 0)], m["tone"], angle=a, parent=parent)
             t = z + h + g + 1
-            lathe("cap", x, y, [(R * .87, z + h * .7, 0), (R * .845, z + h + 1.4, .5), (R * .82, t - 1.8, 1), (R * .77, t - .2, .3), (R * .70, t + .4, 0), (R * .40, t - .3, 0), (.01, t - .6, 0)], m["tone"], flutes=36, depth=.03 * R, angle=a, parent=parent)
+            lathe("cap", x, y, [(R * .87, z + h * .7, 0), (R * .845, z + h + 1.4, .5), (R * .82, t - 1.8, 1), (R * .77, t - .2, .3), (R * .70, t + .4, 0), (R * .40, t - .3, 0), (.01, t - .6, 0)], m["tone"], flutes=32, depth=.03 * R, angle=a, parent=parent)
             bar("kp", x, y, a, R * .30, R * .74, max(2.6, D * .05), t - .7, t + 1.0, m["tptr"], bevel=.2, parent=parent)
             bar("kq", x, y, a, R * .87, R * .955, max(2.6, D * .05), z + h * .8, z + h + 1.3, m["tptr"], bevel=.15, parent=parent)
             return
@@ -306,14 +306,16 @@ class Matchbox(Concept):
         for polys, h, mk in LG.build(kind, FONTS, W_, H_):
             shapes("logo", [[(x + ox, y + oy) for x, y in p_] for p_ in polys], z - .5, z + h, mats[mk], bevel=.9 if mk == "top" else .5)
 
-    def build(self, state, cart, slide):
-        P = S.P; self.sheet = sh = Sheet(self.ink)
-        self.mk = m = dict(
+    def materials(self):
+        self.mk = dict(
             red=material("red", self.red, .36, grain=.015, bump=.03), knob=material("knob", PAL["knob"], .36, grain=.015, bump=.03), ptr=material("ptr", PAL["ptr"], .4),
             tone=material("tone", PAL["tone"], .42), tptr=material("tptr", PAL["tptr"], .4), console=material("console", (62, 60, 64), .42), cap=material("cap", PAL.get("cap", PAL["la"]), .35), cap2=material("cap2", PAL.get("cap2", (240, 230, 204)), .35), black=material("black", PAL.get("dark", (34, 30, 30)), .42), white=material("white", (248, 242, 226), .4),
             cavity=material("cavity", PAL.get("dark", (44, 36, 34)), .75), wall=material("wallb", tuple(int(v * .64) for v in PAL["body"]), .6), pin=material("pin", (214, 176, 98), .25, 1.0, grain=0),
             lamp=material("lamp", (255, 170, 70), .3, emit=LAMP), lampoff=material("lampoff", (120, 70, 40), .3), ksheet=material("ksheet", self.plate), ksheet_on=material("ksheet_on", self.red),
             metal=material("nickel", (176, 172, 164), .35, 1.0), slotm=material("slotm", (40, 36, 32), .6))
+
+    def build(self, state, cart, slide):
+        P = S.P; self.sheet = sh = Sheet(self.ink); self.materials(); m = self.mk
         self.keyrow(36, 502, 62, (("SINGLE", "DUAL", "PING PONG"), ("FREE", "SYNC")), {1, 4})
         self.logo(532, 334, A.logo) if "logo" in PAL else sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
         self.nudge(528, 80)
@@ -348,21 +350,23 @@ class Matchbox(Concept):
         if state != "empty":
             self.cart(cart, slide)
 
+    TDEG = 16.0; TNUM = 12.5; layers = ("ink", "marker", "pane"); glow = .66
     TW = 29; TH = 48                                              # half size of the housing: as tall as the scales beside it
 
     def tunemeter(self, cx, cy, u, z1, sh, root, cs):
         """TUNE: a paper note scale on a drum, turning behind curved glass. The whole meter is the control.
         Print is drawn as the eye sees the curve (rows close up towards the top and bottom)."""
-        m = self.mk; hw, hh = 22, 40; R, deg, zf = 44.0, 14.5, z1 - 5
+        m = self.mk; hw, hh = 22, 40; R, deg, zf = 44.0, self.TDEG, z1 - 5
         self.label("TUNE", cx, cy - 66, 116, sh)
         dr = Sheet((46, 34, 26)); note = 36 + 45 * u; k = dr.K; pap = np.array(cs["la"], float)
         for yy in range(-(hh + 4) * k, (hh + 4) * k):             # paper, darker and warmer as it curves away
             f = math.sqrt(max(0.0, 1 - min(1, abs(yy / k / R)) ** 2)); f = f ** 1.25
             col = np.array((255, 240, 206)) * (np.array((.34, .22, .12)) * (1 - f) + f)
             ImageDraw.Draw(dr.img).line([((cx - hw - 3) * k, cy * k + yy), ((cx + hw + 3) * k, cy * k + yy)], fill=(*[int(v) for v in col], 255))
-        dr.draw(lambda d, k: d.line([((cx - 4.5) * k, (cy - hh - 4) * k), ((cx - 4.5) * k, (cy + hh + 4) * k)], fill=255, width=round(.8 * k)))
+        if "ink" in self.layers:
+          dr.draw(lambda d, k: d.line([((cx - 4.5) * k, (cy - hh - 4) * k), ((cx - 4.5) * k, (cy + hh + 4) * k)], fill=255, width=round(.8 * k)))
         names = ("C", "", "D", "", "E", "F", "", "G", "", "A", "", "B")
-        for h2 in range(int((note - 5) * 2), int((note + 5) * 2) + 1):
+        for h2 in range(int((note - 5) * 2), int((note + 5) * 2) + 1) if "ink" in self.layers else ():
             n = h2 / 2; t = math.radians((note - n) * deg)        # higher notes come down from above
             if abs(t) > 1.15 or not 36 <= n <= 81:
                 continue
@@ -370,19 +374,21 @@ class Matchbox(Concept):
             L = 9 if nm else 6.5 if whole else 3.5
             dr.draw(lambda d, k: d.line([((cx - 4.5 - L) * k, y * k), ((cx - 4.5) * k, y * k)], fill=255, width=max(2, round((1.5 if nm else 1.0 if whole else .7) * k * math.cos(t)))))
             if nm:
-                f = font("Archivo-700", round(13 * k)); txt = nm + str(int(n) // 12 - 1); wd = f.getlength(txt)
+                f = font("Archivo-700", round(self.TNUM * k)); txt = nm + str(int(n) // 12 - 1); wd = f.getlength(txt)
                 g = Image.new("L", (math.ceil(wd) + 8, round(16 * k)), 0); ImageDraw.Draw(g).text((4, g.height * .5), txt, font=f, fill=255, anchor="lm")
                 g = g.resize((g.width, max(1, round(g.height * math.cos(t)))), Image.LANCZOS)
                 dr._paste(g, dr.ink, (round((cx - 1.8) * k), round(y * k - g.height / 2)))
-        paper = material("scale", cs["la"], .7, grain=0, sheet=dr.image("B_scale"), glow=.66)
+        paper = material("scale", cs["la"], .7, grain=0, sheet=dr.image("B_scale"), glow=self.glow)
         slab("back", rrect(cx - 27, cy - 46, 54, 92, 4), 4, 4.6, m["cavity"], bevel=.2, parent=root)
         drum("scale", cx - hw - 2, cx + hw + 2, cy, R + 1, zf, paper, half=68, parent=root, flat=.36)
         hole = rrect(cx - hw, cy - hh, 2 * hw, 2 * hh, 4)
         slab("housing", rrect(cx - self.TW, cy - self.TH, 2 * self.TW, 2 * self.TH, 8), z1 - .5, z1 + 4.4, m["console"], bevel=1.7, parent=root, holes=[rrect(cx - hw - 2.6, cy - hh - 2.6, 2 * hw + 5.2, 2 * hh + 5.2, 5.5)])
         slab("step", rrect(cx - hw - 3.4, cy - hh - 3.4, 2 * hw + 6.8, 2 * hh + 6.8, 6), z1 - 7, z1 + 1.4, m["black"], bevel=.9, parent=root, holes=[hole])
         # the marker: a bar over the scale half of the paper, so the note beside it stays clear
-        slab("marker", rrect(cx - hw - 1, cy - 1.9, 18.5, 3.8, .8), z1 - 3.6, z1 - 2.2, material("marker", (214, 84, 8), .3, grain=0, emit=tuple(np.array(lin((214, 84, 8))) * .45)), bevel=.5, parent=root)
-        slab("glass", hole, z1 - .6, z1 + .2, glass("glass", cx, cy, hw, hh), bevel=.35, parent=root)
+        if "marker" in self.layers:
+          slab("marker", rrect(cx - hw - 1, cy - 1.9, 18.5, 3.8, .8), z1 - 3.6, z1 - 2.2, material("marker", (214, 84, 8), .3, grain=0, emit=tuple(np.array(lin((214, 84, 8))) * .45)), bevel=.5, parent=root)
+        if "pane" in self.layers:
+          slab("glass", hole, z1 - .6, z1 + .2, glass("glass", cx, cy, hw, hh), bevel=.35, parent=root)
 
     def cart(self, c, slide):
         m = self.mk; z0, z1 = 5, S.P - 1; cs = cartset(A.set, c); col = cs["shell"]
@@ -504,12 +510,13 @@ class Dusk(Concept):
             slab("rib", rrect(x + 150, y + h - 38 + 11 * i, w - 300, 6, 3), z1 - 1, z1 + 4, shell, bevel=1.6, parent=root)
 
 
-C = {"A": Peacock, "B": Matchbox, "C": Dusk}[A.concept]()
-region = [float(v) for v in A.region.split(",")] if A.region else None
-if A.concept == "C":
-    begin(A.samples, A.scale, tilt=21, persp=2600, aim=-9, region=region)
-else:
-    begin(A.samples, A.scale, region=region)
-slide = A.slide if A.slide is not None else (0 if A.state == "seated" else 120)
-C.build(A.state, A.cart, slide)
-develop(A.out)
+if __name__ == "__main__":
+    C = {"A": Peacock, "B": Matchbox, "C": Dusk}[A.concept]()
+    region = [float(v) for v in A.region.split(",")] if A.region else None
+    if A.concept == "C":
+        begin(A.samples, A.scale, tilt=21, persp=2600, aim=-9, region=region)
+    else:
+        begin(A.samples, A.scale, region=region)
+    slide = A.slide if A.slide is not None else (0 if A.state == "seated" else 120)
+    C.build(A.state, A.cart, slide)
+    develop(A.out)

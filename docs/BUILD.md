@@ -1,4 +1,4 @@
-# Building, testing and packaging NINAIVU v0.1.0
+# Building, testing and packaging NINAIVU v0.2.0
 
 ## 1. Core engine (no SDK; any platform)
 
@@ -64,8 +64,8 @@ nothing is copied or linked into system VST3 folders. The SDK runs its validator
 ## 4. Packaging (Phase 8, Windows only)
 
 `tools/scripts/package_windows.ps1` stages the **whole** `NINAIVU.vst3` bundle from a clean Release build,
-checks that plug-in metadata, Windows file version and archive name agree on 0.1.0, zips it as
-`4_Audio_NINAIVU_v0.1.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
+checks that plug-in metadata, Windows file version and archive name agree on 0.2.0, zips it as
+`4_Audio_NINAIVU_v0.2.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
 that extracted bundle and writes a fingerprint (SHA-256, size, timestamp, commit). It has not been run.
 
 ```powershell
@@ -76,3 +76,15 @@ pwsh tools/scripts/package_windows.ps1 -BuildDir build/win -Out artifacts
 
 Copy the extracted `NINAIVU.vst3` folder (not the inner .vst3 module file) to
 `C:\Program Files\Common Files\VST3\`, rescan in FL Studio, keep the bundle name unchanged so projects recall.
+
+## 6. The face (only when the design changes)
+
+Python 3.11 with `bpy==4.2.0 numpy==1.26.4 pillow scipy scikit-image`, and a 4-UI-KIT checkout in `NNV_KIT_ROOT`.
+
+```bash
+bash ui/fetch_fonts.sh
+python ui/studio/production.py face patches keys lip nudge tone big0 big1 cartknobs cart0 cart1 cart2 cart3 cart4 strip layout   # about 15 min on 4 cores
+python ui/studio/pack.py                                    # plugin/resource/face + plugin/source/generated/NinaivuLayout.h
+python3 ui/studio/face_check.py $NNV_KIT_ROOT               # reports; F5 and F9 are recorded exceptions (D-045)
+BUILD=build/plugin xvfb-run -a -s "-screen 0 2300x1100x24" tools/scripts/ui_capture/cap_kit.sh out
+```

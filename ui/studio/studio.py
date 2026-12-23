@@ -101,15 +101,20 @@ def material(name, srgb, rough=0.6, metal=0.0, grain=0.03, bump=0.0, bump_scale=
     return m
 
 
-def glass(name, cx, cy, hw, hh):
-    """a clear pane: see-through, with the studio window reflected in its curve and a little dirt-free sheen"""
-    k = 4; im = Image.new("RGBA", (W * k, H * k), (255, 255, 255, 0))
+def glass_alpha(hw, hh, k):
+    """how much of the studio the pane reflects, 0..1"""
     yy, xx = np.mgrid[0:2 * hh * k, 0:2 * hw * k].astype(np.float32); u, v = xx / (2 * hw * k), yy / (2 * hh * k)
     st = lambda a, b, t: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
     bow = v + .055 * np.sin(np.pi * u)                                    # the reflection's lower edge follows the curve
     a = .26 * st(.02, .05, v) * (1 - st(.20, .225, bow)) * (1 - .6 * u)       # window, upper left
     a += .07 * st(.80, .84, v - .03 * np.sin(np.pi * u)) * (1 - st(.93, .97, v))  # floor bounce
     a += .28 * (1 - st(.0, .035, u)) * st(.05, .2, v) * (1 - st(.8, .95, v))      # lit left edge
+    return np.clip(a, 0, 1)
+
+
+def glass(name, cx, cy, hw, hh):
+    """a clear pane: see-through, with the studio window reflected in its curve and a little dirt-free sheen"""
+    k = 4; im = Image.new("RGBA", (W * k, H * k), (255, 255, 255, 0)); a = glass_alpha(hw, hh, k)
     im.paste((255, 252, 240, 255), (round((cx - hw) * k), round((cy - hh) * k)), Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "L"))
     p = os.path.join(WORK, name + ".png"); os.makedirs(WORK, exist_ok=True); im.save(p)
     img = bpy.data.images.load(p); img.alpha_mode = "STRAIGHT"
@@ -353,8 +358,9 @@ def begin(samples=32, scale=2.0, tilt=0.0, persp=0.0, aim=0.0, transparent=False
     if region:
         x, y, w, h = region
         sc.render.use_border = True; sc.render.use_crop_to_border = True
-        sc.render.border_min_x, sc.render.border_max_x = x / W, (x + w) / W
-        sc.render.border_min_y, sc.render.border_max_y = 1 - (y + h) / H, 1 - y / H
+        e = .02 / scale                                   # Blender cuts borders down to whole pixels: stay just inside
+        sc.render.border_min_x, sc.render.border_max_x = (x + e) / W, (x + w + e) / W
+        sc.render.border_min_y, sc.render.border_max_y = 1 - (y + h - e) / H, 1 - (y - e) / H
     cam = bpy.data.cameras.new("cam"); cam.clip_end = 20000
     co = bpy.data.objects.new("cam", cam); sc.collection.objects.link(co); sc.camera = co
     if persp:

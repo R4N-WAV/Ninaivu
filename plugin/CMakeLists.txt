@@ -36,7 +36,7 @@ target_compile_definitions(NINAIVU PRIVATE NNV_WITH_EDITOR=$<BOOL:${NNV_WITH_EDI
 if(NNV_WITH_EDITOR)
   target_link_libraries(NINAIVU PRIVATE vstgui_support)
   target_include_directories(NINAIVU PRIVATE source/four)
-  # the rendered face (ui/face_scene.py) and the 4 (the kit's own images, never redrawn), as bundle resources
+  # the rendered face (ui/studio: production.py, pack.py) and the 4 (the kit's own images, never redrawn), as bundle resources
   file(GLOB nnv_face_png ${CMAKE_CURRENT_SOURCE_DIR}/resource/face/*.png)
   set(nnv_brand_png ${CMAKE_CURRENT_SOURCE_DIR}/resource/brand/4_white.png ${CMAKE_CURRENT_SOURCE_DIR}/resource/brand/4_black.png)
   smtg_target_add_plugin_resources(NINAIVU RESOURCES ${nnv_face_png} ${nnv_brand_png})

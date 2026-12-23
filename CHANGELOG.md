@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 (2026-12-23)
+
+- Two sound versions: saved 0.1.0 projects keep their voice bit for bit; new instances and factory presets use the
+  Updated voice. Stored in the component state, carried by presets, A/B, paste and Revert, switchable in the ⋯ menu.
+- Updated voice: Saturation spread over the whole control, Amount law with blend make-up, a loudness trim per cartridge
+  that stays out of the feedback path, Resonance held to its input and timed by Decay, wider Grain scatter.
+- New editor ("Matchbox", owner's selection): pistachio panel, cream pointer knobs, five Silk cartridges that slide in
+  behind a lock bar, a glass note meter for Tune, printed scales in place of value screens, detented note values with
+  T / straight / D, OUTPUT ONLY / IN FEEDBACK, transient value tags with help, dot-echo logo.
+- 7 presets added (Cartridge Tour). The 15 existing ones keep their settings.
+- 7 new tests; the engine suite also runs on the 0.1.0 voice (64 cases in all).
+
 ## 0.1.0 (published 2026-12-21, GitHub release v0.1.0, R4N launcher r4n.ninaivu)
 
 - Standalone C++20 engine: studio tape voice (4× record circuit with two-timescale memory), bounded

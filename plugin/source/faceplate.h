@@ -1,7 +1,7 @@
-// NINAIVU faceplate (§13), 4 UI KIT 1.5.x: the face is the rendered image (ui/face_scene.py, rig L1, wear 0) with
-// all face text printed in it. Only the live parts are drawn here (RENDERING_GUIDE §7–8): knob pointers, lamp light,
-// display digits, the moving cartridge plate and the focus ring. Controls behave per CONTROL_BEHAVIOUR_SPEC 1.0.1.
-// The top bar zone (40 px) is left to the 4 top bar; BYPASS lives in the bar only.
+// NINAIVU faceplate, v0.2.0 "Matchbox" (4 UI KIT 1.5.x). The face, its print, every knob position, the lit keys, the
+// cartridges and the meter are renders of one scene (ui/studio, rig L1); this view only puts them together and moves
+// them. Nothing is typed on the face: the one thing drawn as text is a transient value tag (hover, drag, focus, entry).
+// Controls behave per CONTROL_BEHAVIOUR_SPEC 1.0.1. The top bar zone (40 px) belongs to the 4 top bar.
 #pragma once
 #include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/cview.h"
@@ -27,6 +27,7 @@ public:
     void onMouseMoveEvent(VSTGUI::MouseMoveEvent& e) override;
     void onMouseUpEvent(VSTGUI::MouseUpEvent& e) override;
     void onMouseCancelEvent(VSTGUI::MouseCancelEvent& e) override;
+    void onMouseExitEvent(VSTGUI::MouseExitEvent& e) override;
     void onMouseWheelEvent(VSTGUI::MouseWheelEvent& e) override;
     void onKeyboardEvent(VSTGUI::KeyboardEvent& e) override;
     bool removed(VSTGUI::CView* parent) override;
@@ -46,60 +47,81 @@ public:
     std::function<void(uint32_t paramId, VSTGUI::CPoint where)> onContextMenu;
 
 private:
-    enum class Kind { Knob, Key, Selector };
+    // Division: a seven-stop knob plus a T / straight / D row (Modifier) that share one 21-step parameter
+    enum class Kind { Knob, Division, Fader, Meter, Key, Selector, Modifier, Power };
     struct Ctl {
         uint32_t id = 0;
         Kind kind = Kind::Knob;
-        VSTGUI::CRect hit, readout;   // readout empty: none
+        int art = 0;                  // layout::Type
+        VSTGUI::CRect hit;            // the control
+        VSTGUI::CRect label;          // its printed name: double-click types a value
         VSTGUI::CPoint c;
         double d = 0;
-        int value = 0;                // keys and selectors: the step this key sets
-        bool onPlate = false, enabled = true;
+        int value = 0;                // keys, selectors, modifiers: the step this key sets
+        int slot = 0;                 // cartridge controls: 0..2
+        int key = -1;                 // index in layout::kKeys
+        bool onCart = false, enabled = true;
     };
     void layout();
     double norm(uint32_t id) const;
+    int step(uint32_t id) const;
+    bool turns(const Ctl& c) const { return c.kind <= Kind::Meter; }
+    double position(const Ctl& c) const;        // 0..1 along the control's travel
+    bool lit(const Ctl& c) const;
     void beginGesture(uint32_t id);
     void performGesture(uint32_t id, double v);
     void endGesture();
-    void edit(uint32_t id, double v);   // one gesture
-    int hitTest(VSTGUI::CPoint p) const;
+    void edit(uint32_t id, double v);           // one gesture
+    void press(int idx);                        // keys, selectors, modifiers, power
+    void insertCartridge(int cart);
+    void stepDivision(uint32_t id, int stops);
+    int hitTest(VSTGUI::CPoint p, bool* onLabel = nullptr) const;
     bool usable(const Ctl& c) const;
-    void nudge(int idx, double amount);   // keyboard / wheel step of the normalised range (stepped: one step)
+    void nudge(int idx, double amount);         // keyboard / wheel step of the normalised range (stepped: one step)
     void setDefault(int idx);
     void startTyping(int idx);
     void commitTyping();
-    std::string displayText(const Ctl& c) const;
-    double plateOffset() const;
-    bool plateInteractive() const;
+    std::string valueText(const Ctl& c) const;
+    std::string helpText(const Ctl& c) const;
+    double cartOffset() const;
+    bool cartInteractive() const;
+    int cartTarget() const;                     // -1: nothing in the slot
     bool bipolar(uint32_t id) const;
-    VSTGUI::SharedPointer<VSTGUI::CBitmap> loadImage(const char* name);
+    void invalidCtl(int idx);
+    void updateTag();
+    VSTGUI::CRect tagRect(int idx) const;
 
-    // live parts
-    void drawPointer(VSTGUI::CDrawContext* ctx, const Ctl& c, double dy, bool live);
-    void drawLamp(VSTGUI::CDrawContext* ctx, const VSTGUI::CRect& key, bool on, double dy = 0);
-    void drawDigits(VSTGUI::CDrawContext* ctx, const std::string& s, VSTGUI::CRect box, double size, double alpha = 1.0, int align = 1);
-    void drawTiming(VSTGUI::CDrawContext* ctx);
-    void drawFocus(VSTGUI::CDrawContext* ctx, const Ctl& c, double dy);
+    // live layers
+    void cell(VSTGUI::CDrawContext* ctx, const char* sheet, int col, int row, double size, double anchor, VSTGUI::CPoint at, double turnDeg, float alpha = 1.f);
+    void drawTurning(VSTGUI::CDrawContext* ctx, const Ctl& c, double dx, float alpha);
+    void drawMeter(VSTGUI::CDrawContext* ctx, double dx);
+    void drawFocus(VSTGUI::CDrawContext* ctx, const Ctl& c, double dx);
+    void drawTag(VSTGUI::CDrawContext* ctx);
 
     Controller* ctrl_;
     std::vector<Ctl> ctls_;
-    int focus_ = -1, drag_ = -1, typing_ = -1;
-    std::string typed_;
+    int focus_ = -1, drag_ = -1, typing_ = -1, hover_ = -1, tag_ = -1;
+    double hoverSince_ = 0;
+    VSTGUI::CRect tagShown_;
+    std::string typed_, tagText_, tagHelp_;
+    bool typedBad_ = false;
     VSTGUI::CPoint dragStart_;
-    double dragStartV_ = 0;
+    double dragPx_ = 0;             // accumulated pixels (stepped drag, detent)
     bool dragMoved_ = false, detentHeld_ = false;
     uint32_t gestureId_ = 0;
     bool inGesture_ = false;
-    double wheelLastMs_ = -1;   // a wheel burst is one gesture; it ends 400 ms after the last notch
+    double wheelLastMs_ = -1;       // a wheel burst is one gesture; it ends 400 ms after the last notch
     std::array<double, kNumParams> shown_{};
     nnv::Telemetry tele_{};
     bool haveTele_ = false;
-    VSTGUI::SharedPointer<VSTGUI::CBitmap> faceSingle_, faceDual_, plates_[5];
-    // plate exchange animation (§13.2)
-    enum class Anim { Seated, LatchDown, Out, In, LatchUp };
-    Anim anim_ = Anim::Seated;
-    int plateCart_ = 0;
-    double animT0_ = 0, fromY_ = 0;
+    // the meter's paper, bent to the note it shows
+    VSTGUI::SharedPointer<VSTGUI::CBitmap> meter_;
+    double meterFor_ = -1;
+    // the cartridge in the slot: pulled out through the open side, the next one pushed in behind the lock bar
+    enum class Anim { Empty, Seated, Out, In };
+    Anim anim_ = Anim::Empty;
+    int cart_ = 0;
+    double animT0_ = 0, fromX_ = 0;
     bool reducedMotion_ = false;
     double nowMs() const;
     std::chrono::steady_clock::time_point epoch_ = std::chrono::steady_clock::now();

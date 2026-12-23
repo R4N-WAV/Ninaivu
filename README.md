@@ -1,19 +1,16 @@
-# NINAIVU (நினைவு) — 4 Audio tape delay, v0.1.0 (development)
+# NINAIVU (நினைவு), 4 Audio tape delay, v0.2.0
 
-A studio tape slap/echo with one tape voice and five interchangeable creative cartridges
-(Ripple, Resonance, Fold, Grain, Pitch). Spec: `docs/spec/`.
+A tape slap and echo with one tape voice and five interchangeable cartridges: Ripple, Resonance, Fold, Grain, Pitch.
+VST3 for Windows x64. Released through the 4 Audio Launcher (product `r4n.ninaivu`).
 
-| Layer | Status |
-|---|---|
-| Standalone engine (`engine/`) | Implemented; 32/32 automated tests pass (T01–T16 + primitives + system), ASan/UBSan clean |
-| VST3 (`plugin/`) | Linux development bundle built; SDK validator 537/537; host output bit-identical to the engine harness |
-| Editor | VSTGUI faceplate with animated cartridge exchange; captured headless on Linux. **Does not follow 4 UI KIT 1.5.1** (docs/ui_audit/4_UI_KIT_AUDIT.md) |
-| Windows x64 / FL Studio / release zip | **Not built or tested** (no Windows machine here) |
-| Owner listening | **Pending** |
+| Layer | Where | State |
+|---|---|---|
+| Engine | `engine/` | C++20, no SDK. 64/64 tests on Linux and Windows CI, clean under ASan and UBSan |
+| VST3 adapter and editor | `plugin/` | SDK validator 537/0; host output identical to the engine |
+| Face | `ui/studio/` | One Blender scene in 4 UI KIT rig L1, split into the layers the plug-in moves |
+| Not verified | | FL Studio, the editor on Windows, listening by the owner (docs/LIMITATIONS.md) |
 
-Start with `docs/BUILD.md`, `docs/reports/ENGINE_GATE.md`, `docs/CHECKLIST.md`, `docs/LIMITATIONS.md`,
-`docs/DECISIONS.md` and `docs/OWNER_GUIDE.md`.
+Start with `docs/reports/V0.2.0_REPORT.md`, `docs/BUILD.md`, `docs/DECISIONS.md` and `docs/OWNER_GUIDE.md`.
 
-Layout: `engine/` DSP core (no SDK), `tests/` C++ tests and fixtures, `tools/` render/bench/host test
-and scripts, `plugin/` VST3 adapter and editor, `research/` Python reference fixtures, `evidence/`
-measured results, `docs/` reports.
+Layout: `tests/` C++ tests and fixtures, `tools/` render, bench, host test, tuning bench and captures, `presets/`,
+`packaging/` installer, `research/` Python references, `evidence/` measured results.

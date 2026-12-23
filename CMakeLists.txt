@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(NINAIVU VERSION 0.1.0 LANGUAGES CXX)
+project(NINAIVU VERSION 0.2.0 LANGUAGES CXX)
 
 # Core-only by default: the first configure never fetches or requires the VST3 SDK (§14.3).
 option(NNV_BUILD_PLUGIN "Build the VST3 plug-in (requires NNV_SDK_ROOT)" OFF)

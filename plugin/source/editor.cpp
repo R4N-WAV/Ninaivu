@@ -49,7 +49,7 @@ bool PLUGIN_API Editor::open(void* parent, const PlatformType& platformType) {
     frame->addView(face_);
 
     bar_ = new F::TopBar(CRect(0, 0, Faceplate::kW, nnv::layout::kBarZone));
-    bar_->setInkMode(F::InkMode::light);   // the plate passes light ink through the glass (face_check F1)
+    bar_->setInkMode(F::InkMode::dark);   // pistachio plate: dark ink through the frosted glass (face_check F1)
     bar_->setPlateBase(plateBase());
     bar_->setProductName(stringPluginName);
     bar_->setMarkImages(loadBrand("4_white.png"), loadBrand("4_black.png"));
@@ -139,7 +139,7 @@ void Editor::openPresetMenu() {
     std::vector<F::PresetInfo> list;
     for (auto& e : st.entries()) list.push_back({e.name, e.category, e.factory, e.favourite});
     menu_ = new F::PresetMenu(CRect(0, 0, Faceplate::kW, Faceplate::kH), static_cast<float>(bar_->rows()) * F::topbar::kRowHeight * bar_->scale());
-    menu_->setInkMode(F::InkMode::light);
+    menu_->setInkMode(F::InkMode::dark);
     menu_->setPresets(list, st.factoryCategories());
     menu_->setCurrent(ctrl_->session.currentName(), ctrl_->presetEdited());
     menu_->openFresh();
@@ -165,7 +165,7 @@ void Editor::openPresetMenu() {
 void Editor::showSheet(F::Sheet* s) {
     closeOverlays();
     sheet_ = s;
-    s->setInkMode(F::InkMode::light);
+    s->setInkMode(F::InkMode::dark);
     if (auto shot = F::draw::capture(face_, s->panel(), 1.0)) s->setBackdrop(F::draw::blurred(shot, F::presetmenu::kSurfacesBackdropBlur));
     s->onClose = [this] { closeOverlays(); };
     frame->addView(s);
@@ -202,7 +202,7 @@ void Editor::openMore() {
                         closeOverlays();
                     }});
     rows.push_back({"Show preset folder", {}, false, true, [this] { ctrl_->showPresetFolder(); closeOverlays(); }});
-    rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "\xC2\xA9 4 Audio", false, false, nullptr});
+    rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "4 Audio", false, false, nullptr});
     showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Ninaivu", rows));
 }
 
