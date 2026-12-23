@@ -45,5 +45,11 @@ CloseApplications=no
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{commoncf64}\VST3\NINAIVU.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; pictures of the 0.1.0 panel, which an update would otherwise leave behind
+[InstallDelete]
+Type: files; Name: "{commoncf64}\VST3\NINAIVU.vst3\Contents\Resources\face_single*.png"
+Type: files; Name: "{commoncf64}\VST3\NINAIVU.vst3\Contents\Resources\face_dual*.png"
+Type: files; Name: "{commoncf64}\VST3\NINAIVU.vst3\Contents\Resources\plate_*.png"
+
 [UninstallDelete]
 Type: dirifempty; Name: "{commoncf64}\VST3\NINAIVU.vst3"

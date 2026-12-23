@@ -9,6 +9,7 @@
 | L-22 | 0.1.0 can open a project saved by 0.2.0, but plays it with the old sound and drops the version if it saves again. | By design of 0.1.0 |
 | L-23 | Changing the sound version is not a parameter, so host undo does not reverse it; the same menu entry does. | Open |
 | L-24 | Resonance: IN FEEDBACK is milder on exactly tuned notes than on others (-10.9 dB against -2.8 dB in the pack's fixture), the price of a ring that cannot run away. | Open |
+| L-26 | Updating from 0.1.0 with the published 0.2.0 setup leaves 14 unused 0.1.0 pictures (2 MB) in the bundle. Harmless; the installer source now removes them, from the next release on. | Next release |
 | L-25 | Of the older entries below, L-05 (Resonance too loud), L-10 (whole-window repaint) and L-14 to L-16 (old face) are settled or replaced; the rest still apply. L-10's missing screen-reader names remain. | |
 
 ## v0.1.0
