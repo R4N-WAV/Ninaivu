@@ -52,7 +52,7 @@ endif()
 
 # With the post-build checks off (CI runs them as steps), still build the tools they use
 if(NOT NNV_POSTBUILD_CHECKS)
-  foreach(t moduleinfotool validator)
+  foreach(t moduleinfotool validator editorhost)
     if(TARGET ${t})
       add_dependencies(NINAIVU ${t})
     endif()

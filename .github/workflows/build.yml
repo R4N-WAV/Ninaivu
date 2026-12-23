@@ -62,7 +62,6 @@ jobs:
       - name: Editor on a Windows desktop (opened, clicked, photographed)
         shell: pwsh
         run: |
-          cmake --build build/win --config Release --target editorhost --parallel
           $h = (Get-ChildItem -Recurse -Filter editorhost.exe build/win | Select-Object -First 1).FullName
           if (!$h) { throw "editorhost.exe was not built" }
           ./tools/scripts/windows_editor_check.ps1 -Bundle (Resolve-Path build/win/VST3/Release/NINAIVU.vst3).Path -HostExe $h -Out editor-shots
