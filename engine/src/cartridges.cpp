@@ -289,6 +289,7 @@ void Grain::prepare(double F) {
     cand_.assign(2 * R + L + static_cast<size_t>(0.010 * F) + 64, 0.0f);
     refD_.assign(L + 64, 0.0f);
     candD_.assign(2 * R + L + 64, 0.0f);
+    sq_.assign(cand_.size() + 1, 0.0);
 }
 
 namespace {
@@ -357,6 +358,8 @@ bool Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t 
         const double ra = energy(ref_.data() + L - t2, t2) / t2, rb = std::max(floorP, energy(ref_.data(), L - t2) / (L - t2));
         if (ra > on * rb) return false;
     }
+    // energies of the reference and, through running sums, of every candidate window: the search itself is one dot product each
+    auto sums = [this](const float* x, int m) { double s = 0; sq_[0] = 0; for (int i = 0; i < m; ++i) { s += static_cast<double>(x[i]) * x[i]; sq_[static_cast<size_t>(i + 1)] = s; } };
     auto corr = [&](const float* a, const float* b, int m) {
         return static_cast<double>(dot(a, b, m)) / std::sqrt(energy(a, m) * energy(b, m) + 1e-20);
     };
@@ -370,7 +373,7 @@ bool Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t 
     {
         const float* a = ref_.data();
         const float* b = cand_.data();
-        int m = L, bk = back;
+        int m = L, bk = back, held = avail;
         if (q > 1) {
             // average of q neighbours, then every q-th: enough low-pass for choosing a coarse place
             const float iq = 1.0f / static_cast<float>(q);
@@ -382,13 +385,18 @@ bool Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t 
             a = refD_.data();
             b = candD_.data();
             m = Ld;
+            held = nd;
         }
+        sums(b, held);
+        const double ea = energy(a, m);
         auto down = [&](int v) { return v >= 0 ? v / q : -((-v) / q); };   // toward zero: stays inside the limits
         const int lo_ = std::max(down(jMin), -Rd), hi_ = std::min(down(jHi), Rd);
         Best best{-1e9, 0};
         auto score = [&](int jj) {
             const double r = static_cast<double>(jj) / Rd;
-            return corr(a, b + bk - jj - m, m) - al_.penalty * r * r;
+            const int at = bk - jj - m;
+            const double eb = std::max(0.0, sq_[static_cast<size_t>(at + m)] - sq_[static_cast<size_t>(at)]);
+            return static_cast<double>(dot(a, b + at, m)) / std::sqrt(ea * eb + 1e-20) - al_.penalty * r * r;
         };
         auto tryJ = [&](int jj) { if (taken(jj * q)) return; const double s = score(jj); if (better(s, jj, best)) best = {s, jj}; };
         for (int jj = 0; jj <= hi_; jj += step) tryJ(jj);

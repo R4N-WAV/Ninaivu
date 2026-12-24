@@ -8,6 +8,8 @@
 #include "public.sdk/source/vst/hosting/hostclasses.h"
 #include "vstgui/lib/events.h"
 #include "vstgui/lib/vstguiinit.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <thread>
@@ -262,6 +264,38 @@ int main(int argc, char** argv) {
         check(r.c->space().neutral() && !r.c->presetEdited(), "Revert restores the stored ones");
         check(r.c->loadPreset("Vocal Slap Open") && r.c->space().splitMs == 4 && r.c->space().calibrated && !r.c->presetEdited(), "a preset brings its own");
         check(r.c->loadPreset("Init") && r.c->space().neutral(), "Init is neutral");
+    }
+    {   // T07: hit regions and the names above the knobs, in every arrangement of the time section, inside the panel, apart
+        struct Box { std::string n; double x0, y0, x1, y1, r; };   // r > 0: a disc of that radius round the middle
+        for (int dual = 0; dual < 2; ++dual) {
+            std::vector<Box> b;
+            auto knob = [&](const L::Knob& k) {
+                const double r = k.d / 2 + 5, ly = k.cy - k.d / 2 - (k.param == kAmount ? 24 : 36);
+                b.push_back({"knob " + std::to_string(k.param), k.cx - r, k.cy - r, k.cx + r, k.cy + r, r});
+                b.push_back({"name " + std::to_string(k.param), k.cx - 55, ly - 8, k.cx + 55, ly + 8, 0});
+            };
+            if (dual) for (auto& k : L::kTimeDual) knob(k); else for (auto& k : L::kTimeSingle) knob(k);
+            for (auto& k : L::kKnobs) knob(k);
+            for (auto& k : L::kKeys) if (k.scope == 0 || k.scope == (dual ? 2 : 1)) b.push_back({"key " + std::to_string(k.param) + "/" + std::to_string(k.value), k.x, k.y, k.x + k.w, k.y + k.h, 0});
+            b.push_back({"nudge", L::kNudge[0] - 10, L::kNudge[2] - 14, L::kNudge[1] + 10, L::kNudge[2] + 14, 0});
+            b.push_back({"slot", L::kSlot[0], L::kSlot[1], L::kSlot[0] + L::kSlot[2], L::kSlot[1] + L::kSlot[3], 0});
+            std::string bad;
+            for (size_t i = 0; i < b.size(); ++i) {
+                if (b[i].x0 < 0 || b[i].y0 < L::kBarZone || b[i].x1 > L::kWidth || b[i].y1 > L::kHeight) bad += b[i].n + " leaves the panel; ";
+                for (size_t j = 0; j < i; ++j) {
+                    const Box &p = b[i], &q = b[j];
+                    if (std::min(p.x1, q.x1) <= std::max(p.x0, q.x0) || std::min(p.y1, q.y1) <= std::max(p.y0, q.y0)) continue;
+                    const Box &d = p.r > 0 ? p : q, &o = p.r > 0 ? q : p;
+                    if (d.r > 0) {
+                        const double cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2;
+                        const double dx = o.r > 0 ? cx - (o.x0 + o.x1) / 2 : cx - std::clamp(cx, o.x0, o.x1), dy = o.r > 0 ? cy - (o.y0 + o.y1) / 2 : cy - std::clamp(cy, o.y0, o.y1);
+                        if (std::hypot(dx, dy) >= d.r + o.r) continue;
+                    }
+                    bad += p.n + " meets " + q.n + "; ";
+                }
+            }
+            check(bad.empty(), std::string(dual ? "dual" : "single") + " panel: hit regions and names apart and inside " + bad);
+        }
     }
     std::printf("%d checks, %d failed\n", checks, fails);
     if (argc > 1) std::ofstream(argv[1]) << "{\"test\":\"T06 entry\",\"checks\":" << checks << ",\"failed\":" << fails << ",\"results\":[" << js << "\n]}\n";

@@ -1,4 +1,4 @@
-# Building, testing and packaging NINAIVU v0.3.0
+# Building, testing and packaging NINAIVU v0.4.0
 
 ## 1. Core engine (no SDK; any platform)
 
@@ -44,6 +44,7 @@ Linux (development bundle; this is what was built and validated in the developme
 cmake -S . -B build/plugin -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNV_BUILD_PLUGIN=ON -DNNV_SDK_ROOT=$PWD/../vst3sdk
 cmake --build build/plugin --target NINAIVU nnv_validate nnv_hosttest
 build/plugin/bin/Release/nnv_hosttest build/plugin/VST3/Release/NINAIVU.vst3 hosttest.json
+cmake --build build/plugin --target nnv_facetest && build/plugin/bin/Release/nnv_facetest facetest.json   # value entry, gestures, hit regions
 ```
 
 Linux VSTGUI needs: libx11-xcb-dev libxcb-util-dev libxcb-cursor-dev libxcb-xkb-dev libxcb-keysyms1-dev
@@ -64,8 +65,8 @@ nothing is copied or linked into system VST3 folders. The SDK runs its validator
 ## 4. Packaging (Phase 8, Windows only)
 
 `tools/scripts/package_windows.ps1` stages the **whole** `NINAIVU.vst3` bundle from a clean Release build,
-checks that plug-in metadata, Windows file version and archive name agree on 0.3.0, zips it as
-`4_Audio_NINAIVU_v0.3.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
+checks that plug-in metadata, Windows file version and archive name agree on 0.4.0, zips it as
+`4_Audio_NINAIVU_v0.4.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
 that extracted bundle and writes a fingerprint (SHA-256, size, timestamp, commit). It has not been run.
 
 ```powershell
@@ -86,5 +87,6 @@ bash ui/fetch_fonts.sh
 python ui/studio/production.py face patches keys lip nudge tone big0 big1 cartknobs cart0 cart1 cart2 cart3 cart4 strip layout   # about 15 min on 4 cores
 python ui/studio/pack.py                                    # plugin/resource/face + plugin/source/generated/NinaivuLayout.h
 python3 ui/studio/face_check.py $NNV_KIT_ROOT               # reports; F5 and F9 are recorded exceptions (D-045)
+python3 tools/space/face_gaps.py face.png                    # empty rows of a 1x render
 BUILD=build/plugin xvfb-run -a -s "-screen 0 2300x1100x24" tools/scripts/ui_capture/cap_kit.sh out
 ```

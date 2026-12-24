@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (not published)
+
+- The first echo can open around the voice: L early, R late by up to 25 ms, on the audible echo only. The return stays centred, so every repeat keeps the same distance. ⋯ > *Space*.
+- A second Mix law that keeps the voice up, and a separate wet level.
+- Grain: held notes no longer dip. Its new optional movement balances pairs of grains between the ears.
+- Seven presets in a new bank, *Vocal Space*. Init and all older presets are unchanged.
+- Right-click a knob to type its value. Shift+right-click opens the host's menu. Entry is strict and never rounds what you did not change.
+- The panel is 16 px lower with the same parts.
+- Sound record 3 in the project state (internal name Space). 0.3.0 refuses such a project (see the release notes for the way back).
+- The 0.3 sound is pinned byte for byte by a test.
+
 ## 0.3.0 (GitHub release v0.3.0, 4 Audio Launcher r4n.ninaivu)
 
 - Published 2026-12-24 from commit a73dc9f as buildId r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a (workflow run

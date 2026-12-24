@@ -40,3 +40,14 @@ IDs are permanent decimal VST3 ParamIDs. All parameters are automatable and pers
 |142|Pitch Formant|C|0 … 100|50|%|20 ms|
 
 Division order: 1/64, 1/32, 1/16, 1/8, 1/4, 1/2, 1/1, each triplet / straight / dotted (index 4 = 1/32, 7 = 1/16). Sync time = clamp(240000·k/(d·BPM) + Nudge, 5, 4000) ms. Geometric controls are smoothed in log units, pitch in semitones.
+
+## Settings that are not parameters (v0.4.0, sound 3 only)
+
+Written into the same chunk after the sound record, never exposed to the host. Missing: neutral. Anything outside the range: the whole chunk is refused.
+
+|Record|Setting|Range|Neutral|
+|---|---|---|---|
+|4E4E5603|Split, R minus L|0 … 25 ms|0|
+|4E4E5604|Wet level|-6 … 0 dB|0|
+|4E4E5605|Mix law|0 linear, 1 cos/sin|0|
+|4E4E5606|Grain movement|0 off, 1 on|0|

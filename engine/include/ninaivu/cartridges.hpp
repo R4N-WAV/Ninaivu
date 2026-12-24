@@ -222,6 +222,7 @@ private:
     uint64_t tried_ = 0, taken_ = 0;
     double coherent_ = 0.0, coherentEcho_ = 0.0, wMatch_ = 0.0, wEcho_ = 0.0;
     std::vector<float> ref_, cand_, refD_, candD_;   // search scratch, allocated in prepare()
+    std::vector<double> sq_;
 };
 
 inline constexpr std::array<double, 5> kLoopTrim{1.0, 0.72, 0.84, 0.88, 0.82};

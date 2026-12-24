@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Product | NINAIVU 0.3.0, vendor 4 Audio, category Fx\|Delay, bundle NINAIVU.vst3 |
+| Product | NINAIVU 0.4.0, vendor 4 Audio, category Fx\|Delay, bundle NINAIVU.vst3 |
 | Class IDs | processor {91FF89E4-789A4ACB-B17CBBB3-A6CAF0B1}, controller {30656C52-23E845C3-B91CC85A-56EE5C25} |
 | OS | Linux 6.18 x86_64 (container), Ubuntu 24.04 userland |
 | CPU | Intel Xeon @ 2.10 GHz, 4 vCPU (not the reference i5-11600K) |

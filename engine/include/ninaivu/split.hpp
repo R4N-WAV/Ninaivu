@@ -13,6 +13,7 @@ public:
         double req = 0.0;               // requested R minus L, samples
         double guard = 96.0;            // smallest head delay the reads need
         double prev[2] = {0, 0}, prevEarly[2] = {0, 0};
+        double lastSpan = -1.0;
         bool fresh = true, freshEarly = true;
     };
 

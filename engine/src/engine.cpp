@@ -161,7 +161,8 @@ void Engine::snapControls() {
 // ---- v0.4.0: Output Only treatments and the audible split ----------------------------------------------------------
 double Engine::splitWish() const {
     if (sound_ != SoundMode::Space || !dc_.split || retire_ || mode_ != Mode::Single || !postRoute()) return 0.0;
-    return space_.splitMs * F_ / 1000.0;
+    // whole samples either side, so both ears can use the centred read's kernel: at most .023 ms off, at 44.1 kHz
+    return 2.0 * std::nearbyint(space_.splitMs * F_ / 2000.0);
 }
 
 bool Engine::postExtras() const {
@@ -205,12 +206,22 @@ void Engine::hardSpace() noexcept {
 
 // One branch of the split pair, before the playback EQ. cL, cR: the centred read at the same instant, used as it is
 // when the branch has no offset.
-void Engine::readSplit(const SplitPath::Branch& cb, double cL, double cR, double& l, double& r) const {
-    SplitPath::Branch& b = const_cast<SplitPath::Branch&>(cb);
+void Engine::readSplit(SplitPath::Branch& b, double cL, double cR, const ReadPos& centre, const float* kernel, double& l, double& r) const {
     const HeadState* h[2] = {&transport_.head(0), &transport_.head(1)};
     const double span = split_.span(b.req, b.guard, h[0]->D, h[1]->D);
     const auto& T = SincTable::instance();
     float k[SincTable::kTaps];
+    // the usual case: the full offset, both heads together, no other motion than the tape's own
+    const double half = 0.5 * span;
+    if (span == b.req && span > 0.0 && kernel && b.lastSpan == span && half == std::floor(half)) {
+        const auto d = static_cast<int64_t>(half);
+        l = T.read(tapeL_, centre.i + d, centre.mu, kernel);
+        r = T.read(tapeR_, centre.i - d, centre.mu, kernel);
+        b.prev[0] = h[0]->D - 64.0 - half;
+        b.prev[1] = h[1]->D - 64.0 + half;
+        return;
+    }
+    b.lastSpan = b.fresh ? span : (span == b.req ? span : -1.0);
     for (int e = 0; e < 2; ++e) {
         const double side = (e == 0 ? -0.5 : 0.5) * span, age = h[e]->D - 64.0 + side;
         const double v = b.fresh ? h[e]->speed : 1.0 - (age - b.prev[e]);
@@ -695,6 +706,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
         bR = T.read(tapeR_, pr.i, pr.mu, kr);
     }
     const double rawL = bL, rawR = bR;
+    const bool together = hR.D == hL.D && hR.speed == hL.speed;
     if (spaceSound && split_.tick(splitWish(), splitGuard())) { splitL_ = playL_; splitR_ = playR_; }   // starts as an exact copy
     // user cut coefficients (log-smoothed), recomputed only while moving
     const double lcHz = phys(iLc), hcHz = phys(iHc);
@@ -710,10 +722,11 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     const bool apart = split_.on();
     if (apart) {
         double sL, sR;
-        readSplit(split_.current(), rawL, rawR, sL, sR);
+        const float* shared = together ? kl : nullptr;
+        readSplit(split_.current(), rawL, rawR, pl, shared, sL, sR);
         if (split_.fading()) {
             double nL, nR;
-            readSplit(split_.next(), rawL, rawR, nL, nR);
+            readSplit(split_.next(), rawL, rawR, pl, shared, nL, nR);
             sL += split_.weight() * (nL - sL);
             sR += split_.weight() * (nR - sR);
         }

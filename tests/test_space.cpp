@@ -5,7 +5,10 @@
 #include "test.hpp"
 #include <ninaivu/presets.hpp>
 #include <ninaivu/state.hpp>
+#include <algorithm>
+#include <cstring>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <random>
 #include <sstream>

@@ -1,5 +1,19 @@
 # Known limitations and pending items
 
+## v0.4.0
+
+| ID | Item | Status |
+|---|---|---|
+| L-40 | Nobody has listened to 0.4.0. Whether the open echo beats Studio Tape or 0.3.0 on a voice is undecided, so Init is unchanged. `tools/space/audition.py` builds the blind sets from the owner's clips; it was only exercised on synthetic ones. | Owner listening |
+| L-41 | EchoBoy, Crystallizer, Portal, PluginDoctor, REAPER and FL Studio were not available, nor the campaign's WAV archive. The archive's 0.3.0 figures are reproduced from its probe recipe; the residual against Studio Tape (+7 samples, three taps) could not be repeated. | Owner check |
+| L-42 | The split thins the wet echo in mono (nulls at 62.5, 187.5, 312.5 Hz for 8 ms). With the voice at Mix 50 the loss at those tones is 1.6 to 1.8 dB. *Center* is one row away in the Space sheet. | By design |
+| L-43 | 0.3.0 refuses a project saved on the new sound, which includes every new instance. Before going back: *Use new sound (0.4)* off in each instance, save a copy. | By design |
+| L-44 | Split, wet level, Mix law and movement cannot be automated or undone by the host. Revert and A/B cover them. | By design |
+| L-45 | Inserting a cartridge into a sounding echo makes a small tick, worst with Grain. Same in 0.3.0: the slot starts from an empty history. Fixing it changes 0.3-identical behaviour, so it was left. | Open, older |
+| L-46 | Paste into a value works on Windows only (VSTGUI has no Linux clipboard); it was not exercised by hand. | Owner check |
+| L-47 | Windows scaling of 125 to 200 % and moving between monitors were not tested. Editor sizes 75 to 175 % were, on Linux. Frame times with playback were not measured. | Owner check |
+| L-48 | CPU figures come from a shared 4-core container with 5 to 16 s runs, not the pack's five 120 s runs, and without the editor open. | Reference PC |
+
 ## v0.3.0
 
 | ID | Item | Status |

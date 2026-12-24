@@ -186,7 +186,7 @@ private:
     double splitGuard() const { return 96.0 + (sounding_ == static_cast<int>(Cartridge::Pitch) ? pitch_.P() : 0.0); }
     bool postExtras() const;                  // something Output Only is still sounding
     void applyPost(bool force) noexcept;      // hands Output Only treatments to the cartridges, or takes them back
-    void readSplit(const SplitPath::Branch&, double cL, double cR, double& l, double& r) const;
+    void readSplit(SplitPath::Branch&, double cL, double cR, const ReadPos& centre, const float* kernel, double& l, double& r) const;
     void readEarlySplit(int P, double& eL, double& eR);
     void hardSpace() noexcept;
     int desiredCartridge() const;
