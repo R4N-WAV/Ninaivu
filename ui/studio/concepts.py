@@ -317,15 +317,16 @@ class Matchbox(Concept):
     def build(self, state, cart, slide):
         P = S.P; self.sheet = sh = Sheet(self.ink); self.materials(); m = self.mk
         self.keyrow(36, 502, 62, (("SINGLE", "DUAL", "PING PONG"), ("FREE", "SYNC")), {1, 4})
-        self.logo(532, 334, A.logo) if "logo" in PAL else sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
+        self.logo(532, S.LAY["mark"], A.logo) if "logo" in PAL else sh.text("நினைவு", 532, 334, 36, file="Catamaran-800", col=PAL["mark"])
         self.nudge(528, 80)
-        self.common((112, 280, 448, 616), (112, 238, 364, 490, 616), 226, 456)
+        self.common((112, 280, 448, 616), (112, 238, 364, 490, 616), S.LAY["main"], S.LAY["tone"])
         n0, ny0, ny1 = 724, 108, 396
         self.keyrow(718, 1180, 62, (CART,), {cart} if state == "seated" else set())
-        self.key([728, 474, 84, 34], "ON", on=state == "seated")
-        self.dial("AMOUNT", 898, 492, 60, self.values["amt"], MT["AMOUNT"], [i / 10 for i in range(11)], slot=110, kind="tone", lab_dy=54)
-        self.key([984, 452, 184, 30], "OUTPUT ONLY", on=False)
-        self.key([984, 492, 184, 30], "IN FEEDBACK", on=True)
+        ry = S.LAY["right"]
+        self.key([728, 474 + ry, 84, 34], "ON", on=state == "seated")
+        self.dial("AMOUNT", 898, 492 + ry, 60, self.values["amt"], MT["AMOUNT"], [i / 10 for i in range(11)], slot=110, kind="tone", lab_dy=54)
+        self.key([984, 452 + ry, 184, 30], "OUTPUT ONLY", on=False)
+        self.key([984, 492 + ry, 184, 30], "IN FEEDBACK", on=True)
         # vermilion band: the body's one printed ornament, a matchbox striker line round the bay
         sh.draw(lambda d, k: d.line([(712 * k, 100 * k), (1200 * k, 100 * k)], fill=255, width=2 * k), self.red)
         sh.draw(lambda d, k: d.line([(712 * k, 404 * k), (1200 * k, 404 * k)], fill=255, width=2 * k), self.red)
@@ -345,7 +346,7 @@ class Matchbox(Concept):
         for i in range(26):
             slab("pin", rrect(n0 + 2, 150 + 7.8 * i, 44, 4.2, 1), 0, 2.2, m["pin"], bevel=.4)
         slab("lip", rrect(n0 - 12, ny0 - 6, 26, ny1 - ny0 + 12, [13, 6, 6, 13]), P - 2, P + 8, m["red"], bevel=3)
-        for x, y in ((20, 60), (692, 60), (20, 540), (692, 540), (1184, 540)):
+        for x, y in ((20, 60), (692, 60), (20, H - 20), (692, H - 20), (1184, H - 20)):
             screw(x, y, P, m["metal"], m["slotm"])
         if state != "empty":
             self.cart(cart, slide)

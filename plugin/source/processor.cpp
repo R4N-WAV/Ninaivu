@@ -138,8 +138,13 @@ tresult PLUGIN_API Processor::process(ProcessData& data) {
     // 1. validated snapshot from setState (preset during playback: engine fades, applies, invalidates)
     int expect = 2;
     if (mailbox_.compare_exchange_strong(expect, 3, std::memory_order_acquire)) {
-        engine_.requestSnapshot(pendingNorm_, pendingSound_);
+        engine_.requestSnapshot(pendingNorm_, pendingSound_, pendingSpace_);
         mailbox_.store(0, std::memory_order_release);
+    }
+    expect = 2;
+    if (spaceBox_.compare_exchange_strong(expect, 3, std::memory_order_acquire)) {
+        engine_.setSpace(liveSpace_);
+        spaceBox_.store(0, std::memory_order_release);
     }
     // 2. normalized queue points, all of them, in time order (stable by queue then point index)
     npts_ = 0;
@@ -229,32 +234,57 @@ tresult PLUGIN_API Processor::setState(IBStream* state) {
 bool Processor::postSnapshot(const Snapshot& s) {
     for (int i = 0; i < kNumParams; ++i) mirror_[static_cast<size_t>(i)].store(s.norm[static_cast<size_t>(i)]);
     soundMirror_.store(static_cast<int>(s.sound));
+    { std::lock_guard<std::mutex> g(spaceMirrorMx_); spaceMirror_ = s.space; }
+    int stale = 2;
+    spaceBox_.compare_exchange_strong(stale, 0);   // older than this snapshot
     if (!active_) {
         // project open: initialise immediately at restored values (no glide from defaults)
         for (int i = 0; i < kNumParams; ++i) engine_.setParamNormalized(desc(i).id, s.norm[static_cast<size_t>(i)]);
         engine_.setSoundMode(s.sound);
+        engine_.setSpace(s.space);
         if (prepared_) engine_.reset(ResetReason::Preset);
         return true;
     }
     // during playback: hand a validated snapshot to the audio thread (single-slot, latest wins)
-    for (;;) {
-        int cur = mailbox_.load(std::memory_order_acquire);
-        if (cur == 3 || cur == 1) { std::this_thread::yield(); continue; } // non-audio thread may wait briefly
-        if (mailbox_.compare_exchange_weak(cur, 1, std::memory_order_acq_rel)) break;
-    }
+    claim(mailbox_);
     pendingNorm_ = s.norm;
     pendingSound_ = s.sound;
+    pendingSpace_ = s.space;
     mailbox_.store(2, std::memory_order_release);
     return true;
 }
 
+void Processor::claim(std::atomic<int>& box) {
+    for (;;) {
+        int cur = box.load(std::memory_order_acquire);
+        if (cur == 3 || cur == 1) { std::this_thread::yield(); continue; } // non-audio thread may wait briefly
+        if (box.compare_exchange_weak(cur, 1, std::memory_order_acq_rel)) break;
+    }
+}
+
+bool Processor::postSpace(const SpaceSettings& s) {
+    if (!s.valid() || soundMirror_.load() != static_cast<int>(SoundMode::Space)) return false;
+    { std::lock_guard<std::mutex> g(spaceMirrorMx_); spaceMirror_ = s; }
+    if (!active_) {
+        engine_.setSpace(s);
+        if (prepared_) engine_.reset(ResetReason::Preset);
+        return true;
+    }
+    claim(spaceBox_);
+    liveSpace_ = s;
+    spaceBox_.store(2, std::memory_order_release);
+    return true;
+}
+
 tresult PLUGIN_API Processor::notify(IMessage* message) {
-    if (message && FIDStringsEqual(message->getMessageID(), kMsgSnapshot)) {
+    const bool space = message && FIDStringsEqual(message->getMessageID(), kMsgSpace);
+    if (space || (message && FIDStringsEqual(message->getMessageID(), kMsgSnapshot))) {
         const void* data = nullptr;
         uint32 size = 0;
         Snapshot s;
         if (message->getAttributes()->getBinary("nnv1", data, size) != kResultOk ||
             !decodeState(static_cast<const uint8_t*>(data), size, s)) return kResultFalse;
+        if (space) return s.sound == SoundMode::Space && postSpace(s.space) ? kResultOk : kResultFalse;
         return postSnapshot(s) ? kResultOk : kResultFalse;
     }
     return AudioEffect::notify(message);
@@ -265,6 +295,7 @@ tresult PLUGIN_API Processor::getState(IBStream* state) {
     Snapshot s = Snapshot::defaults();
     for (int i = 0; i < kNumParams; ++i) s.norm[static_cast<size_t>(i)] = mirror_[static_cast<size_t>(i)].load(std::memory_order_relaxed);
     s.sound = static_cast<SoundMode>(soundMirror_.load());
+    { std::lock_guard<std::mutex> g(spaceMirrorMx_); s.space = spaceMirror_; }
     const auto bytes = encodeState(s);
     int32 written = 0;
     return state->write(const_cast<uint8_t*>(bytes.data()), static_cast<int32>(bytes.size()), &written) == kResultOk &&

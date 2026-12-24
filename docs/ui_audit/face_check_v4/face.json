@@ -1,0 +1,515 @@
+{
+ "product": "NINAIVU",
+ "inkMode": "dark",
+ "barRows": 1,
+ "plateBase": "#acc5a2",
+ "wearLevel": 0,
+ "renderPipeline": "blender-4.2 (light panel rig L1), ui/studio/production.py",
+ "lightPanel": "PASS",
+ "texts": [
+  {
+   "text": "TIME L",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "FEEDBACK",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "MIX",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "SATURATION",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "LOW CUT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "HIGH CUT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "WIDTH",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "DUCK",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "AMOUNT",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "NUDGE",
+   "role": "controlLabel",
+   "family": "Archivo Expanded",
+   "size": 14,
+   "weight": 600,
+   "kind": "print"
+  },
+  {
+   "text": "SINGLE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "DUAL",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "PING PONG",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "FREE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "SYNC",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "RESONANCE",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "ON",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "OUTPUT ONLY",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  },
+  {
+   "text": "IN FEEDBACK",
+   "role": "switchLabel",
+   "family": "Archivo Expanded",
+   "size": 12.5,
+   "weight": 700,
+   "kind": "print"
+  }
+ ],
+ "elements": [
+  {
+   "name": "Cartridge slot",
+   "kind": "section",
+   "box": [
+    712,
+    100,
+    488,
+    304
+   ]
+  },
+  {
+   "name": "Tamil wordmark",
+   "kind": "wordmark",
+   "box": [
+    404,
+    292,
+    264,
+    72
+   ]
+  },
+  {
+   "name": "SINGLE",
+   "kind": "control",
+   "box": [
+    36,
+    62,
+    88.028,
+    28
+   ]
+  },
+  {
+   "name": "DUAL",
+   "kind": "control",
+   "box": [
+    131.028,
+    62,
+    70.827,
+    28
+   ]
+  },
+  {
+   "name": "PING PONG",
+   "kind": "control",
+   "box": [
+    208.855,
+    62,
+    122.151,
+    28
+   ]
+  },
+  {
+   "name": "FREE",
+   "kind": "control",
+   "box": [
+    353.007,
+    62,
+    69.928,
+    28
+   ]
+  },
+  {
+   "name": "SYNC",
+   "kind": "control",
+   "box": [
+    429.935,
+    62,
+    72.065,
+    28
+   ]
+  },
+  {
+   "name": "Nudge",
+   "kind": "control",
+   "box": [
+    528,
+    68,
+    140,
+    24
+   ]
+  },
+  {
+   "name": "Knob 112,218",
+   "kind": "control",
+   "box": [
+    70.0,
+    176.0,
+    84,
+    84
+   ]
+  },
+  {
+   "name": "T",
+   "kind": "control",
+   "box": [
+    67,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "-",
+   "kind": "control",
+   "box": [
+    98,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "D",
+   "kind": "control",
+   "box": [
+    129,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "Knob 280,218",
+   "kind": "control",
+   "box": [
+    238.0,
+    176.0,
+    84,
+    84
+   ]
+  },
+  {
+   "name": "T",
+   "kind": "control",
+   "box": [
+    235,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "-",
+   "kind": "control",
+   "box": [
+    266,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "D",
+   "kind": "control",
+   "box": [
+    297,
+    286,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "Knob 448,218",
+   "kind": "control",
+   "box": [
+    406.0,
+    176.0,
+    84,
+    84
+   ]
+  },
+  {
+   "name": "Knob 616,218",
+   "kind": "control",
+   "box": [
+    574.0,
+    176.0,
+    84,
+    84
+   ]
+  },
+  {
+   "name": "Knob 112,448",
+   "kind": "control",
+   "box": [
+    82.0,
+    418.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "Knob 238,448",
+   "kind": "control",
+   "box": [
+    208.0,
+    418.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "Knob 364,448",
+   "kind": "control",
+   "box": [
+    334.0,
+    418.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "Knob 490,448",
+   "kind": "control",
+   "box": [
+    460.0,
+    418.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "Knob 616,448",
+   "kind": "control",
+   "box": [
+    586.0,
+    418.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "RIPPLE",
+   "kind": "control",
+   "box": [
+    718,
+    62,
+    83.02,
+    28
+   ]
+  },
+  {
+   "name": "RESONANCE",
+   "kind": "control",
+   "box": [
+    808.02,
+    62,
+    131.708,
+    28
+   ]
+  },
+  {
+   "name": "FOLD",
+   "kind": "control",
+   "box": [
+    946.728,
+    62,
+    67.77,
+    28
+   ]
+  },
+  {
+   "name": "GRAIN",
+   "kind": "control",
+   "box": [
+    1021.498,
+    62,
+    77.32,
+    28
+   ]
+  },
+  {
+   "name": "PITCH",
+   "kind": "control",
+   "box": [
+    1105.818,
+    62,
+    74.182,
+    28
+   ]
+  },
+  {
+   "name": "ON",
+   "kind": "control",
+   "box": [
+    728,
+    462,
+    84,
+    34
+   ]
+  },
+  {
+   "name": "Knob 898,480",
+   "kind": "control",
+   "box": [
+    868.0,
+    450.0,
+    60,
+    60
+   ]
+  },
+  {
+   "name": "OUTPUT ONLY",
+   "kind": "control",
+   "box": [
+    984,
+    440,
+    184,
+    30
+   ]
+  },
+  {
+   "name": "IN FEEDBACK",
+   "kind": "control",
+   "box": [
+    984,
+    480,
+    184,
+    30
+   ]
+  },
+  {
+   "name": "Cartridge control 804",
+   "kind": "control",
+   "box": [
+    779,
+    277,
+    50,
+    50
+   ]
+  },
+  {
+   "name": "Cartridge control 934",
+   "kind": "control",
+   "box": [
+    909,
+    277,
+    50,
+    50
+   ]
+  },
+  {
+   "name": "Cartridge control 1064",
+   "kind": "control",
+   "box": [
+    1039,
+    277,
+    50,
+    50
+   ]
+  }
+ ]
+}

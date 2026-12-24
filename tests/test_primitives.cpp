@@ -259,7 +259,12 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
     s.ui.bankFocus = 3;
     auto bytes = encodeState(s);
     t.metric("chunk_bytes", static_cast<double>(bytes.size()));
-    t.expect(bytes.size() == 12 + 12 * (kNumParams + 1) + 16, "chunk layout size");
+    t.expect(bytes.size() == 12 + 12 * (kNumParams + 5) + 16, "chunk layout size (version 3: sound record and four settings)");
+    {   // the versions before 0.4.0 keep the layout they had
+        Snapshot o = s;
+        o.sound = SoundMode::Studio;
+        t.expect(encodeState(o).size() == 12 + 12 * (kNumParams + 1) + 16, "chunk layout size (older sound)");
+    }
     t.expect(bytes[0] == 'N' && bytes[1] == 'N' && bytes[2] == 'V' && bytes[3] == '1', "magic NNV1 little-endian");
     Snapshot r;
     t.expect(decodeState(bytes.data(), bytes.size(), r), "round trip decodes");
@@ -299,9 +304,14 @@ TEST_CASE("P09_state_chunk", "NNV1 chunk: round trip, fixtures, transactional re
     ws[4] = 2;
     t.expect(!decodeState(ws.data(), ws.size(), q), "unknown schema rejected");
     // golden byte fixture of the default snapshot (first 40 bytes)
-    auto d = encodeState(Snapshot::defaults());
-    const uint8_t golden[] = {'N', 'N', 'V', '1', 1, 0, 0, 0, 35, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0};
+    Snapshot old = Snapshot::defaults();
+    old.sound = SoundMode::Studio;   // as 0.3.0 wrote it
+    auto d = encodeState(old);
+    uint8_t golden[] = {'N', 'N', 'V', '1', 1, 0, 0, 0, 35, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0};
     t.expect(std::memcmp(d.data(), golden, sizeof golden) == 0, "default chunk prefix matches golden bytes");
+    d = encodeState(Snapshot::defaults());
+    golden[8] = 39;                  // the four settings of 0.4.0
+    t.expect(std::memcmp(d.data(), golden, sizeof golden) == 0, "and that of the new sound");
 }
 
 TEST_CASE("P10_scalar_regression", "Optimised (8-lane) dot products vs strict scalar reference on full renders (§14.2)") {

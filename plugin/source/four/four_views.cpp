@@ -942,7 +942,7 @@ Sheet* Sheet::list(const CRect& editor, float barH, float anchorRight, const std
     s->title_ = title;
     s->rows_ = std::move(rows);
     float w = 0;
-    for (auto& r : s->rows_) w = std::max(w, uiText(r.label).width() + (r.note.empty() ? 0.0f : uiText(r.note, 10.0f).width() + 16.0f));
+    for (auto& r : s->rows_) w = std::max(w, uiText(r.label).width() + 16.0f + (r.note.empty() ? 0.0f : uiText(r.note, 10.0f).width()));
     w = std::max({w + 2 * kRowPadX + kStarBox + kRowGap, uiText(title).width() + 60.0f, 200.0f});
     const float h = kSheetHeadH + static_cast<float>(s->rows_.size()) * kSheetRowH + kSheetPad;
     const float right = std::min(anchorRight, static_cast<float>(editor.getWidth()) - pm::kSheetInsetX);

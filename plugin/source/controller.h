@@ -40,12 +40,17 @@ public:
     nnv::presets::Store& presetStore();
     nnv::presets::Session session;
     std::array<double, nnv::kNumParams> liveValues() const;
-    bool presetEdited() const { return session.edited(liveValues(), sound_); }
+    /** Counts whole-state changes (project, preset, A/B, paste), so an open value entry can step aside. */
+    unsigned stateSerial() const { return stateSerial_; }
+    bool presetEdited() const { return session.edited(liveValues(), sound_, space_); }
     /** Sends every parameter but Bypass to the host as one edit each (begin, perform, end). */
     void applySnapshot(const nnv::Snapshot& s);
     nnv::SoundMode soundMode() const { return sound_; }
     /** Deliberate migration (or back): the same values on the other sound version, as one faded transaction. */
     void setSoundMode(nnv::SoundMode m);
+    /** Split, wet trim, Mix law and Grain movement (0.4 sound only): part of the preset and the project, not host parameters. */
+    const nnv::SpaceSettings& space() const { return space_; }
+    void setSpace(const nnv::SpaceSettings& s);
     bool loadPreset(const std::string& name);
     void stepPreset(int dir);
     void revertPreset();
@@ -60,7 +65,10 @@ public:
     void showPresetFolder();
 private:
     void sendSound(const nnv::Snapshot& target);
+    void sendBytes(const char* id, const nnv::Snapshot& s);
+    nnv::SpaceSettings space_{}, keptSpace_{};   // kept: while an older sound is switched on for a while
     nnv::SoundMode sound_ = nnv::kCurrentSound;
+    unsigned stateSerial_ = 0;
     std::unique_ptr<nnv::presets::Store> store_;
     Steinberg::Vst::DataExchangeReceiverHandler dxReceiver_;
     mutable std::mutex teleMx_;

@@ -5,6 +5,8 @@
 #include "four/generated/ControlTokens.h"
 #include "generated/NinaivuLayout.h"
 #include "vstgui/lib/cdrawcontext.h"
+#include "vstgui/lib/cdropsource.h"
+#include "vstgui/lib/idatapackage.h"
 #include "vstgui/lib/cframe.h"
 #include "vstgui/lib/cgraphicspath.h"
 #include "vstgui/lib/cgraphicstransform.h"
@@ -232,7 +234,12 @@ void Faceplate::layout() {
         for (size_t i = 0; i < ctls_.size(); ++i)
             if (ctls_[i].id == fid && ctls_[i].kind == fk && ctls_[i].value == fv) focus_ = static_cast<int>(i);
     hover_ = tag_ = -1;
-    if (typing_ >= 0) { typing_ = -1; typed_.clear(); }
+    if (typing_ >= 0) {   // the entry stays with its parameter; if that is gone from the panel, nothing is written
+        typing_ = -1;
+        for (size_t i = 0; i < ctls_.size(); ++i)
+            if (ctls_[i].id == typingId_ && turns(ctls_[i]) && usable(ctls_[i])) typing_ = static_cast<int>(i);
+        if (typing_ < 0) cancelTyping();
+    }
     if (drag_ >= 0) { endGesture(); drag_ = -1; }   // never write to a control that is no longer under the hand
     updateTag();
 }
@@ -316,14 +323,20 @@ std::string Faceplate::helpText(const Ctl& c) const {
 
 CRect Faceplate::tagRect(int idx) const {
     const Ctl& c = ctls_[static_cast<size_t>(idx)];
-    const auto v = four::ui::monoText(typing_ == idx ? typed_ + "_" : tagText_, 13.f);
+    const auto v = four::ui::monoText(typing_ == idx ? edit_.text() : tagText_, 13.f);
     const auto h = four::ui::monoText(tagHelp_, 11.f);
-    const double w = std::max(64.0, std::max(v.width(), tagHelp_.empty() ? 0.f : h.width()) + 24.0), ht = tagHelp_.empty() ? 26 : 42;
+    // a long entry scrolls inside the tag instead of growing over the panel
+    const double w = std::max(typing_ == idx ? 96.0 : 64.0, std::max(std::min(v.width(), 240.f), tagHelp_.empty() ? 0.f : h.width()) + 24.0), ht = tagHelp_.empty() ? 26 : 42;
     // under the control, or over it near the bottom edge; never off the panel
     const double r = turns(c) && c.d > 0 && c.kind != Kind::Meter ? c.d / 2 + 26 : c.hit.getHeight() / 2 + 8;
     double y = c.c.y + r;
-    if (y + ht > kH - 6) y = c.c.y - r - ht;
-    if (c.id == kRoute) y = 448 - ht;   // over the pair, so neither key is covered
+    if (y + ht > kH - 6) {
+        const double low = kH - 6 - ht;   // a little closer to the control rather than over the names of its row
+        y = turns(c) && low >= c.c.y + c.d / 2 + 14 ? low : c.c.y - r - ht;
+    }
+    if (c.id == kRoute) {   // over the pair, so neither key is covered
+        for (const Ctl& k : ctls_) if (k.id == kRoute && k.value == 0) y = k.hit.top - 4 - ht;
+    }
     const double x = std::clamp(c.c.x - w / 2, 6.0, kW - 6.0 - w);
     return rect(std::floor(x), std::floor(y), std::ceil(w), ht);
 }
@@ -334,10 +347,12 @@ void Faceplate::updateTag() {
     if (wheelLastMs_ > 0 && hover_ >= 0) t = hover_;
     if (t >= n || (t >= 0 && ctls_[static_cast<size_t>(t)].onCart && !cartInteractive())) t = -1;
     std::string v, h;
-    if (t >= 0) { v = valueText(ctls_[static_cast<size_t>(t)]); h = typing_ == t ? (typedBad_ ? "Not a value. Try again or press Esc." : "") : helpText(ctls_[static_cast<size_t>(t)]); }
+    if (t >= 0) { v = valueText(ctls_[static_cast<size_t>(t)]); h = typing_ == t ? typingHelp() : helpText(ctls_[static_cast<size_t>(t)]); }
     // mode, source and lit selectors say it themselves
     if (t >= 0 && ctls_[static_cast<size_t>(t)].kind == Kind::Key && ctls_[static_cast<size_t>(t)].id != kRoute) t = -1;
-    if (t == tag_ && v == tagText_ && h == tagHelp_ && typing_ < 0) return;
+    const std::string shown = typing_ >= 0 ? edit_.text() + "|" + std::to_string(edit_.caret()) + "|" + edit_.selected() : std::string();
+    if (t == tag_ && v == tagText_ && h == tagHelp_ && shown == tagShownText_) return;
+    tagShownText_ = shown;
     if (!tagShown_.isEmpty()) invalidRect(tagShown_);
     tag_ = t; tagText_ = v; tagHelp_ = h;
     tagShown_ = CRect();
@@ -356,12 +371,21 @@ void Faceplate::invalidCtl(int idx) {
 void Faceplate::onMouseDownEvent(MouseDownEvent& e) {
     bool onLabel = false;
     const int i = hitTest(e.mousePosition, &onLabel);
-    if (typing_ >= 0 && i != typing_) commitTyping();   // a click outside accepts the typed value
     e.consumed = true;
+    if (typing_ >= 0) {
+        if (i == typing_ && !e.buttonState.isRight()) return;   // its own control: the entry stays open
+        if (!commitTyping(Commit::Blur)) return;                // not accepted: the entry keeps the click
+    }
     if (i < 0) { if (focus_ >= 0) clearFocus(); return; }
     const Ctl c = ctls_[static_cast<size_t>(i)];
-    if (e.buttonState.isRight()) {   // the host's parameter menu, always (§1)
-        if (onContextMenu) onContextMenu(c.id, e.mousePosition);
+    if (e.buttonState.isRight()) {
+        // Owner, v0.4.0 (exception to the kit's §1): right-click types a value. The host's parameter menu is one key
+        // away (Shift), and still first on everything that has no value to type.
+        if (turns(c) && usable(c) && !e.modifiers.has(ModifierKey::Shift)) {
+            endGesture();                                       // a wheel burst may still be open
+            if (getFrame()) getFrame()->setFocusView(this);
+            startTyping(i);
+        } else if (onContextMenu) onContextMenu(c.id, e.mousePosition);
         return;
     }
     if (getFrame()) getFrame()->setFocusView(this);
@@ -446,7 +470,7 @@ void Faceplate::onMouseWheelEvent(MouseWheelEvent& e) {
     if (i < 0) return;
     e.consumed = true;
     const Ctl& c = ctls_[static_cast<size_t>(i)];
-    if (!turns(c) || !usable(c) || e.deltaY == 0 || drag_ >= 0) return;
+    if (!turns(c) || !usable(c) || e.deltaY == 0 || drag_ >= 0 || typing_ >= 0) return;
     const auto& d = desc(paramIndex(c.id));
     // one gesture per wheel burst (ends 400 ms after the last notch, in tick())
     if (!inGesture_ || gestureId_ != c.id || wheelLastMs_ < 0) beginGesture(c.id);
@@ -478,22 +502,105 @@ void Faceplate::setDefault(int idx) {
 }
 
 void Faceplate::startTyping(int idx) {
+    const Ctl& c = ctls_[static_cast<size_t>(idx)];
+    endGesture();
+    drag_ = -1;
     typing_ = idx;
-    typed_.clear();
-    typedBad_ = false;
+    typingId_ = c.id;
+    typedFromNorm_ = norm(c.id);
+    typedFrom_ = withTrueMinus(formatNormalized(desc(paramIndex(c.id)), typedFromNorm_));
+    edit_.open(typedFrom_);   // all of it selected: the first key replaces it
+    typedBad_ = typedConflict_ = false;
+    typedState_ = ctrl_->stateSerial();
     updateTag();
 }
-void Faceplate::commitTyping() {
-    if (typing_ < 0) return;
-    const uint32_t id = ctls_[static_cast<size_t>(typing_)].id;
-    double v;
-    const bool empty = typed_.empty(), ok = !empty && parseText(desc(paramIndex(id)), typed_, v);
-    if (!empty && !ok && getFrame() && getFrame()->getFocusView() == this) { typedBad_ = true; typed_.clear(); updateTag(); return; }
+
+void Faceplate::cancelTyping() {
     typing_ = -1;
-    typed_.clear();
-    typedBad_ = false;
-    if (ok) edit(id, v);   // clamped visibly
+    typingId_ = 0;
+    typedBad_ = typedConflict_ = false;
     updateTag();
+}
+
+std::string Faceplate::typingHelp() const {
+    const auto& d = desc(paramIndex(typingId_));
+    if (typedBad_) return entryHint(d);
+    const std::string t = edit_.text();
+    const auto e = parseEntry(d, t);
+    if (e.result == Entry::Result::Clamped) return "Goes to " + withTrueMinus(formatNormalized(d, e.normalized)) + ". Enter accepts.";
+    if (typedConflict_) return "Now at " + withTrueMinus(formatNormalized(d, norm(typingId_))) + ". Enter sets yours.";
+    return "";
+}
+
+bool Faceplate::commitTyping(Commit how) {
+    if (typing_ < 0) return true;
+    const uint32_t id = typingId_;
+    const std::string t = edit_.text();
+    if (t == typedFrom_ || t.find_first_not_of(' ') == std::string::npos) { cancelTyping(); return true; }   // as shown, or empty: the exact value stays
+    const auto e = parseEntry(desc(paramIndex(id)), t);
+    if (e.result == Entry::Result::Bad) { typedBad_ = true; updateTag(); return false; }
+    if (how == Commit::Blur && e.result == Entry::Result::Clamped) { updateTag(); return false; }   // the tag shows where it would go
+    if (how == Commit::Blur && typedConflict_) { cancelTyping(); return true; }                     // automation moved it meanwhile: leave it
+    cancelTyping();
+    if (e.normalized != norm(id)) edit(id, e.normalized);   // one gesture
+    return true;
+}
+
+bool Faceplate::typeKey(KeyboardEvent& e) {
+    const bool shift = e.modifiers.has(ModifierKey::Shift), ctrl = (e.modifiers.has(ModifierKey::Control) || e.modifiers.has(ModifierKey::Super)) && !e.modifiers.has(ModifierKey::Alt);   // AltGr types
+    const std::string before = edit_.text();
+    switch (e.virt) {
+    case VirtualKey::Return: case VirtualKey::Enter: commitTyping(Commit::Enter); return true;
+    case VirtualKey::Escape: cancelTyping(); return true;
+    case VirtualKey::Tab: {
+        const int at = typing_;
+        if (!commitTyping(Commit::Enter)) return true;
+        focus_ = at;          // and on to the next control
+        return false;
+    }
+    case VirtualKey::Left: ctrl ? edit_.home(shift) : edit_.left(shift); break;
+    case VirtualKey::Right: ctrl ? edit_.end(shift) : edit_.right(shift); break;
+    case VirtualKey::Home: edit_.home(shift); break;
+    case VirtualKey::End: edit_.end(shift); break;
+    case VirtualKey::Back: edit_.backspace(); break;
+    case VirtualKey::Delete: edit_.del(); break;
+    case VirtualKey::Space: edit_.insert(" "); break;
+    default:
+        if (ctrl) {
+            const char32_t k = e.character < 32 ? e.character + 96 : (e.character | 32);
+            if (k == 'a') edit_.selectAll();
+            else if (k == 'c' || k == 'x') {
+                const std::string sel = edit_.selected();
+                if (!sel.empty() && getFrame()) getFrame()->setClipboard(CDropSource::create(sel.data(), static_cast<uint32_t>(sel.size()), IDataPackage::kText));
+                if (k == 'x' && !sel.empty()) edit_.backspace();
+            } else if (k == 'v' && getFrame()) {
+                if (auto clip = getFrame()->getClipboard())
+                    for (uint32_t i = 0; i < clip->getCount(); ++i) {
+                        if (clip->getDataType(i) != IDataPackage::kText) continue;
+                        const void* p = nullptr;
+                        IDataPackage::Type type;
+                        const uint32_t n = clip->getData(i, p, type);
+                        std::string v(static_cast<const char*>(p), p ? n : 0);
+                        while (!v.empty() && v.back() == '\0') v.pop_back();
+                        if (!edit_.insert(v)) { typedBad_ = true; updateTag(); return true; }   // several lines, or too long
+                        break;
+                    }
+            }
+        } else if (e.character >= 32 && e.character != 127) edit_.insert(four::ui::toUtf8(std::u32string(1, e.character)));
+    }
+    if (edit_.text() != before) typedBad_ = false;
+    updateTag();
+    return true;
+}
+
+void Faceplate::looseFocus() {
+    // Another part of the editor was clicked: the same as a click elsewhere on the face, but focus has already gone, so
+    // whatever is not accepted is dropped. The window itself lost the focus (no new focus view): nothing is written.
+    if (typing_ >= 0) {
+        if (getFrame() && getFrame()->getFocusView()) commitTyping(Commit::Blur);
+        if (typing_ >= 0) cancelTyping();
+    }
+    CView::looseFocus();
 }
 
 void Faceplate::focusFirst(bool fromEnd) {
@@ -511,16 +618,7 @@ void Faceplate::clearFocus() { focus_ = -1; updateTag(); invalid(); }
 void Faceplate::onKeyboardEvent(KeyboardEvent& e) {
     if (e.type != EventType::KeyDown) return;
     const bool shift = e.modifiers.has(ModifierKey::Shift);
-    if (typing_ >= 0) {
-        if (e.virt == VirtualKey::Return || e.virt == VirtualKey::Enter) commitTyping();
-        else if (e.virt == VirtualKey::Escape) { typing_ = -1; typed_.clear(); typedBad_ = false; }   // cancel
-        else if (e.virt == VirtualKey::Back) { if (!typed_.empty()) typed_.pop_back(); }
-        else if (e.virt == VirtualKey::Space) typed_ += ' ';
-        else if (e.character >= 32 && e.character < 127 && typed_.size() < 24) { typed_ += static_cast<char>(e.character); typedBad_ = false; }
-        updateTag();
-        e.consumed = true;
-        return;
-    }
+    if (typing_ >= 0 && typeKey(e)) { e.consumed = true; return; }   // every key, so none reaches the host while typing
     if (focus_ < 0) {
         if (e.virt == VirtualKey::Escape) return;
         if (e.virt != VirtualKey::Tab) return;
@@ -561,6 +659,7 @@ void Faceplate::onKeyboardEvent(KeyboardEvent& e) {
 }
 
 bool Faceplate::removed(CView* parent) {
+    typing_ = -1;   // an unfinished entry is never written
     endGesture();
     return CView::removed(parent);
 }
@@ -586,6 +685,10 @@ bool Faceplate::tick() {
         if (id == kMode || id == kTimeSource) relayout = whole = true;
         for (size_t k = 0; k < ctls_.size(); ++k)
             if (ctls_[k].id == id || (id == kProcessorOn && ctls_[k].kind == Kind::Selector)) invalidCtl(static_cast<int>(k));
+    }
+    if (typing_ >= 0) {
+        if (ctrl_->stateSerial() != typedState_) cancelTyping();                      // another preset or project state
+        else if (norm(typingId_) != typedFromNorm_ && !typedConflict_) typedConflict_ = true;   // automation or the host moved it
     }
     // the end of a wheel burst closes its gesture
     if (inGesture_ && wheelLastMs_ > 0 && drag_ < 0 && nowMs() - wheelLastMs_ >= CT::kWheelGestureIdleMs) endGesture();
@@ -616,6 +719,7 @@ bool Faceplate::tick() {
         break;
     }
     if (relayout) layout();
+    if (typing_ >= 0 && !usable(ctls_[static_cast<size_t>(typing_)])) cancelTyping();   // ejected, or Nudge without SYNC
     if (whole) invalid();
     const bool moving = anim_ == Anim::Out || anim_ == Anim::In;
     if (moving || anim_ != before) invalidRect(rect(L::kLip[0], L::kSlot[1] - 6, kW - L::kLip[0], L::kSlot[3] + 14));
@@ -755,7 +859,27 @@ void Faceplate::drawTag(CDrawContext* ctx) {
         const auto t = four::ui::monoText(s, size);
         four::ui::draw::text(ctx, t, r.getCenter().x - t.width() / 2, t.baselineFor(static_cast<float>(cy)), argb(L::kCream, a));
     };
-    line(typing ? typed_ + "_" : tagText_, 13.f, r.top + 13, 1.0);
+    if (typing) {
+        // the entry: scrolled so the caret is always inside, selection behind the text, a plain caret line
+        const auto all = four::ui::monoText(edit_.text(), 13.f), head = four::ui::monoText(edit_.beforeCaret(), 13.f);
+        const double pad = 12, room = r.getWidth() - 2 * pad, caret = head.width();
+        const double shift = all.width() <= room ? (room - all.width()) / 2 : -std::clamp(caret - room * 0.8, 0.0, all.width() - room);
+        const double x0 = r.left + pad + shift;
+        CRect old;
+        ctx->getClipRect(old);
+        CRect in(r.left + pad - 2, r.top + 2, r.right - pad + 2, r.top + 24);
+        in.bound(old);
+        ctx->setClipRect(in);
+        if (edit_.hasSelection()) {
+            const double a = x0 + four::ui::monoText(edit_.before(), 13.f).width();
+            ctx->setFillColor(argb(L::kCream, 0.28));
+            ctx->drawRect(CRect(a - 1, r.top + 4.5, a + four::ui::monoText(edit_.selected(), 13.f).width() + 1, r.top + 21.5), kDrawFilled);
+        }
+        four::ui::draw::text(ctx, all, x0, all.baselineFor(static_cast<float>(r.top + 13)), argb(L::kCream));
+        ctx->setFillColor(argb(L::kCream));
+        ctx->drawRect(CRect(x0 + caret, r.top + 5, x0 + caret + 1.2, r.top + 21), kDrawFilled);
+        ctx->setClipRect(old);
+    } else line(tagText_, 13.f, r.top + 13, 1.0);
     if (!tagHelp_.empty()) line(tagHelp_, 11.f, r.top + 30, 0.85);
 }
 

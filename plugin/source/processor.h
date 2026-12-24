@@ -7,6 +7,7 @@
 #include <ninaivu/state.hpp>
 #include <array>
 #include <atomic>
+#include <mutex>
 #include <vector>
 
 namespace nnv::vst {
@@ -34,6 +35,8 @@ public:
 
 private:
     bool postSnapshot(const nnv::Snapshot& s);   // non-audio thread: hand over or apply at once
+    bool postSpace(const nnv::SpaceSettings& s);
+    static void claim(std::atomic<int>& box);
     void runEngine(const float* iL, const float* iR, float* oL, float* oR, int n, const nnv::Clock& clk);
 
     nnv::Engine engine_;
@@ -50,6 +53,12 @@ private:
     std::atomic<int> mailbox_{0};
     std::array<double, nnv::kNumParams> pendingNorm_{};
     nnv::SoundMode pendingSound_ = nnv::kCurrentSound;
+    nnv::SpaceSettings pendingSpace_{};
+    // the space settings alone, changed while playing: their own slot, same protocol
+    std::atomic<int> spaceBox_{0};
+    nnv::SpaceSettings liveSpace_{};
+    std::mutex spaceMirrorMx_;              // host and UI threads only, never the audio thread
+    nnv::SpaceSettings spaceMirror_{};
     std::atomic<int> soundMirror_{static_cast<int>(nnv::kCurrentSound)};
     std::array<std::atomic<double>, nnv::kNumParams> mirror_{};
     // transport tracking

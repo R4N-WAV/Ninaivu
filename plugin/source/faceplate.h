@@ -5,6 +5,8 @@
 #pragma once
 #include "vstgui/lib/cbitmap.h"
 #include "vstgui/lib/cview.h"
+#include "entry_edit.h"
+#include "generated/NinaivuLayout.h"
 #include <ninaivu/engine.hpp>
 #include <ninaivu/params.hpp>
 #include <array>
@@ -18,7 +20,7 @@ class Controller;
 
 class Faceplate : public VSTGUI::CView {
 public:
-    static constexpr double kW = 1200, kH = 560;
+    static constexpr double kW = nnv::layout::kWidth, kH = nnv::layout::kHeight;
     explicit Faceplate(Controller* c);
     ~Faceplate() override;
 
@@ -31,6 +33,8 @@ public:
     void onMouseWheelEvent(VSTGUI::MouseWheelEvent& e) override;
     void onKeyboardEvent(VSTGUI::KeyboardEvent& e) override;
     bool removed(VSTGUI::CView* parent) override;
+    void looseFocus() override;
+    bool typing() const { return typing_ >= 0; }
 
     void setReducedMotion(bool on) { reducedMotion_ = on; }
     // Called by the editor's timer: polls parameters/telemetry, advances animation. Returns true if animating.
@@ -43,7 +47,7 @@ public:
     void clearFocus();
     bool hasItemFocus() const { return focus_ >= 0; }
     std::function<void(bool forward)> onFocusLeave;
-    /** Asks the host for its parameter context menu at a point (right-click on a control). */
+    /** Asks the host for its parameter context menu at a point (Shift+right-click on a control, right-click on a key). */
     std::function<void(uint32_t paramId, VSTGUI::CPoint where)> onContextMenu;
 
 private:
@@ -80,7 +84,12 @@ private:
     void nudge(int idx, double amount);         // keyboard / wheel step of the normalised range (stepped: one step)
     void setDefault(int idx);
     void startTyping(int idx);
-    void commitTyping();
+    // Why an entry ends. Enter and Tab accept what is shown; a click elsewhere only what needs no second look.
+    enum class Commit { Enter, Blur };
+    bool commitTyping(Commit how);              // false: still open, with a message
+    void cancelTyping();
+    bool typeKey(VSTGUI::KeyboardEvent& e);
+    std::string typingHelp() const;
     std::string valueText(const Ctl& c) const;
     std::string helpText(const Ctl& c) const;
     double cartOffset() const;
@@ -103,8 +112,13 @@ private:
     int focus_ = -1, drag_ = -1, typing_ = -1, hover_ = -1, tag_ = -1;
     double hoverSince_ = 0;
     VSTGUI::CRect tagShown_;
-    std::string typed_, tagText_, tagHelp_;
-    bool typedBad_ = false;
+    std::string tagText_, tagHelp_, tagShownText_;
+    EntryEdit edit_;
+    uint32_t typingId_ = 0;         // the parameter, not a position in ctls_: the panel may change around it
+    std::string typedFrom_;         // what the control showed when the entry opened
+    double typedFromNorm_ = 0;      // and its exact value
+    bool typedBad_ = false, typedConflict_ = false;
+    unsigned typedState_ = 0;       // Controller::stateSerial at that moment
     VSTGUI::CPoint dragStart_;
     double dragPx_ = 0;             // accumulated pixels (stepped drag, detent)
     bool dragMoved_ = false, detentHeld_ = false;

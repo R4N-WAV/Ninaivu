@@ -84,3 +84,14 @@ add_executable(nnv_hosttest ${CMAKE_SOURCE_DIR}/tools/hosttest/main.cpp
 target_link_libraries(nnv_hosttest PRIVATE sdk_hosting nnv_toolkit ${CMAKE_DL_LIBS})
 target_include_directories(nnv_hosttest PRIVATE ${NNV_SDK_ROOT})
 endif()
+
+# T06: the real controller and faceplate against a recording host handler, without a window (Linux)
+if(SMTG_LINUX AND NNV_WITH_EDITOR)
+  add_executable(nnv_facetest ${CMAKE_SOURCE_DIR}/tools/facetest/main.cpp source/controller.cpp source/format.cpp
+    source/faceplate.cpp source/four/four_layout.cpp source/four/four_views.cpp ${NNV_SDK_ROOT}/public.sdk/source/vst/utility/dataexchange.cpp
+    ${NNV_SDK_ROOT}/public.sdk/source/vst/hosting/hostclasses.cpp ${NNV_SDK_ROOT}/public.sdk/source/vst/hosting/pluginterfacesupport.cpp
+    ${NNV_SDK_ROOT}/public.sdk/source/common/memorystream.cpp)
+  target_compile_definitions(nnv_facetest PRIVATE NNV_WITH_EDITOR=0)
+  target_include_directories(nnv_facetest PRIVATE source source/four ${NNV_SDK_ROOT} ${NNV_SDK_ROOT}/vstgui4)
+  target_link_libraries(nnv_facetest PRIVATE sdk nnv_engine nnv_presets vstgui)
+endif()

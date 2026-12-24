@@ -13,7 +13,7 @@ TEST_CASE("U01_presets", "Factory banks decode to valid values; user save/rename
     fs::remove_all(root);
     presets::Store st(root / "Presets", root / "Settings");
     t.expectRange("factory_count", static_cast<double>(presets::factory().size()), 12, 64);
-    t.expect(st.factoryCategories() == std::vector<std::string>({"Slap", "Throws", "Cartridges", "Cartridge Tour"}), "bank order Slap, Throws, Cartridges, Cartridge Tour");
+    t.expect(st.factoryCategories() == std::vector<std::string>({"Slap", "Throws", "Cartridges", "Cartridge Tour", "Vocal Space"}), "bank order Slap, Throws, Cartridges, Cartridge Tour, Vocal Space");
     bool allValid = true;
     for (auto& f : presets::factory()) {
         Snapshot s;

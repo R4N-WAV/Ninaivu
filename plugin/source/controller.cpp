@@ -83,6 +83,8 @@ tresult PLUGIN_API Controller::setComponentState(IBStream* state) {
     // aligned with the processor's restoration; no edits are sent during restore
     for (int i = 0; i < nnv::kNumParams; ++i) setParamNormalized(nnv::desc(i).id, s.norm[static_cast<size_t>(i)]);
     sound_ = s.sound;
+    space_ = keptSpace_ = s.space;
+    ++stateSerial_;
     session.initial(s);
     return kResultOk;
 }
@@ -111,11 +113,13 @@ tresult PLUGIN_API Controller::setState(IBStream* state) {
             Snapshot cur;
             cur.norm = liveValues();
             cur.sound = sound_;
+            cur.space = space_;
             const auto* e = presetStore().find(name);
             Snapshot stored;
             // the stored values of a known preset (for the edited mark), else the restored values themselves
             if (!(e && presetStore().load(name, stored))) stored = cur;
             stored.sound = sound_;   // a restored session keeps its sound: Revert must never migrate it
+            if (sound_ != SoundMode::Space) stored.space = {};
             if (!name.empty()) session.loaded(name, stored);
         }
     }
@@ -153,6 +157,8 @@ std::array<double, nnv::kNumParams> Controller::liveValues() const {
 }
 
 void Controller::applySnapshot(const Snapshot& s) {
+    ++stateSerial_;
+    if (s.sound == sound_ && s.space != space_) setSpace(s.space);   // heard as a short glide, the tape plays on
     if (s.sound != sound_) sendSound(s);   // first: the engine fades, takes the version and its values as one, fades back
     for (int i = 0; i < nnv::kNumParams; ++i) {
         const auto id = nnv::desc(i).id;
@@ -169,15 +175,30 @@ void Controller::applySnapshot(const Snapshot& s) {
 void Controller::sendSound(const Snapshot& target) {
     Snapshot t = target;
     t.norm[static_cast<size_t>(paramIndex(kBypass))] = getParamNormalized(kBypass);   // bypass is not part of a sound
-    const auto bytes = encodeState(t);
+    sendBytes(kMsgSnapshot, t);
+    sound_ = target.sound;
+    space_ = target.space;
+}
+
+void Controller::sendBytes(const char* id, const Snapshot& s) {
+    const auto bytes = encodeState(s);
     if (auto m = owned(allocateMessage())) {
-        m->setMessageID(kMsgSnapshot);
+        m->setMessageID(id);
         m->getAttributes()->setBinary("nnv1", bytes.data(), static_cast<uint32>(bytes.size()));
         sendMessage(m);
     }
-    sound_ = target.sound;
     FUnknownPtr<IComponentHandler2> h2(getComponentHandler());
     if (h2) h2->setDirty(true);   // not a parameter, so the host must be told the project changed
+}
+
+void Controller::setSpace(const SpaceSettings& v) {
+    if (sound_ != SoundMode::Space || !v.valid() || v == space_) return;
+    space_ = v;
+    Snapshot s;
+    s.norm = liveValues();
+    s.sound = sound_;
+    s.space = v;
+    sendBytes(kMsgSpace, s);
 }
 
 void Controller::setSoundMode(SoundMode m) {
@@ -185,6 +206,8 @@ void Controller::setSoundMode(SoundMode m) {
     Snapshot s;
     s.norm = liveValues();
     s.sound = m;
+    if (sound_ == SoundMode::Space) keptSpace_ = space_;   // switching back brings the settings back
+    if (m == SoundMode::Space) s.space = keptSpace_;
     sendSound(s);
 }
 
@@ -204,6 +227,7 @@ bool Controller::savePreset(const std::string& name, std::string& error) {
     Snapshot s;
     s.norm = liveValues();
     s.sound = sound_;
+    s.space = space_;
     if (!presetStore().save(name, s, &error)) return false;
     session.loaded(name, s);
     return true;
@@ -224,16 +248,17 @@ bool Controller::deletePreset() {
     Snapshot cur;
     cur.norm = liveValues();
     cur.sound = sound_;
+    cur.space = space_;
     session.loaded("Init", cur);   // the values stay; the deleted name is gone
     return true;
 }
 
 void Controller::selectSlot(int slot) {
     if (slot == session.activeSlot()) return;
-    applySnapshot(session.switchTo(slot, liveValues(), sound_));
+    applySnapshot(session.switchTo(slot, liveValues(), sound_, space_));
 }
 
-void Controller::copySlot() { session.copy(liveValues(), sound_); }
+void Controller::copySlot() { session.copy(liveValues(), sound_, space_); }
 
 void Controller::pasteSlot() {
     if (auto s = session.paste()) applySnapshot(*s);

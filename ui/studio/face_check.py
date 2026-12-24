@@ -4,9 +4,9 @@ usage: python3 ui/studio/face_check.py <4-UI-KIT checkout>   (after pack.py; nee
 import json, os, subprocess, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); R = os.path.join(ROOT, "plugin", "resource", "face")
-OUT = os.path.join(ROOT, "docs", "ui_audit", "face_check_v3"); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, "docs", "ui_audit", "face_check_v4"); os.makedirs(OUT, exist_ok=True)
 L = json.load(open(os.path.join(HERE, "..", "work", "parts", "layout.json")))["dual_sync"]
-el = [{"name": "Cartridge slot", "kind": "section", "box": [712, 100, 488, 304]}, {"name": "Tamil wordmark", "kind": "wordmark", "box": [404, 296, 264, 72]}]
+el = [{"name": "Cartridge slot", "kind": "section", "box": [712, 100, 488, 304]}, {"name": "Tamil wordmark", "kind": "wordmark", "box": [404, 292, 264, 72]}]
 for r in L:
     if r["kind"] == "knob":
         el.append({"name": f"Knob {r['x']:g},{r['y']:g}", "kind": "control", "box": [r["x"] - r["d"] / 2, r["y"] - r["d"] / 2, r["d"], r["d"]]})

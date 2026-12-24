@@ -46,7 +46,7 @@ function Click($x, $y) { Point $x $y; [U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Ze
 $a = Shot "1_default"
 $c = @{}; for ($x = 20; $x -lt $r.Rr; $x += 37) { for ($y = 60; $y -lt $r.B; $y += 29) { $c[$a.GetPixel($x, $y).ToArgb()] = 1 } }
 Write-Host "distinct colours on a sparse grid: $($c.Count)"
-if ($r.Rr -ne 1200 -or $r.B -ne 560) { throw "the window is $($r.Rr) x $($r.B), not 1200 x 560" }
+if ($r.Rr -ne 1200 -or $r.B -ne 544) { throw "the window is $($r.Rr) x $($r.B), not 1200 x 544" }
 if ($c.Count -lt 40) { throw "the editor is blank" }
 function Light($b, $x, $y) {   # the brightest pixel within 2 px
   $best = 0
@@ -54,7 +54,7 @@ function Light($b, $x, $y) {   # the brightest pixel within 2 px
   $best
 }
 # the painted lines of the round knobs, where Saturation 12 % and Duck 0 % put them
-foreach ($k in @(@(112, 456, -102.6), @(616, 456, -135))) {
+foreach ($k in @(@(112, 448, -102.6), @(616, 448, -135))) {
   $w = $k[2] * [math]::PI / 180
   $v = Light $a ($k[0] + 16 * [math]::Sin($w)) ($k[1] - 16 * [math]::Cos($w)); Write-Host "knob line at $($k[0]): $v"
   if ($v -lt 170) { throw "a round knob has no pointer line" }
@@ -65,7 +65,15 @@ if ($a.GetPixel($q[0], $q[1]).ToArgb() -eq $d.GetPixel($q[0], $q[1]).ToArgb()) {
 $m = $d.GetPixel([int](790 * $z), [int](302 * $z)); Write-Host "Tune marker: $m"
 if ($m.R - $m.B -lt 80) { throw "the Tune meter has no marker" }
 Click 1143 76; Click 388 76; Shot "3_pitch_free" | Out-Null
-Point 616 226; Start-Sleep 1; Shot "4_hover" | Out-Null
+Point 616 218; Start-Sleep 1; $h0 = Shot "4_hover"
+# right-click a knob, type, Enter: the pointer must move (Mix 16 % -> 75 %)
+Point 616 218; [U]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 500
+Shot "4b_right_click" | Out-Null
+[System.Windows.Forms.SendKeys]::SendWait("75"); Start-Sleep -Milliseconds 300; Shot "4c_typed" | Out-Null
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Point 660 330; Start-Sleep -Milliseconds 700; $h1 = Shot "4d_entered"
+$moved = 0; for ($x = 580; $x -lt 652; $x += 3) { for ($y = 182; $y -lt 254; $y += 3) { if ($h0.GetPixel([int]($x * $z), [int]($y * $z)).ToArgb() -ne $h1.GetPixel([int]($x * $z), [int]($y * $z)).ToArgb()) { $moved++ } } }
+Write-Host "Mix knob samples changed by typing: $moved"
+if ($moved -lt 60) { throw "right-click entry did not move the Mix knob" }
 Click 348 20; Shot "5_presets" | Out-Null
 if ($p.HasExited) { throw "editorhost ended early ($($p.ExitCode))" }
 Stop-Process $p

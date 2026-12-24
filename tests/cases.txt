@@ -45,3 +45,13 @@ V10_studio_repeats
 V11_studio_folds
 V12_studio_switching
 V13_updated_golden
+V14_studio_golden
+V15_space_state
+V16_split
+V17_split_limits
+V18_split_changes
+V19_grain_continuity
+V20_grain_movement
+V21_space_decay
+E01_entry_parser
+E02_entry_field

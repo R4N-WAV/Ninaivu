@@ -1,5 +1,5 @@
 ; Ninaivu Windows x64 installer (Inno Setup 6). Built by .github/workflows/build.yml:
-;   iscc /DAppVersion=0.3.0 /DBundleDir=<path to NINAIVU.vst3> /DOutDir=<dir> packaging\ninaivu.iss
+;   iscc /DAppVersion=0.4.0 /DBundleDir=<path to NINAIVU.vst3> /DOutDir=<dir> packaging\ninaivu.iss
 ; Installs the VST3 bundle into the common VST3 folder. Silent install (/VERYSILENT) returns 0 on success and the
 ; Apps & Features entry carries DisplayVersion, InstallLocation and UninstallString (R4N launcher requirements).
 ; The AppId is permanent: the launcher's uninstall key is {6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1.

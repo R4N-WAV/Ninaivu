@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
         // which voice engines without an explicit one use: the whole suite runs on both
         else if (!std::strcmp(argv[i], "--sound") && i + 1 < argc) {
             const std::string s = argv[++i];
-            nnv::Engine::defaultSound() = s == "legacy" ? nnv::SoundMode::Legacy : (s == "updated" ? nnv::SoundMode::Updated : nnv::kCurrentSound);
+            nnv::Engine::defaultSound() = s == "legacy" ? nnv::SoundMode::Legacy : s == "updated" ? nnv::SoundMode::Updated : s == "studio" ? nnv::SoundMode::Studio : nnv::kCurrentSound;
         }
     }
     if (list) { for (auto& c : nt::registry()) std::printf("%s\n", c.id.c_str()); return 0; }

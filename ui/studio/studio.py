@@ -22,7 +22,13 @@ sys.path[:0] = [UI, os.path.join(KIT, "tools", "light_panel")]
 import blender_panel as BP  # noqa: E402  the kit's rig: world(), tone_to_srgb8(), lin(), TOK
 
 FONTS = os.path.join(UI, "fonts")
-W, H = 1200, 560
+# The three heights compared for v0.4.0 (NNV_FACE_H); 544 ships. Rows on the kit's 4 px grid; opening, keys and type
+# never change. main, tone, mark: centre lines; right: shift of ON, AMOUNT and the route pair; time: single TIME.
+LAYOUTS = {560: dict(main=226, tone=456, mark=334, right=0, time=196),
+           552: dict(main=222, tone=452, mark=332, right=-4, time=212),
+           544: dict(main=218, tone=448, mark=328, right=-12, time=212)}
+W, H = 1200, int(os.environ.get("NNV_FACE_H", "544"))
+LAY = LAYOUTS[H]
 P = 24.0                      # plate top; the cavity floor is at 0 (6 mm deep)
 lin = BP.lin
 

@@ -176,6 +176,8 @@ public:
     void setBackdrop(VSTGUI::CBitmap* b) { backdrop_ = b; invalid(); }
     std::function<void()> onClose;
     Rect panel() const { return panel_; }
+    /** Changes the note of a row while the sheet is open (it must not be wider than the one it was laid out with). */
+    void setRowNote(size_t i, const std::string& note) { if (i < rows_.size() && rows_[i].note != note) { rows_[i].note = note; invalid(); } }
 
     void draw(VSTGUI::CDrawContext* ctx) override;
     bool hitTest(const VSTGUI::CPoint& where, const VSTGUI::Event& event) override;

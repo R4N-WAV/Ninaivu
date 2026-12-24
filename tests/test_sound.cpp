@@ -68,8 +68,8 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     t.expect(decodeState(old.data(), old.size(), s), "v0.1.0 chunk decodes");
     t.expect(s.sound == SoundMode::Legacy, "no record means Legacy");
     t.expect(s.norm[ix(kMix)] == N(kMix, 31) && s.norm[ix(kCartridge)] == 0.25 && s.norm[ix(kGrainPitch)] == N(kGrainPitch, 7), "its values are intact");
-    t.expect(Snapshot::defaults().sound == SoundMode::Studio && Engine().soundMode() == SoundMode::Studio, "a new instance uses the v0.3.0 engine");
-    for (auto m : {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio}) {
+    t.expect(Snapshot::defaults().sound == SoundMode::Space && Engine().soundMode() == SoundMode::Space, "a new instance uses the v0.4.0 sound");
+    for (auto m : {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio, SoundMode::Space}) {
         Snapshot a = s, b;
         a.sound = m;
         auto by = encodeState(a);
@@ -77,7 +77,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     }
     auto bytes = encodeState(s);
     const size_t at = 12 + 12 * static_cast<size_t>(kNumParams) + 4;   // the record's value
-    for (double v : {0.5, 1.5, 3.0, 255.0, -1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
+    for (double v : {0.5, 1.5, 4.0, 255.0, -1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
         auto bad = bytes;
         std::memcpy(bad.data() + at, &v, 8);
         Snapshot keep = Snapshot::defaults();
@@ -86,7 +86,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     }
     t.expect(paramIndex(kSoundRecordId) < 0, "the record is not a host parameter");
     // every factory preset is Updated and Session carries the version through A/B, copy and the edited mark
-    for (auto& f : presets::factory()) t.expect(presets::factorySnapshot(f).sound == SoundMode::Studio, std::string("factory preset uses the v0.3.0 engine: ") + f.name);
+    for (auto& f : presets::factory()) t.expect(presets::factorySnapshot(f).sound == SoundMode::Space, std::string("factory preset uses the v0.4.0 sound: ") + f.name);
     presets::Session ss;
     ss.initial(s);
     t.expect(ss.stored().sound == SoundMode::Legacy, "an old project: Revert returns to the Legacy sound");

@@ -15,8 +15,8 @@ import concepts as C
 from concepts import *  # noqa: F401,F403
 import studio as S
 
-OUT = os.path.join(S.UI, "work", "parts"); os.makedirs(OUT, exist_ok=True)
-CX, CY = 600, 280                                   # moving parts are rendered at the window centre
+OUT = os.environ.get("NNV_PARTS", os.path.join(S.UI, "work", "parts")); os.makedirs(OUT, exist_ok=True)
+CX, CY = 600, S.H // 2                                   # moving parts are rendered at the window centre
 FREE = [(0, "5"), (geo(20, 5, 4000), "20"), (geo(80, 5, 4000), "80"), (geo(320, 5, 4000), "320"), (geo(1280, 5, 4000), "1.3 s"), (1, "4 s")]
 NF = 96                                             # knob frames - 1 over the 270 degree travel
 
@@ -43,7 +43,7 @@ class Live(Matchbox):
             if name in times and not self.dual:
                 if name == "TIME R":
                     return
-                name, x = "TIME", (prim[0] + prim[1]) / 2
+                name, x = "TIME", S.LAY["time"]
             if name.startswith("TIME") and not self.sync:
                 marks = FREE; kw["unit"] = "ms"
             real(name, x, y, D_, u, marks, minor, **kw)
@@ -58,7 +58,7 @@ class Live(Matchbox):
                 if not self.dual:
                     if right:
                         return
-                    b = [b[0] + (prim[1] - prim[0]) / 2, *b[1:]]
+                    b = [b[0] + S.LAY["time"] - prim[0], *b[1:]]
             k0(b, t, **kw)
         self.key = key
         super().common(prim, tone, ypr, yt, D, d, mod)

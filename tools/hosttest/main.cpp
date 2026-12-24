@@ -33,6 +33,9 @@ struct Plug {
 static std::shared_ptr<VST3::Hosting::Module> gModule;
 static HostApplication gHost;
 static int32 gMaxBlock = 4096;
+static nnv::SpaceSettings gSpace{};          // initial, through the state
+static nnv::SpaceSettings gLater{};          // sent as the controller does, at gLaterAt samples
+static int64_t gLaterAt = -1;
 
 static bool create(Plug& p) {
     for (auto& ci : gModule->getFactory().classInfos())
@@ -63,6 +66,7 @@ static RenderResult hostRender(const Fixture& fx, SpeakerArrangement inArr, Spea
     // initial values travel through the real state path
     nnv::Snapshot s = nnv::Snapshot::defaults();
     s.sound = nnv::Engine::defaultSound();   // the harness engine of the comparison uses the same one
+    s.space = gSpace;
     for (auto& kv : fx.params) s.norm[static_cast<size_t>(nnv::paramIndex(kv.first))] = kv.second;
     setChunk(p, nnv::encodeState(s));
     ProcessSetup setup{kRealtime, kSample32, gMaxBlock, fx.rate};
@@ -76,6 +80,16 @@ static RenderResult hostRender(const Fixture& fx, SpeakerArrangement inArr, Spea
     std::vector<float> inL(8192), inR(8192), outL(8192), outR(8192);
     driveBlocks(fx, [&](uint32_t id) { return s.norm[static_cast<size_t>(nnv::paramIndex(id))]; },
                 [&](int64_t pos, int n, const std::vector<nnv::ParamPoint>& pts, const nnv::Clock& clk) {
+        if (gLaterAt >= 0 && pos == gLaterAt) {
+            nnv::Snapshot n = s;
+            n.space = gLater;
+            const auto bytes = nnv::encodeState(n);
+            auto m = owned(new HostMessage());
+            m->setMessageID("nnv.space");
+            m->getAttributes()->setBinary("nnv1", bytes.data(), static_cast<uint32>(bytes.size()));
+            FUnknownPtr<IConnectionPoint> cp(p.comp);
+            if (!cp || cp->notify(m) != kResultOk) std::printf("nnv.space refused\n");
+        }
         ParameterChanges changes(64);
         for (auto& pt : pts) {
             int32 qi = 0;
@@ -140,7 +154,7 @@ int main(int argc, char** argv) {
         std::stable_sort(fx.events.begin(), fx.events.end(), [](const Event& a, const Event& b) { return a.sample < b.sample; });
         cases.push_back({f, fx});
     }
-    for (auto sound : {nnv::SoundMode::Updated, nnv::SoundMode::Studio, nnv::SoundMode::Legacy})
+    for (auto sound : {nnv::SoundMode::Updated, nnv::SoundMode::Studio, nnv::SoundMode::Space, nnv::SoundMode::Legacy})
     for (auto& c : cases)
         for (auto part : std::vector<std::vector<int>>{{512}, {127, 31, 512, 1, 0}, {4096}}) {
             nnv::Engine::defaultSound() = sound;
@@ -220,12 +234,44 @@ int main(int argc, char** argv) {
         st.sound = nnv::SoundMode::Studio;
         auto sb = nnv::encodeState(st);
         const bool d1 = setChunk(p, sb) && stateOf(p, back) && back.sound == nnv::SoundMode::Studio && back.norm == st.norm;
-        const double unknown = 3.0;
+        const double unknown = 4.0;
         std::memcpy(sb.data() + 12 + 12 * static_cast<size_t>(nnv::kNumParams) + 4, &unknown, 8);
         const bool d2 = !setChunk(p, sb) && stateOf(p, after) && after.sound == nnv::SoundMode::Studio && after.norm == st.norm;
         report("H4_sound_version", a && b && c && d1 && d2, "new instance on the current sound; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact; Studio round-trips; an unknown sound is refused whole");
         fresh.comp->terminate();
         p.comp->terminate();
+    }
+    // H5: the space settings, through the project state and changed while playing, sound as in the engine
+    {
+        Json j; Fixture fx;
+        loadJson("tests/fixtures/listening/20_grain_post_voice.json", j, err); parseFixture(j, fx, err);
+        fx.blocks = {256};
+        fx.frames = 256 * 750; fx.input.L.resize(static_cast<size_t>(fx.frames)); fx.input.R.resize(static_cast<size_t>(fx.frames));
+        double pk = 0, neutral = 0;
+        nnv::Snapshot after;
+        for (int k = 0; k < 2; ++k) {
+            gSpace = {8, -2.85, true, k == 1};
+            gLater = {4, -1, k == 1, false};
+            gLaterAt = 256 * 300;
+            nnv::Engine e(nnv::SoundMode::Space);
+            for (auto& kv : fx.params) e.setParamNormalized(kv.first, kv.second);
+            e.setSpace(gSpace);
+            e.prepare({fx.rate, 4096});
+            std::vector<float> l(static_cast<size_t>(fx.frames)), r(l);
+            driveBlocks(fx, [&](uint32_t id) { return e.paramNormalized(id); }, [&](int64_t pos, int n, const std::vector<nnv::ParamPoint>& pts, const nnv::Clock& clk) {
+                if (pos == gLaterAt) e.setSpace(gLater);
+                nnv::Clock c = clk; c.projectSample = pos;
+                e.process(&fx.input.L[static_cast<size_t>(pos)], &fx.input.R[static_cast<size_t>(pos)], &l[static_cast<size_t>(pos)], &r[static_cast<size_t>(pos)], n, pts.data(), static_cast<int>(pts.size()), c);
+            });
+            const auto host = hostRender(fx, SpeakerArr::kStereo, SpeakerArr::kStereo);
+            for (size_t i = 0; i < l.size(); ++i) {
+                pk = std::max({pk, std::fabs(static_cast<double>(l[i]) - host.out.L[i]), std::fabs(static_cast<double>(r[i]) - host.out.R[i])});
+                neutral = std::max(neutral, std::fabs(static_cast<double>(l[i]) - r[i]));
+            }
+        }
+        gSpace = gLater = {}; gLaterAt = -1;
+        char d[200]; std::snprintf(d, sizeof d, "state and live message against the engine: peak %.3g (L-R reaches %.3g, so the split is really heard)", pk, neutral);
+        report("H5_space_settings", pk == 0 && neutral > .01, d);
     }
     // H3: layouts
     {

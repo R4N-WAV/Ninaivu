@@ -1,6 +1,7 @@
 #include "editor.h"
 #include "controller.h"
 #include "faceplate.h"
+#include "format.h"
 #include "four/four_views.h"
 #include "generated/NinaivuLayout.h"
 #include "version.h"
@@ -23,12 +24,13 @@ namespace nnv::vst {
 namespace {
 constexpr double kScales[] = {0.75, 0.875, 1.0, 1.25, 1.5, 1.75};
 ViewRect sizeFor(double scale) {
-    return ViewRect(0, 0, static_cast<int32>(std::lround(1200 * scale)), static_cast<int32>(std::lround(560 * scale)));
+    return ViewRect(0, 0, static_cast<int32>(std::lround(Faceplate::kW * scale)), static_cast<int32>(std::lround(Faceplate::kH * scale)));
 }
 SharedPointer<CBitmap> loadBrand(const char* name) {
     auto b = makeOwned<CBitmap>(CResourceDescription(name));
     return b->getPlatformBitmap() ? b : nullptr;
 }
+constexpr size_t kHeardRow = 9;   // of the Space sheet
 CColor plateBase() {
     const unsigned v = nnv::layout::kPlateBase;
     return CColor(static_cast<uint8_t>(v >> 16), static_cast<uint8_t>(v >> 8), static_cast<uint8_t>(v));
@@ -41,7 +43,7 @@ Editor::Editor(Controller* c) : VSTGUIEditor(c), ctrl_(c) {
 
 bool PLUGIN_API Editor::open(void* parent, const PlatformType& platformType) {
     if (frame) return false;
-    // logical 1200 x 560; the zoom alone maps it to the window
+    // logical 1200 x 544; the zoom alone maps it to the window
     frame = new CFrame(CRect(0, 0, Faceplate::kW, Faceplate::kH), this);
     frame->setZoom(rect.getWidth() / Faceplate::kW);
     face_ = new Faceplate(ctrl_);
@@ -87,6 +89,7 @@ bool PLUGIN_API Editor::open(void* parent, const PlatformType& platformType) {
         if (!face_) return;
         const bool anim = face_->tick();
         syncBar();
+        if (spaceOpen_ && sheet_) sheet_->setRowNote(kHeardRow, heardNow());
         if (anim != fast_) { fast_ = anim; t->setFireTime(anim ? 16 : 33); }
     }, 33, true);
     return true;
@@ -124,6 +127,7 @@ void Editor::closeOverlays() {
     auto* s = sheet_;
     menu_ = nullptr;
     sheet_ = nullptr;
+    spaceOpen_ = false;
     if (!frame) return;
     // never remove a view inside its own event: after this event has been processed
     frame->doAfterEventProcessing([f = frame, m, s] {
@@ -194,19 +198,92 @@ void Editor::openMore() {
                         if (face_) face_->setReducedMotion(ctrl_->reducedMotion);
                         closeOverlays();
                     }});
-    // Projects saved with 0.1.0 keep its sound until this is used; it can be switched back the same way
-    // Projects saved with 0.1.0 or 0.2.0 keep their sound until this is switched on; off returns to exactly that one.
-    // On a new instance, off is the 0.2 sound, which a project needs before it goes back to 0.2.0.
+    // Projects saved with an older version keep its sound until this is switched on; off returns to exactly that one.
+    // On a new instance, off is the 0.3 sound, which a project needs before it goes back to 0.3.0.
     const SoundMode own = ctrl_->session.stored().sound;
     const bool current = ctrl_->soundMode() == nnv::kCurrentSound;
-    rows.push_back({"Use new sound (0.3)", current ? "on" : "off", current, true, [this, current, own] {
-                        ctrl_->setSoundMode(!current ? nnv::kCurrentSound : own == nnv::kCurrentSound ? SoundMode::Updated : own);
+    rows.push_back({"Use new sound (0.4)", current ? "on" : "off", current, true, [this, current, own] {
+                        ctrl_->setSoundMode(!current ? nnv::kCurrentSound : own == nnv::kCurrentSound ? SoundMode::Studio : own);
                         syncBar();
                         closeOverlays();
                     }});
+    if (current) rows.push_back({"0.3.0 cannot open it: first switch off and save a copy.", {}, false, false, nullptr});
+    rows.push_back({"Space: split, wet level, Mix law, movement", "open", false, true, [this] { openSpace(); }});
+    rows.push_back({"Right-click a knob: type. Shift+right-click: host menu.", {}, false, false, nullptr});
     rows.push_back({"Show preset folder", {}, false, true, [this] { ctrl_->showPresetFolder(); closeOverlays(); }});
     rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "4 Audio", false, false, nullptr});
     showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Ninaivu", rows));
+}
+
+namespace {
+std::string num(double v, const char* unit) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%.2f", v);
+    std::string s = b;
+    while (s.back() == '0') s.pop_back();
+    if (s.back() == '.') s.pop_back();
+    if (s == "-0") s = "0";
+    // the bar's label font has no true minus sign
+    return s + " " + unit;
+}
+} // namespace
+
+std::string Editor::heardNow() const {
+    if (ctrl_->soundMode() != SoundMode::Space) return "needs the new sound (0.4)";
+    if (ctrl_->space().splitMs <= 0.0) return "centered";
+    nnv::Telemetry t;
+    if (!ctrl_->telemetry(t)) return "not playing";
+    switch (static_cast<SplitNote>(t.splitNote)) {
+    case SplitNote::NeedsSingle: return "off: needs SINGLE";
+    case SplitNote::NeedsOutputOnly: return "off: needs OUTPUT ONLY";
+    case SplitNote::TooShort: return "off: this time is too short";
+    case SplitNote::Limited: return num(t.splitMs, "ms") + ", limited by the time";
+    case SplitNote::Active: return num(t.splitMs, "ms");
+    default: return "centered";
+    }
+}
+
+// Where the first echo sits. Part of the preset and the project, not host parameters: no automation, by design.
+void Editor::openSpace() {
+    const SpaceSettings v = ctrl_->space();
+    const bool on = ctrl_->soundMode() == SoundMode::Space;
+    std::vector<F::Sheet::Row> rows;
+    auto set = [this](SpaceSettings n) { ctrl_->setSpace(n); syncBar(); openSpace(); };   // stays open, so choices can be compared
+    bool listed = false;
+    for (double ms : {0.0, 2.0, 4.0, 8.0, 12.0}) {
+        SpaceSettings n = v;
+        n.splitMs = ms;
+        listed |= v.splitMs == ms;
+        rows.push_back({ms == 0.0 ? std::string("Center") : "Split " + num(ms, "ms"), {}, on && v.splitMs == ms, on, [set, n] { set(n); }});
+    }
+    rows.push_back({"Other split, 0 to 25 ms", listed ? "type" : num(v.splitMs, "ms"), on && !listed, on, [this] { askSpace(true); }});
+    rows.push_back({"Wet level, -6 to 0 dB", num(v.trimDb, "dB"), false, on, [this] { askSpace(false); }});
+    SpaceSettings law = v, mv = v;
+    law.calibrated = !v.calibrated;
+    mv.movement = !v.movement;
+    rows.push_back({"Mix keeps the voice up (off: linear)", v.calibrated ? "on" : "off", on && v.calibrated, on, [set, law] { set(law); }});
+    rows.push_back({"Grain movement, OUTPUT ONLY", v.movement ? "on" : "off", on && v.movement, on, [set, mv] { set(mv); }});
+    rows.push_back({"Heard now", "00.00 ms, limited by the time", false, false, nullptr});   // laid out for the longest note
+    showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Space", rows));
+    spaceOpen_ = true;
+    sheet_->setRowNote(kHeardRow, heardNow());
+}
+
+void Editor::askSpace(bool split) {
+    static constexpr ParamDesc kSplit{static_cast<ParamId>(0), "Split", "", "ms", Domain::Continuous, 0, SpaceSettings::kMaxSplitMs, 0, 0, 0, false};
+    static constexpr ParamDesc kTrim{static_cast<ParamId>(0), "Wet level", "", "dB", Domain::Continuous, SpaceSettings::kMinTrimDb, 0, 0, 0, 0, false};
+    const SpaceSettings v = ctrl_->space();
+    showSheet(F::Sheet::prompt(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, split ? "Split between the ears, ms" : "Wet level, dB",
+                               split ? num(v.splitMs, "ms") : num(v.trimDb, "dB"), "Set", [this, split](const std::string& text, std::string& err) {
+                                   const auto& d = split ? kSplit : kTrim;
+                                   const auto e = parseEntry(d, text);
+                                   if (e.result != Entry::Result::Ok) { err = split ? "0 to 25 ms" : "-6 to 0 dB"; return false; }
+                                   SpaceSettings n = ctrl_->space();
+                                   (split ? n.splitMs : n.trimDb) = toPhysical(d, e.normalized);
+                                   ctrl_->setSpace(n);
+                                   syncBar();
+                                   return true;
+                               }));
 }
 
 void Editor::openSaveAs() {
@@ -251,10 +328,10 @@ void Editor::hostContextMenu(unsigned paramId, CPoint where) {
 tresult PLUGIN_API Editor::checkSizeConstraint(ViewRect* r) {
     if (!r) return kInvalidArgument;
     double w = std::clamp<double>(r->getWidth(), 900, 2100);
-    w = std::min(w, r->getHeight() * (1200.0 / 560.0) + 1);   // keep the fixed aspect inside the offered area
+    w = std::min(w, r->getHeight() * (Faceplate::kW / Faceplate::kH) + 1);   // keep the fixed aspect inside the offered area
     w = std::clamp(w, 900.0, 2100.0);
     r->right = r->left + static_cast<int32>(std::lround(w));
-    r->bottom = r->top + static_cast<int32>(std::lround(w * 560.0 / 1200.0));
+    r->bottom = r->top + static_cast<int32>(std::lround(w * Faceplate::kH / Faceplate::kW));
     return kResultTrue;
 }
 

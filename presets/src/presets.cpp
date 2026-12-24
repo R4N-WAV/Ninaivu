@@ -79,12 +79,22 @@ const std::vector<FactoryPreset>& factory() {
         {"Tour 4 Grain Octave Dust", "Cartridge Tour", {{14, 13}, {17, 45}, {18, 25}, {19, 250}, {21, 70}, {22, 35}, {23, 26}, {30, 1}, {31, 3}, {32, 85}, {33, 1}, {130, 80}, {131, 65}, {132, 12}}},
         {"Tour 5 Pitch, Output Only", "Cartridge Tour", {{14, 13}, {17, 65}, {18, 20}, {23, 40}, {30, 1}, {31, 4}, {32, 100}, {33, 0}, {140, -2}, {142, 0}}},
         {"Tour 6 Pitch, In Feedback", "Cartridge Tour", {{14, 13}, {17, 65}, {18, 20}, {23, 40}, {30, 1}, {31, 4}, {32, 100}, {33, 1}, {140, -2}, {142, 0}}},
+        // v0.4.0: the opened first echo around a centred voice, each beside its centred twin (same everything, no split).
+        // Clean tape, cuts off, one echo: raise Feedback for more, every repeat keeps the same distance.
+        {"Vocal Eighth Open", "Vocal Space", {{14, 10}, {15, 10}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}}, {8.0, -2.85, true, false}},
+        {"Vocal Eighth Center", "Vocal Space", {{14, 10}, {15, 10}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}}, {0.0, -2.85, true, false}},
+        {"Vocal Slap Open", "Vocal Space", {{14, 4}, {15, 4}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}}, {4.0, -2.85, true, false}},
+        {"Vocal Slap Center", "Vocal Space", {{14, 4}, {15, 4}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}}, {0.0, -2.85, true, false}},
+        {"Vocal Send Open", "Vocal Space", {{14, 10}, {15, 10}, {18, 0}, {19, 20}, {20, 20000}, {23, 100}}, {8.0, 0.0, true, false}},
+        {"Grain Held Vowel", "Vocal Space", {{14, 10}, {15, 10}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}, {30, 1}, {31, 3}, {32, 100}}, {0.0, -2.85, true, false}},
+        {"Grain Moving Vowel", "Vocal Space", {{14, 10}, {15, 10}, {18, 0}, {19, 20}, {20, 20000}, {23, 50}, {30, 1}, {31, 3}, {32, 100}}, {0.0, -2.85, true, true}},
     };
     return f;
 }
 
 Snapshot factorySnapshot(const FactoryPreset& p) {
     Snapshot s = Snapshot::defaults();
+    s.space = p.space;
     for (auto& [id, v] : p.physical) {
         const int i = paramIndex(id);
         if (i < 0) continue;
@@ -222,8 +232,8 @@ void Session::loaded(const std::string& name, const Snapshot& s) {
     sl.live = s;
 }
 
-bool Session::edited(const std::array<double, kNumParams>& live, SoundMode sound) const {
-    if (sound != stored().sound) return true;
+bool Session::edited(const std::array<double, kNumParams>& live, SoundMode sound, const SpaceSettings& space) const {
+    if (sound != stored().sound || space != stored().space) return true;
     const auto& st = stored().norm;
     for (int i = 0; i < kNumParams; ++i) {
         if (desc(i).id == kBypassId) continue;
@@ -232,23 +242,25 @@ bool Session::edited(const std::array<double, kNumParams>& live, SoundMode sound
     return false;
 }
 
-const Snapshot& Session::switchTo(int slot, const std::array<double, kNumParams>& live, SoundMode sound) {
+const Snapshot& Session::switchTo(int slot, const std::array<double, kNumParams>& live, SoundMode sound, const SpaceSettings& space) {
     slot = slot ? 1 : 0;
     slot_[static_cast<size_t>(active_)].live.norm = live;
     slot_[static_cast<size_t>(active_)].live.sound = sound;
+    slot_[static_cast<size_t>(active_)].live.space = space;
     active_ = slot;
     return slot_[static_cast<size_t>(active_)].live;
 }
 
 void Session::initial(const Snapshot& s) {
     for (auto& sl : slot_)
-        if (sl.name == "Init") sl.stored.sound = sl.live.sound = s.sound;
+        if (sl.name == "Init") { sl.stored.sound = sl.live.sound = s.sound; sl.stored.space = sl.live.space = s.space; }
 }
 
-void Session::copy(const std::array<double, kNumParams>& live, SoundMode sound) {
+void Session::copy(const std::array<double, kNumParams>& live, SoundMode sound, const SpaceSettings& space) {
     Snapshot s = Snapshot::defaults();
     s.norm = live;
     s.sound = sound;
+    s.space = space;
     clip_ = s;
 }
 

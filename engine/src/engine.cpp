@@ -186,9 +186,9 @@ void Engine::applyPost(bool force) noexcept {
 }
 
 void Engine::setSpace(const SpaceSettings& s) noexcept {
-    if (sound_ != SoundMode::Space || !s.valid()) return;
-    space_ = s;
+    if (!s.valid()) return;
     if (snapPhase_ != 0 && snapSound_ == SoundMode::Space) snapSpace_ = s;   // newer than the pending preset
+    if (sound_ == SoundMode::Space) space_ = s;
 }
 
 // Histories are empty: the settings hold from the first sample, no glide.

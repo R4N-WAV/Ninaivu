@@ -1,14 +1,14 @@
 # Phase 8 packaging for Windows x64. NOT RUN in the development container (no Windows host).
 param([string]$BuildDir = "build/win", [string]$Out = "artifacts", [string]$Config = "Release")
 $ErrorActionPreference = "Stop"
-$version = "0.3.0"
+$version = "0.4.0"
 $zipName = "4_Audio_NINAIVU_v${version}_Windows_x64.zip"
 $bundle = Join-Path $BuildDir "VST3/$Config/NINAIVU.vst3"
 if (!(Test-Path $bundle)) { throw "bundle not found: $bundle (build $Config first)" }
 $module = Join-Path $bundle "Contents/x86_64-win/NINAIVU.vst3"
-# 1. version agreement: Windows file version, moduleinfo.json, expected 0.3.0.0
+# 1. version agreement: Windows file version, moduleinfo.json, expected 0.4.0.0
 $fv = (Get-Item $module).VersionInfo
-if ($fv.FileVersion -notlike "0.3.0*") { throw "FileVersion $($fv.FileVersion) != 0.3.0" }
+if ($fv.FileVersion -notlike "0.4.0*") { throw "FileVersion $($fv.FileVersion) != 0.4.0" }
 $mi = Get-Content (Join-Path $bundle "Contents/Resources/moduleinfo.json") -Raw | ConvertFrom-Json
 if ($mi.Version -ne $version -and $mi.Version -notlike "$version*") { throw "moduleinfo version $($mi.Version)" }
 # 2. stage and zip the entire bundle

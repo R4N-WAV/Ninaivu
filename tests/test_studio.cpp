@@ -259,7 +259,7 @@ TEST_CASE("V12_studio_switching", "Changing between all sounds while playing: fa
     for (int i = 0; i < kNumParams; ++i) norm[static_cast<size_t>(i)] = defaultNormalized(desc(i));
     norm[static_cast<size_t>(paramIndex(kMix))] = 1;
     norm[static_cast<size_t>(paramIndex(kFeedback))] = N(kFeedback, 40);
-    const SoundMode all[] = {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio};
+    const SoundMode all[] = {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio, SoundMode::Space};
     for (auto from : all)
         for (auto to : all) {
             Engine e(from);
