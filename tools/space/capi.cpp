@@ -12,8 +12,8 @@ struct Opts {
     int bypassSplit, bypassLaw, bypassAlign, bypassMove;   // DiagnosticConfig switches
     double splitMs, trimDb;
     int calibrated, movement;
-    int alignMode, alignBase, alignPitched;                // -1: product value
-    double rippleQ, resCents, foldQ, grainPan, grainRight; // NaN: product value
+    int alignMode, alignRef, alignPitched, alignLevel;     // -1: product value
+    double rippleQ, resCents, foldQ, grainPan, grainRight, apartMs; // NaN: product value
     int grainPaired;
     int probe;
 };
@@ -30,9 +30,11 @@ int nnv_run(const Opts* o, const uint32_t* ids, const double* vals, int nv, cons
     e.setDiagnostics(dc);
     GrainAlign a;
     a.mode = o->alignMode < 0 ? GrainAlign::Long : static_cast<GrainAlign::Mode>(o->alignMode);
-    a.toBase = o->alignBase > 0;
+    if (o->alignRef >= 0) a.ref = static_cast<GrainAlign::Ref>(o->alignRef);
+    if (o->alignLevel >= 0) a.level = o->alignLevel > 0;
+    if (o->apartMs == o->apartMs) a.apartMs = o->apartMs;
     if (o->alignPitched >= 0) a.pitched = o->alignPitched > 0;
-    if (o->alignMode >= 0 || o->alignBase >= 0 || o->alignPitched >= 0) e.setGrainAlign(a);
+    if (o->alignMode >= 0 || o->alignRef >= 0 || o->alignPitched >= 0 || o->alignLevel >= 0 || o->apartMs == o->apartMs) e.setGrainAlign(a);
     MotionVoice m;
     auto put = [](double& d, double v) { if (v == v) d = v; };
     put(m.rippleQ, o->rippleQ); put(m.resCents, o->resCents); put(m.foldQ, o->foldQ); put(m.grainPan, o->grainPan); put(m.grainRight, o->grainRight);

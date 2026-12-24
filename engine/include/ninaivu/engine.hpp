@@ -52,13 +52,13 @@ struct DiagnosticConfig {
     bool split = true, mixLaw = true, grainAlign = true, movement = true;
 };
 
-// Values behind the Movement switch, one per cartridge; 0 leaves that cartridge as it is. The defaults are the ones
-// that passed their tests (docs/reports/V0.4.0_REPORT.md); the bench sets the others.
+// Values behind the Movement switch, one per cartridge; 0 leaves that cartridge as it is. Only Grain passed; the others
+// failed their tests (docs/reports/V0.4.0_REPORT.md) and stay as bench arms.
 struct MotionVoice {
     double rippleQ = 0.0;      // share of Radius
     double resCents = 0.0;
     double foldQ = 0.0;        // share of Scale
-    double grainPan = 0.0;     // balance depth at Scatter 38 % and above
+    double grainPan = 0.7;     // balance depth at Scatter 38 % and above
     bool grainPaired = true;
     double grainRight = 1.0;   // R window length ratio
 };

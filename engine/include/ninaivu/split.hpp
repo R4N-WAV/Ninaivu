@@ -31,7 +31,6 @@ public:
         fading_ = false;
         k_ = 0;
         out_ = 0.0;
-        effective_ = 0.0;
     }
     bool on() const { return on_; }
     bool fading() const { return fading_; }
@@ -39,7 +38,6 @@ public:
     double out() const { return raisedCos(out_); }  // 0: the split pair, 1: back on the centred read
     Branch& current() { return cur_; }
     Branch& next() { return next_; }
-    double effective() const { return effective_; } // samples, R minus L
 
     // Once per sample, before any filter runs. Returns true when the path starts now (the caller copies the centred
     // filters, so it begins as an exact copy of the centred echo).
@@ -71,7 +69,6 @@ public:
         const double jL = std::min(hL - guard, maxHead_ - hL), jR = std::min(hR - guard, maxHead_ - hR);
         return std::max(0.0, std::min(std::min(req, 0.70 * std::min(hL, hR)), 2.0 * std::min(jL, jR)));
     }
-    void note(double e) { effective_ = e; }
 
 private:
     void begin(double req, double guard) {
@@ -85,7 +82,7 @@ private:
     Branch cur_{}, next_{};
     bool on_ = false, fading_ = false;
     int k_ = 0, fadeLen_ = 960;
-    double q_ = 0.0, out_ = 0.0, outInc_ = 0.0, maxHead_ = 0.0, effective_ = 0.0;
+    double q_ = 0.0, out_ = 0.0, outInc_ = 0.0, maxHead_ = 0.0;
 };
 
 } // namespace nnv

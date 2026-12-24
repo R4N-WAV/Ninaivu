@@ -717,7 +717,6 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             sL += split_.weight() * (nL - sL);
             sR += split_.weight() * (nR - sR);
         }
-        split_.note(split_.span(split_.current().req, split_.current().guard, hL.D, hR.D));
         hearL = splitL_.tick(sL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
         hearR = splitR_.tick(sR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
         const double home = split_.out();
@@ -781,10 +780,13 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             // towards its exact unity setting.
             if (xs_ != XState::Warm) effAmt = raisedCos(xf_) * (amount + vc_.amountCurve * amount * (1.0 - amount));
             const double away = trim * (1.0 - unityW);   // 0 at the exact unity setting
-            trim = 1.0 + (vc_.trim[static_cast<size_t>(sounding_)] - 1.0) * away;
+            const bool grain = sounding_ == static_cast<int>(Cartridge::Grain);
+            const double level = vc_.trim[static_cast<size_t>(sounding_)];
+            // matched grains (v0.4.0) add up instead of thinning out: they need neither the trim nor the blend make-up
+            trim = 1.0 + (level - 1.0) * away * (grain ? 1.0 - grain_.coherence() : 1.0);
             if (effAmt > 0.0 && effAmt < 1.0) {
                 const double u = effAmt * (1.0 - effAmt);
-                const double p = 1.0 - 2.0 * u * (1.0 - vc_.blendCorr[static_cast<size_t>(sounding_)]) * away;
+                const double p = 1.0 - 2.0 * u * (1.0 - vc_.blendCorr[static_cast<size_t>(sounding_)]) * away * (grain ? 1.0 - grain_.coherenceWithEcho() : 1.0);
                 blendGain = 1.0 / std::sqrt(p);
             }
         } else if (xs_ != XState::Warm) {
@@ -1025,7 +1027,8 @@ Telemetry Engine::telemetry() const {
     t.limitR = diag_.syncLimitedR;
     t.pitchMinTime = diag_.pitchMinTime;
     if (sound_ == SoundMode::Space && space_.splitMs > 0.0) {
-        t.splitMs = split_.on() ? split_.effective() * 1000.0 / F_ : 0.0;
+        const double hearing = split_.on() ? split_.span(splitWish(), splitGuard(), transport_.head(0).D, transport_.head(1).D) : 0.0;
+        t.splitMs = hearing * 1000.0 / F_;
         t.splitNote = static_cast<uint8_t>(mode_ != Mode::Single || (retire_ && stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]) != 0) ? SplitNote::NeedsSingle
                                            : routeTo_ != 0.0 || retire_ ? SplitNote::NeedsOutputOnly
                                            : t.splitMs <= 0.0 ? SplitNote::TooShort

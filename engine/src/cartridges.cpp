@@ -308,9 +308,9 @@ bool copyGuide(const SlotHistory& h, int64_t start, int n, int which, float* out
 double energy(const float* x, int n) { return static_cast<double>(dot(x, x, n)); }
 } // namespace
 
-// Best start for a grain that would read from n - d, so that it continues the sound ending at n - dRef. Returns the
-// extra distance j (0: keep the drawn position).
-int64_t Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life) {
+// Best start for a grain that would read from n - d, so that it continues the sound ending at n - dRef. j is
+// the extra distance. Candidates within `apart` samples of the reference's own place are left out.
+bool Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life, int apart, int64_t& jOut) {
     const bool lng = al_.mode != GrainAlign::Short;
     const int q = al_.mode == GrainAlign::LongFull ? 1 : std::max(1, static_cast<int>(std::lround(F_ / 48000.0)));
     // window, reach and coarse step in whole decimated samples, so every rate searches the same milliseconds
@@ -322,44 +322,45 @@ int64_t Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64
     const double travel = (1.0 - rate) * life, lo = 32.0 - std::min(0.0, travel), hi = h.L.capacity() - 64.0 - std::max(0.0, travel);
     const int jLo = static_cast<int>(std::max<double>(-R, std::ceil(lo - static_cast<double>(d))));
     const int jHi = static_cast<int>(std::min<double>(R, std::floor(hi - static_cast<double>(d))));
-    if (jLo > 0 || jHi < 0) return 0;
+    if (jLo > 0 || jHi < 0) return false;
     // candidate j covers [n-d-j-L, n-d-j): one block holds them all, plus the 10 ms the onset check looks at
     const int t2 = static_cast<int>(std::lround(0.002 * F_)), t8 = static_cast<int>(std::lround(0.008 * F_));
     const int back = std::max(R + L, t2 + t8), len = back + R;
     const int64_t c0 = n - d - back;
-    if (dRef < 0 || n - dRef - L < h.L.validFrom()) return 0;
-    if (!copyGuide(h, n - dRef - L, L, 0, ref_.data())) return 0;
+    if (dRef < 0 || n - dRef - L < h.L.validFrom()) return false;
+    if (!copyGuide(h, n - dRef - L, L, 0, ref_.data())) return false;
     int which = 0;
     {
         // mid, unless the sides cancel in it: then the louder ear, for the whole search
         double pm = energy(ref_.data(), L);
         double p[2];
         for (int e = 0; e < 2; ++e) {
-            if (!copyGuide(h, n - dRef - L, L, e + 1, cand_.data())) return 0;
+            if (!copyGuide(h, n - dRef - L, L, e + 1, cand_.data())) return false;
             p[e] = energy(cand_.data(), L);
         }
         if (pm < 0.1 * 0.5 * (p[0] + p[1])) {
             which = p[1] > p[0] ? 2 : 1;
-            if (!copyGuide(h, n - dRef - L, L, which, ref_.data())) return 0;
+            if (!copyGuide(h, n - dRef - L, L, which, ref_.data())) return false;
         }
     }
     // the newest candidate samples may lie right behind the present; anything newer than n is never touched
     const int avail = static_cast<int>(std::min<int64_t>(len, h.L.writeIndex() - c0));
-    if (avail < back || !copyGuide(h, c0, avail, which, cand_.data())) return 0;
+    if (avail < back || !copyGuide(h, c0, avail, which, cand_.data())) return false;
     const int jMin = std::max(jLo, back - avail);
     const double floorP = std::pow(10.0, al_.floorDb / 10.0), on = std::pow(10.0, al_.onsetDb / 10.0);
     const float* at0 = cand_.data() + back;   // sample n - d
-    if (energy(ref_.data(), L) < floorP * L || energy(at0 - L, L) < floorP * L) return 0;
+    if (energy(ref_.data(), L) < floorP * L || energy(at0 - L, L) < floorP * L) return false;
     // an attack keeps its place
     const double pr = energy(at0 - t2, t2) / t2, pb = std::max(floorP, energy(at0 - t2 - t8, t8) / t8);
-    if (pr > on * pb) return 0;
+    if (pr > on * pb) return false;
     if (L > t2) {
         const double ra = energy(ref_.data() + L - t2, t2) / t2, rb = std::max(floorP, energy(ref_.data(), L - t2) / (L - t2));
-        if (ra > on * rb) return 0;
+        if (ra > on * rb) return false;
     }
     auto corr = [&](const float* a, const float* b, int m) {
         return static_cast<double>(dot(a, b, m)) / std::sqrt(energy(a, m) * energy(b, m) + 1e-20);
     };
+    auto taken = [&](int64_t jj) { return apart > 0 && std::llabs(d + jj - dRef) < apart; };
     struct Best { double s; int j; };
     auto better = [](double s, int j, const Best& b) {
         if (s != b.s) return s > b.s;
@@ -389,7 +390,7 @@ int64_t Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64
             const double r = static_cast<double>(jj) / Rd;
             return corr(a, b + bk - jj - m, m) - al_.penalty * r * r;
         };
-        auto tryJ = [&](int jj) { const double s = score(jj); if (better(s, jj, best)) best = {s, jj}; };
+        auto tryJ = [&](int jj) { if (taken(jj * q)) return; const double s = score(jj); if (better(s, jj, best)) best = {s, jj}; };
         for (int jj = 0; jj <= hi_; jj += step) tryJ(jj);
         for (int jj = -step; jj >= lo_; jj -= step) tryJ(jj);
         tryJ(lo_);
@@ -400,21 +401,25 @@ int64_t Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64
         if (q > 1) {
             Best f{-1e9, 0};
             for (int jj = std::max(jMin, j - q); jj <= std::min(jHi, j + q); ++jj) {
+                if (taken(jj)) continue;
                 const double r = static_cast<double>(jj) / R, s = corr(ref_.data(), at0 - jj - L, L) - al_.penalty * r * r;
                 if (better(s, jj, f)) f = {s, jj};
             }
             j = f.j;
         }
     }
-    if (j == 0) return 0;
-    const double r0 = corr(ref_.data(), at0 - L, L), rj = corr(ref_.data(), at0 - j - L, L);
-    if (!(rj > al_.minCorr) || !(rj - r0 > al_.minGain)) return 0;
+    const double r0 = corr(ref_.data(), at0 - L, L);
+    double rj = corr(ref_.data(), at0 - j - L, L);
+    // the drawn place is kept unless another is clearly better; either way it must fit
+    if (!(rj - r0 > al_.minGain)) { j = 0; rj = r0; }
+    if (!(rj > al_.minCorr) || taken(j)) return false;
     if (lng) {
         // both halves must agree: a long window can score well on one loud half alone
         const int hw = L / 2;
-        if (corr(ref_.data(), at0 - j - L, hw) < al_.halfCorr || corr(ref_.data() + hw, at0 - j - L + hw, L - hw) < al_.halfCorr) return 0;
+        if (corr(ref_.data(), at0 - j - L, hw) < al_.halfCorr || corr(ref_.data() + hw, at0 - j - L + hw, L - hw) < al_.halfCorr) return false;
     }
-    return j;
+    jOut = j;
+    return true;
 }
 
 int Grain::roundedLength(double ms) const {
@@ -454,7 +459,7 @@ void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter, co
         const double v = (mo_.paired && co.second) ? -co.pairV : sg;
         co.pairV = sg;
         co.second = !co.second;
-        const double th = 0.25 * kPi * (1.0 + mo_.pan * v);
+        const double th = 0.25 * kPi * (1.0 + mo_.pan * std::min(1.0, S / 0.38) * v);
         g.gl = std::sqrt(2.0) * std::cos(th);
         g.gr = std::sqrt(2.0) * std::sin(th);
     } else co.second = false;
@@ -462,11 +467,18 @@ void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter, co
     const bool same = co.last >= 0 && before.alive && before.rate == r;
     co.run = same ? co.run + 1 : 0;
     co.last = slot;
+    g.match = 0;
     if (h && al_.mode != GrainAlign::Off && birth == h->now() && S > 0.0 && co.run >= 4 && (r == 1.0 || al_.pitched)) {
-        const double at = al_.toBase && r == 1.0 ? 0.0 : before.lag0 + (1.0 - r) * static_cast<double>(birth - before.birth);
+        const int life = std::max(g.L, g.R);
+        const auto at = static_cast<int64_t>(g.lag0);
+        int64_t j = 0;
         ++tried_;
-        const int64_t j = searchOffset(*h, birth, std::llround(at), static_cast<int64_t>(g.lag0), r, std::max(g.L, g.R));
-        if (j != 0) { g.lag0 += static_cast<double>(j); ++taken_; }
+        if (r == 1.0 && al_.ref != GrainAlign::Previous && searchOffset(*h, birth, 0, at, r, life, 0, j)) g.match = 2;
+        else if (r != 1.0 || al_.ref != GrainAlign::Echo) {
+            const double prev = before.lag0 + (1.0 - r) * static_cast<double>(birth - before.birth);
+            if (searchOffset(*h, birth, std::llround(prev), at, r, life, static_cast<int>(al_.apartMs * F_ / 1000.0), j)) g.match = 1;
+        }
+        if (g.match) { g.lag0 += static_cast<double>(j); ++taken_; }
     }
 }
 
@@ -492,7 +504,7 @@ void Grain::reset(const CartControls& c) {
     pendingL_ = 0;
     launches_ = 0;
     stableSince_ = 0;
-    tried_ = taken_ = 0;
+    coherent_ = coherentEcho_ = 0.0;
     // pre-roll happens on the first tick, when the history clock is known
     co_[0].L = roundedLength(c.p0);
     co_[0].on = false;
@@ -526,6 +538,7 @@ double Grain::cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& o
     const auto& T = SincTable::instance();
     float k[SincTable::kTaps];
     double sL = 0, sR = 0, ws = 0;
+    wMatch_ = wEcho_ = 0.0;
     if (mo_.rightLength != 1.0) return cohortOutSplice(co, h, now, oL, oR);
     for (auto& g : co.g) {
         if (!g.alive) continue;
@@ -542,6 +555,7 @@ double Grain::cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& o
         sL += w * g.gl * xl;
         sR += w * g.gr * xr;
         ws += w;
+        if (g.match) { wMatch_ += w; if (g.match == 2) wEcho_ += w; }
         if (probeOn_) {
             const double v[3] = {w * g.gl * xl, w * g.gr * xr, 0.5 * w * (g.gl * xl + g.gr * xr)};
             for (int c = 0; c < 3; ++c) { probe_.net[c] += v[c]; probe_.sum[c] += std::fabs(v[c]); }
@@ -589,10 +603,16 @@ void Grain::tick(const SlotHistory& h, double bL, double bR, const CartControls&
     if (probeOn_) probe_ = GrainProbe{};
     double aL, aR;
     lastWsum_ = cohortOut(co_[static_cast<size_t>(active_)], h, now, aL, aR);
+    const double inv = lastWsum_ > 1e-12 ? 1.0 / lastWsum_ : 0.0;
+    coherent_ = wMatch_ * inv;
+    coherentEcho_ = wEcho_ * inv;
     if (xfLen_ > 0) {
         double nL, nR;
         const double wsB = cohortOut(co_[static_cast<size_t>(1 - active_)], h, now, nL, nR);
         const double x = raisedCos(static_cast<double>(now - xfStart_ + 1) / static_cast<double>(xfLen_));
+        const double invB = wsB > 1e-12 ? 1.0 / wsB : 0.0;
+        coherent_ += x * (wMatch_ * invB - coherent_);
+        coherentEcho_ += x * (wEcho_ * invB - coherentEcho_);
         aL += x * (nL - aL);
         aR += x * (nR - aR);
         if (now - xfStart_ + 1 >= xfLen_) {

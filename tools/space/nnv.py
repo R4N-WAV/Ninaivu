@@ -2,10 +2,10 @@
 import ctypes as C, numpy as np, os
 from concurrent.futures import ThreadPoolExecutor
 nan=float('nan')
-F_=[('sound',C.c_int),('block',C.c_int),('rate',C.c_double),('bpm',C.c_double),('drift',C.c_double)]+[(k,C.c_int) for k in ('bypassSplit','bypassLaw','bypassAlign','bypassMove')]+[('splitMs',C.c_double),('trimDb',C.c_double),('calibrated',C.c_int),('movement',C.c_int),('alignMode',C.c_int),('alignBase',C.c_int),('alignPitched',C.c_int)]+[(k,C.c_double) for k in ('rippleQ','resCents','foldQ','grainPan','grainRight')]+[('grainPaired',C.c_int),('probe',C.c_int)]
+F_=[('sound',C.c_int),('block',C.c_int),('rate',C.c_double),('bpm',C.c_double),('drift',C.c_double)]+[(k,C.c_int) for k in ('bypassSplit','bypassLaw','bypassAlign','bypassMove')]+[('splitMs',C.c_double),('trimDb',C.c_double),('calibrated',C.c_int),('movement',C.c_int),('alignMode',C.c_int),('alignRef',C.c_int),('alignPitched',C.c_int),('alignLevel',C.c_int)]+[(k,C.c_double) for k in ('rippleQ','resCents','foldQ','grainPan','grainRight','apartMs')]+[('grainPaired',C.c_int),('probe',C.c_int)]
 class Opts(C.Structure): _fields_=F_
 class Report(C.Structure): _fields_=[('maxTape',C.c_double),('splitMs',C.c_double)]+[(k,C.c_longlong) for k in ('quarantine','wetKnee','fbKnee','tailTerm','tried','taken')]
-D=dict(sound=3,block=128,rate=48000.,bpm=120.,drift=1.,bypassSplit=0,bypassLaw=0,bypassAlign=0,bypassMove=0,splitMs=0.,trimDb=0.,calibrated=0,movement=0,alignMode=-1,alignBase=-1,alignPitched=-1,rippleQ=nan,resCents=nan,foldQ=nan,grainPan=nan,grainRight=nan,grainPaired=1,probe=0)
+D=dict(sound=3,block=128,rate=48000.,bpm=120.,drift=1.,bypassSplit=0,bypassLaw=0,bypassAlign=0,bypassMove=0,splitMs=0.,trimDb=0.,calibrated=0,movement=0,alignMode=-1,alignRef=-1,alignPitched=-1,alignLevel=-1,rippleQ=nan,resCents=nan,foldQ=nan,grainPan=nan,grainRight=nan,apartMs=nan,grainPaired=1,probe=0)
 ID=dict(bypass=1,mode=10,source=11,time=12,timeR=13,div=14,divR=15,nudge=16,fb=17,sat=18,lc=19,hc=20,width=21,duck=22,mix=23,proc=30,cart=31,amt=32,route=33,radius=100,density=101,damping=102,tune=110,decay=111,material=112,depth=120,scale=121,sym=122,size=130,scatter=131,gpitch=132,shift=140,fine=141,formant=142)
 L=C.CDLL(os.environ['NNV_LIB']); L.nnv_norm.restype=C.c_double; L.nnv_norm.argtypes=[C.c_uint32,C.c_double]
 norm=lambda k,v:L.nnv_norm(ID[k],float(v))

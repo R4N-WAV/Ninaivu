@@ -127,13 +127,18 @@ private:
 // ------------------------------------------------------------------------------------------
 // Grain continuity (v0.4.0). Overlapping grains read the same past from different distances; on a held note their phases
 // are random against each other and cancel. At launch the new grain may start a few milliseconds earlier or later, where
-// it continues the waveform of the grain before it (waveform-similarity search, Verhelst and Roelands 1993). Only past
-// samples are read; the choice is kept for the life of the grain. Off for LOOP and the older sounds.
+// its waveform matches a reference (waveform-similarity search, Verhelst and Roelands 1993). Unpitched, the reference is
+// the direct echo: every grain in phase with it is in phase with the others and with the Amount blend. Pitched, there is
+// no such common phase, so it is the preceding grain. Only past samples are read; the choice is kept for the life of the
+// grain. Off for LOOP and the older sounds.
 struct GrainAlign {
     enum Mode : uint8_t { Off = 0, Short = 1, Long = 2, LongFull = 3 };   // LongFull: no decimation, the quality reference
     Mode mode = Off;
-    bool toBase = false;          // compare with the direct echo instead of the preceding grain (bench)
-    bool pitched = false;         // also at a held pitch other than 0 (both grains then run at the same rate)
+    enum Ref : uint8_t { Echo = 0, Previous = 1, Either = 2 };              // unpitched reference (Either: echo, then previous)
+    Ref ref = Echo;
+    bool pitched = true;          // also at a held pitch other than 0 (both grains then run at the same rate)
+    double apartMs = 1.0;         // against the preceding grain: not its own spot in the past, that would undo the scatter
+    bool level = true;            // see Grain::coherence()
     double minCorr = 0.75, minGain = 0.10, penalty = 0.05, halfCorr = 0.60;
     double floorDb = -60.0, onsetDb = 6.0;
 };
@@ -153,6 +158,11 @@ public:
     void setMotion(const GrainMotion& m) { mo_ = m; }
     void enableProbe(bool on) { probeOn_ = on; }
     const GrainProbe& probe() const { return probe_; }
+    // Share of the sounding window weight held by matched grains, 0..1, smooth like the windows. The cartridge trim and
+    // the blend make-up exist because unrelated grains lose level against each other; matched ones do not.
+    double coherence() const { return al_.level ? coherent_ : 0.0; }
+    // The same, matched to the direct echo.
+    double coherenceWithEcho() const { return al_.level ? coherentEcho_ : 0.0; }
     uint64_t alignTried() const { return tried_; }
     uint64_t alignTaken() const { return taken_; }
     // scatter offset law: legacy S*S; updated S*(lin + (1-lin)*S)
@@ -173,6 +183,7 @@ private:
         double lag0 = 0, rate = 1, gl = 1, gr = 1;
         int L = 4;
         int R = 4;         // R window length (== L but for the splice experiment)
+        uint8_t match = 0; // 0 as drawn, 1 with the preceding grain, 2 with the direct echo
     };
     struct Cohort {
         std::array<G, kPerCohort> g{};
@@ -188,7 +199,8 @@ private:
     };
     int roundedLength(double ms) const;
     void launch(Cohort& co, int64_t birth, double pitchSt, double scatter, const SlotHistory* h);
-    int64_t searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life);
+    // true: found, j is the extra distance (it may be 0: the drawn place already fits)
+    bool searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life, int apart, int64_t& j);
     void startCohort(Cohort& co, int L, int64_t now, double pitchSt, double scatter, bool prerollZero);
     double cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR);
     double cohortOutSplice(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR);
@@ -208,6 +220,7 @@ private:
     GrainProbe probe_{};
     bool probeOn_ = false;
     uint64_t tried_ = 0, taken_ = 0;
+    double coherent_ = 0.0, coherentEcho_ = 0.0, wMatch_ = 0.0, wEcho_ = 0.0;
     std::vector<float> ref_, cand_, refD_, candD_;   // search scratch, allocated in prepare()
 };
 
