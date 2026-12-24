@@ -2,6 +2,8 @@
 
 ## 0.3.0 (GitHub release v0.3.0, 4 Audio Launcher r4n.ninaivu)
 
+- Published 2026-12-24 from commit a73dc9f as buildId r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a (workflow run
+  51628975735). In the signed launcher catalog since sequence 29.
 - The tape engine is rebuilt and is now the Ninaivu sound: new instances and all factory presets use it. Saved projects and
   user presets keep the sound they were made with; *Use new sound (0.3)* in the ⋯ menu moves one over, or back.
 - Record curve: clean until a phrase gets loud, then two gentle knees; highs reach it first. 16x oversampled with the
