@@ -1,6 +1,6 @@
 // Sound versions. A saved v0.1.0 session keeps the Legacy voice (bit-identical arithmetic) until it is migrated on
-// purpose, and so does a v0.2.0 session its Updated voice. Studio is the v0.3.0 engine and the default
-// (owner, 2026-12-24); users never see the name. Its record curve and repeat tone are in studio.hpp. The version travels in the component state (state.hpp) and
+// purpose, and so does a v0.2.0 session its Updated voice. Studio is the v0.3.0 engine (owner, 2026-12-24)
+// and Space the v0.4.0 one; users never see the names. Its record curve and repeat tone are in studio.hpp. The version travels in the component state (state.hpp) and
 // in every preset transaction. It is never a host parameter.
 #pragma once
 #include <array>
@@ -8,10 +8,14 @@
 
 namespace nnv {
 
-enum class SoundMode : uint8_t { Legacy = 0, Updated = 1, Studio = 2 };
-inline constexpr int kNumSounds = 3;
-// The Ninaivu sound: new instances and factory presets. The other two only exist for projects saved with them.
-inline constexpr SoundMode kCurrentSound = SoundMode::Studio;
+enum class SoundMode : uint8_t { Legacy = 0, Updated = 1, Studio = 2, Space = 3 };
+inline constexpr int kNumSounds = 4;
+// The Ninaivu sound: new instances and factory presets. The others only exist for projects saved with them.
+// Space (v0.4.0) is the Studio engine plus the settings of space.hpp and the Grain continuity search; with neutral
+// settings and any other cartridge it is Studio bit for bit.
+inline constexpr SoundMode kCurrentSound = SoundMode::Space;
+// Everything built on the v0.3.0 tape: record curve, oversampling, drive, return tone and audible shelf.
+inline constexpr bool studioFamily(SoundMode m) { return m == SoundMode::Studio || m == SoundMode::Space; }
 // Everything the Updated voice changed outside the record circuit (Amount law, trims, cartridges) also holds for Studio.
 inline constexpr bool updatedCartridges(SoundMode m) { return m != SoundMode::Legacy; }
 

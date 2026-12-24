@@ -4,7 +4,9 @@
 #include "history.hpp"
 #include "params.hpp"
 #include "pitch.hpp"
+#include "space.hpp"
 #include "spatial.hpp"
+#include "split.hpp"
 #include "studio.hpp"
 #include "tape.hpp"
 #include "transport.hpp"
@@ -46,6 +48,19 @@ struct DiagnosticConfig {
     bool pitchTransientBlend = true;
     bool resonanceKnee = true;
     bool userFiltersEnabled = true;
+    // v0.4.0 mechanisms, each with its own hard switch (only heard on SoundMode::Space)
+    bool split = true, mixLaw = true, grainAlign = true, movement = true;
+};
+
+// Values behind the Movement switch, one per cartridge; 0 leaves that cartridge as it is. The defaults are the ones
+// that passed their tests (docs/reports/V0.4.0_REPORT.md); the bench sets the others.
+struct MotionVoice {
+    double rippleQ = 0.0;      // share of Radius
+    double resCents = 0.0;
+    double foldQ = 0.0;        // share of Scale
+    double grainPan = 0.0;     // balance depth at Scatter 38 % and above
+    bool grainPaired = true;
+    double grainRight = 1.0;   // R window length ratio
 };
 
 struct Diagnostics {
@@ -78,6 +93,8 @@ struct Telemetry {
     double exchangeFactor = 0;
     double duckDb = 0;
     bool tempoFallback = false, limitL = false, limitR = false, pitchMinTime = false;
+    double splitMs = 0;        // R minus L heard now
+    uint8_t splitNote = 0;     // SplitNote
 };
 
 // Optional per-sample trace for the non-real-time harness only.
@@ -108,6 +125,11 @@ public:
     const Voicing& voicing() const { return vc_; }
     void setStudioVoice(const StudioVoice& v) { sv_ = v; }          // bench only, before prepare()
     const StudioVoice& studioVoice() const { return sv_; }
+    void setGrainAlign(const GrainAlign& a) { ga_ = a; applyPost(true); }     // bench only
+    void setMotionVoice(const MotionVoice& m) { mv_ = m; applyPost(true); }   // bench only
+    // Audio thread, or before reset(). Glides to the new settings; the tape is not touched. No effect on other sounds.
+    void setSpace(const SpaceSettings& s) noexcept;
+    const SpaceSettings& space() const { return space_; }
     bool prepare(const PrepareSpec& spec);   // allocate, touch, precompute. Not real-time.
     void reset(ResetReason why) noexcept;    // O(1) tape invalidation, deterministic restart
     // Stereo in-place-safe processing. Points must be sorted by offset (stable). Any frame count >= 0.
@@ -120,9 +142,9 @@ public:
     void snapControls();                                        // initialize smoothers at targets
     // Preset transaction during playback (§11.2): fade wet down, apply, invalidate, fade back up.
     // Audio-thread call; the adapter hands over a validated, fixed-size snapshot (no allocation).
-    void requestSnapshot(const std::array<double, kNumParams>& norm) noexcept { requestSnapshot(norm, sound_); }
+    void requestSnapshot(const std::array<double, kNumParams>& norm) noexcept { requestSnapshot(norm, sound_, space_); }
     // The sound version travels in the same transaction as the values it belongs to.
-    void requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound) noexcept;
+    void requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound, const SpaceSettings& space = {}) noexcept;
     bool snapshotPending() const { return snapPhase_ != 0; }
 
     void setDiagnostics(const DiagnosticConfig& d);
@@ -130,6 +152,7 @@ public:
     void setTrace(TraceSink* t) { trace_ = t; }
     const Diagnostics& diagnostics() const { return diag_; }
     Telemetry telemetry() const;
+    void enableGrainProbe(bool on) { grain_.enableProbe(on); }                // bench only
 
     double rate() const { return F_; }
     int pitchP() const { return pitch_.P(); }
@@ -158,6 +181,14 @@ private:
     void quarantine(uint32_t code);
     void clearWet();
     void applySound() noexcept;
+    bool postRoute() const { return routeTo_ == 0.0 && routeW_ == 0.0; }
+    double splitWish() const;                 // samples; 0 when the split does not apply
+    double splitGuard() const { return 96.0 + (sounding_ == static_cast<int>(Cartridge::Pitch) ? pitch_.P() : 0.0); }
+    bool postExtras() const;                  // something Output Only is still sounding
+    void applyPost(bool force) noexcept;      // hands Output Only treatments to the cartridges, or takes them back
+    void readSplit(const SplitPath::Branch&, double cL, double cR, double& l, double& r) const;
+    void readEarlySplit(int P, double& eL, double& eR);
+    void hardSpace() noexcept;
     int desiredCartridge() const;
     void tickSlot();
     void startCartridge(int c, bool cold);
@@ -170,6 +201,9 @@ private:
     bool prepared_ = false;
     DiagnosticConfig dc_{};
     SoundMode sound_ = kCurrentSound, snapSound_ = kCurrentSound;
+    SpaceSettings space_{}, snapSpace_{};
+    GrainAlign ga_{};
+    MotionVoice mv_{};
     Voicing vc_{};
     StudioVoice sv_{};
     TraceSink* trace_ = nullptr;
@@ -211,6 +245,16 @@ private:
     FirstOrder shelfL_, shelfR_;
     double kShelf_ = 0.0, shelfG_ = 0.0;
     PlaybackChannel playL_, playR_, earlyL_, earlyR_;
+    // audible split (v0.4.0): its own reads and playback filters; the centred ones above keep feeding the return
+    SplitPath split_;
+    PlaybackChannel splitL_, splitR_;
+    bool retire_ = false;                     // a change to another mode or to IN FEEDBACK waits for the centred echo
+    bool postOn_ = false;
+    double moveW_ = 0.0, moveGiven_ = -1.0;
+    double lawW_ = 0.0, trimG_ = 1.0, trimTo_ = 1.0, kTrim_ = 0.0;
+    double mixAt_ = -1.0, lawAt_ = -1.0;
+    MixGains mg_{1.0, 0.0};
+    double trimDbAt_ = 0.0, trimLinAt_ = 1.0;
     double kLpFix_ = 0, kHpFix_ = 0;
     double lcHz_ = -1, hcHz_ = -1, kLc_ = 0, kHc_ = 0;
     Width width_;

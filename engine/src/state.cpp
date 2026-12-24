@@ -36,16 +36,23 @@ bool get64(const uint8_t* d, size_t n, size_t& p, double& out) {
 
 std::vector<uint8_t> encodeState(const Snapshot& s) {
     std::vector<uint8_t> b;
-    b.reserve(16 + 12 * (kNumParams + 1) + 20);
+    b.reserve(16 + 12 * (kNumParams + 5) + 20);
+    const bool space = s.sound == SoundMode::Space;
     put32(b, kStateMagic);
     put32(b, kStateSchema);
-    put32(b, static_cast<uint32_t>(kNumParams) + 1u);
+    put32(b, static_cast<uint32_t>(kNumParams) + (space ? 5u : 1u));
     for (int i = 0; i < kNumParams; ++i) {
         put32(b, desc(i).id);
         put64(b, s.norm[static_cast<size_t>(i)]);
     }
     put32(b, kSoundRecordId);
     put64(b, static_cast<double>(s.sound));
+    if (space) {
+        put32(b, kSpaceSplitId); put64(b, s.space.splitMs);
+        put32(b, kSpaceTrimId); put64(b, s.space.trimDb);
+        put32(b, kSpaceLawId); put64(b, s.space.calibrated ? 1.0 : 0.0);
+        put32(b, kSpaceMoveId); put64(b, s.space.movement ? 1.0 : 0.0);
+    }
     // optional UI section: u32 size, then f64 scale, u32 bank focus
     put32(b, 12);
     put64(b, s.ui.scale);
@@ -62,19 +69,32 @@ bool decodeState(const uint8_t* d, size_t n, Snapshot& out) {
     if (!get32(d, n, p, count) || count > kStateMaxCount) return false;
     Snapshot s = Snapshot::defaults(); // missing known fields default
     s.sound = SoundMode::Legacy;       // no record: written by v0.1.0
+    bool badSwitch = false;
     for (uint32_t k = 0; k < count; ++k) {
         uint32_t id;
         double v;
         if (!get32(d, n, p, id) || !get64(d, n, p, v)) return false; // truncated
         if (!std::isfinite(v)) return false;                           // nonfinite: reject all
         if (id == kSoundRecordId) {
-            if (v != 0.0 && v != 1.0 && v != 2.0) return false;        // unknown marker: reject all
+            if (v != 0.0 && v != 1.0 && v != 2.0 && v != 3.0) return false;        // unknown marker: reject all
             s.sound = static_cast<SoundMode>(static_cast<int>(v));
+            continue;
+        }
+        if (id == kSpaceSplitId) { s.space.splitMs = v; continue; }
+        if (id == kSpaceTrimId) { s.space.trimDb = v; continue; }
+        if (id == kSpaceLawId || id == kSpaceMoveId) {
+            if (v != 0.0 && v != 1.0) badSwitch = true;
+            (id == kSpaceLawId ? s.space.calibrated : s.space.movement) = v == 1.0;
             continue;
         }
         const int idx = paramIndex(id);
         if (idx < 0) continue;                                         // unknown IDs ignored
         s.norm[static_cast<size_t>(idx)] = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); // last duplicate wins
+    }
+    if (s.sound == SoundMode::Space) {
+        if (badSwitch || !s.space.valid()) return false;               // malformed settings: reject all
+    } else {
+        s.space = SpaceSettings{};
     }
     if (p < n) {
         uint32_t uiSize;

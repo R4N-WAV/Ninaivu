@@ -8,3 +8,4 @@ evidence/**/*.csv
 ui/work/
 ui/fonts/
 ui/out/four_compare/
+.superpowers/

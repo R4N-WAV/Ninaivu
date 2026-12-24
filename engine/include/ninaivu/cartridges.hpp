@@ -6,6 +6,7 @@
 #include "voicing.hpp"
 #include <array>
 #include <complex>
+#include <vector>
 
 namespace nnv {
 
@@ -39,7 +40,14 @@ public:
     const std::array<double, kTaps>& lags() const { return lag_; }
     void targets(const CartControls& c, std::array<double, kTaps>& lag, std::array<double, kTaps>& w,
                  std::array<double, kTaps>& k) const;
+    // Movement: opposite lags per ear on the later taps, q times Radius, mirrored between the two taps of a pair.
+    // 0: the shared-tap code above, unchanged.
+    void setSpread(double q) { spread_ = q; }
+    const std::array<double, kTaps>& offsets() const { return off_; }
 private:
+    void offsetTargets(const CartControls& c);
+    double spread_ = 0.0;
+    std::array<double, kTaps> off_{}, offT_{};
     double F_ = 48000, gap_ = 384;
     double lagLin_ = 0.36, lagRest_ = 0.64, lagExp_ = 1.65;
     int count_ = 0;
@@ -62,7 +70,9 @@ public:
         std::array<bool, kModes> active{};
         std::array<double, kModes> f{}, T{};
     };
-    Coefs compute(const CartControls& c) const;
+    Coefs compute(const CartControls& c, double detuneCents = 0.0) const;
+    // Movement: L modes `cents` flat, R modes sharp, same decay and excitation. 0: one shared set of modes.
+    void setSpread(double cents) { spread_ = cents; }
     double kneeEngagements() const { return kneeCount_; }
     // Linear (pre-knee) diagnostic.
     void setKnee(bool on) { knee_ = on; }
@@ -76,6 +86,9 @@ private:
     double F_ = 48000;
     int count_ = 0;
     Coefs a_{}, b_{};
+    Coefs aR_{}, bR_{};              // R modes, only while spread
+    double spread_ = 0.0;
+    bool split_ = false, ramp2_ = false;
     std::array<std::complex<double>, kModes> zL_{}, zR_{};
     double kneeCount_ = 0;
     bool knee_ = true;
@@ -99,8 +112,12 @@ public:
     bool pending() const { return pending_; }
     double lastSpeed() const { return lastSpeed_; }
     double unityWeight(const CartControls& c) const { return 1.0 - smoothstep01(c.p0 / 100.0 / 0.05); }
+    // Movement: the two ears read q times Scale apart, closing to nothing at each turn-round. 0: one shared read.
+    void setSpread(double q) { spread_ = q; }
 private:
     double F_ = 48000;
+    double spread_ = 0.0, prevLag_[2] = {32.0, 32.0};
+    bool havePrev_ = false;
     int64_t L_ = 0, age_ = 0;
     double a_ = 0, s_ = 0, depthCurve_ = 0;
     bool pending_ = false;
@@ -108,10 +125,36 @@ private:
 };
 
 // ------------------------------------------------------------------------------------------
+// Grain continuity (v0.4.0). Overlapping grains read the same past from different distances; on a held note their phases
+// are random against each other and cancel. At launch the new grain may start a few milliseconds earlier or later, where
+// it continues the waveform of the grain before it (waveform-similarity search, Verhelst and Roelands 1993). Only past
+// samples are read; the choice is kept for the life of the grain. Off for LOOP and the older sounds.
+struct GrainAlign {
+    enum Mode : uint8_t { Off = 0, Short = 1, Long = 2, LongFull = 3 };   // LongFull: no decimation, the quality reference
+    Mode mode = Off;
+    bool toBase = false;          // compare with the direct echo instead of the preceding grain (bench)
+    bool pitched = false;         // also at a held pitch other than 0 (both grains then run at the same rate)
+    double minCorr = 0.75, minGain = 0.10, penalty = 0.05, halfCorr = 0.60;
+    double floorDb = -60.0, onsetDb = 6.0;
+};
+struct GrainMotion {
+    double pan = 0.0;             // 0: the v0.3.0 pan law; else equal-power balance depth, mirrored in pairs of grains
+    bool paired = true;
+    double rightLength = 1.0;     // R window length relative to L (splice experiment, bench)
+};
+// Bench probe of one output sample.
+struct GrainProbe { double weight = 0, net[3] = {0, 0, 0}, sum[3] = {0, 0, 0}; };   // L, R, mono
+
 class Grain {
 public:
-    static constexpr int kPerCohort = 4;
-    void prepare(double F) { F_ = F; }
+    static constexpr int kPerCohort = 5;   // four in use; the fifth only for a longer R window
+    void prepare(double F);
+    void setAlign(const GrainAlign& a) { al_ = a; }
+    void setMotion(const GrainMotion& m) { mo_ = m; }
+    void enableProbe(bool on) { probeOn_ = on; }
+    const GrainProbe& probe() const { return probe_; }
+    uint64_t alignTried() const { return tried_; }
+    uint64_t alignTaken() const { return taken_; }
     // scatter offset law: legacy S*S; updated S*(lin + (1-lin)*S)
     void setScatterLaw(bool updated, double lin) { scatterNew_ = updated; scatterLin_ = lin; }
     void reset(const CartControls& c);
@@ -129,6 +172,7 @@ private:
         int64_t birth = 0; // absolute index at which age = 0
         double lag0 = 0, rate = 1, gl = 1, gr = 1;
         int L = 4;
+        int R = 4;         // R window length (== L but for the splice experiment)
     };
     struct Cohort {
         std::array<G, kPerCohort> g{};
@@ -137,11 +181,17 @@ private:
         int64_t nextLaunch = 0;
         XorShift32 rng;
         bool on = false;
+        int last = -1;        // slot of the preceding launch
+        int run = 0;          // launches in a row at this rate
+        double pairV = 0.0;   // pan draw of the first grain of a pair
+        bool second = false;
     };
     int roundedLength(double ms) const;
-    void launch(Cohort& co, int64_t birth, double pitchSt, double scatter);
+    void launch(Cohort& co, int64_t birth, double pitchSt, double scatter, const SlotHistory* h);
+    int64_t searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life);
     void startCohort(Cohort& co, int L, int64_t now, double pitchSt, double scatter, bool prerollZero);
     double cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR);
+    double cohortOutSplice(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR);
 
     double F_ = 48000;
     std::array<Cohort, 2> co_{};
@@ -153,6 +203,12 @@ private:
     bool scatterNew_ = false;
     double scatterLin_ = 0.6;
     uint64_t launches_ = 0;
+    GrainAlign al_{};
+    GrainMotion mo_{};
+    GrainProbe probe_{};
+    bool probeOn_ = false;
+    uint64_t tried_ = 0, taken_ = 0;
+    std::vector<float> ref_, cand_, refD_, candD_;   // search scratch, allocated in prepare()
 };
 
 inline constexpr std::array<double, 5> kLoopTrim{1.0, 0.72, 0.84, 0.88, 0.82};

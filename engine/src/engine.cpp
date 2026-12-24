@@ -22,6 +22,7 @@ SoundMode& Engine::defaultSound() {
 }
 
 Engine::Engine(SoundMode sound) : sound_(sound), snapSound_(sound) {
+    ga_.mode = GrainAlign::Long;
     for (int i = 0; i < kNumParams; ++i) {
         const auto& d = desc(i);
         norm_[static_cast<size_t>(i)] = defaultNormalized(d);
@@ -45,6 +46,8 @@ bool Engine::prepare(const PrepareSpec& spec) {
     tapeR_.allocate(C);
     slotHist_.allocate(static_cast<int>(std::ceil(0.55 * F_)) + 128);
     transport_.prepare(F_);
+    split_.prepare(F_, std::min(4.0 * F_, static_cast<double>(C) - 64.0));
+    kTrim_ = std::exp(-1.0 / (0.010 * F_));
     transport_.setDriftScale(dc_.driftScale);
     recL_.prepare(F_);
     recR_.prepare(F_);
@@ -108,6 +111,7 @@ void Engine::setDiagnostics(const DiagnosticConfig& d) {
     pitch_.setIdentity(d.pitchIdentity);
     pitch_.setTransientBlend(d.pitchTransientBlend);
     resonance_.setKnee(d.resonanceKnee);
+    applyPost(true);
 }
 
 void Engine::setParamNormalized(uint32_t id, double value) {
@@ -150,7 +154,103 @@ void Engine::snapControls() {
     hcW_ = hcFrom_ = hcTo_ = (norm_[static_cast<size_t>(iHc)] >= 1.0) ? 0.0 : 1.0;
     lcProg_ = hcProg_ = 1.0;
     lcHz_ = hcHz_ = -1.0;
+    retire_ = false;
     dirty_ = true;
+}
+
+// ---- v0.4.0: Output Only treatments and the audible split ----------------------------------------------------------
+double Engine::splitWish() const {
+    if (sound_ != SoundMode::Space || !dc_.split || retire_ || mode_ != Mode::Single || !postRoute()) return 0.0;
+    return space_.splitMs * F_ / 1000.0;
+}
+
+bool Engine::postExtras() const {
+    return split_.on() || (sounding_ >= 0 && postOn_ && (moveW_ > 0.0 || (sounding_ == static_cast<int>(Cartridge::Grain) && dc_.grainAlign && ga_.mode != GrainAlign::Off)));
+}
+
+void Engine::applyPost(bool force) noexcept {
+    const bool post = sound_ == SoundMode::Space && postRoute();
+    if (!force && post == postOn_ && moveW_ == moveGiven_) return;
+    postOn_ = post;
+    moveGiven_ = moveW_;
+    const double mw = post ? moveW_ : 0.0;
+    GrainAlign a = ga_;
+    if (!post || !dc_.grainAlign) a.mode = GrainAlign::Off;
+    grain_.setAlign(a);
+    GrainMotion g;
+    if (mw > 0.0) { g.pan = mw * mv_.grainPan; g.paired = mv_.grainPaired; g.rightLength = mv_.grainRight; }
+    grain_.setMotion(g);
+    ripple_.setSpread(mw * mv_.rippleQ);
+    resonance_.setSpread(mw * mv_.resCents);
+    fold_.setSpread(mw * mv_.foldQ);
+}
+
+void Engine::setSpace(const SpaceSettings& s) noexcept {
+    if (sound_ != SoundMode::Space || !s.valid()) return;
+    space_ = s;
+    if (snapPhase_ != 0 && snapSound_ == SoundMode::Space) snapSpace_ = s;   // newer than the pending preset
+}
+
+// Histories are empty: the settings hold from the first sample, no glide.
+void Engine::hardSpace() noexcept {
+    const bool on = sound_ == SoundMode::Space;
+    moveW_ = on && dc_.movement && space_.movement ? 1.0 : 0.0;
+    applyPost(true);
+    lawW_ = on && dc_.mixLaw && space_.calibrated ? 1.0 : 0.0;
+    trimG_ = trimTo_ = on && dc_.mixLaw ? dbToGain(space_.trimDb) : 1.0;
+    split_.hard(splitWish(), splitGuard());
+    splitL_.reset();
+    splitR_.reset();
+}
+
+// One branch of the split pair, before the playback EQ. cL, cR: the centred read at the same instant, used as it is
+// when the branch has no offset.
+void Engine::readSplit(const SplitPath::Branch& cb, double cL, double cR, double& l, double& r) const {
+    SplitPath::Branch& b = const_cast<SplitPath::Branch&>(cb);
+    const HeadState* h[2] = {&transport_.head(0), &transport_.head(1)};
+    const double span = split_.span(b.req, b.guard, h[0]->D, h[1]->D);
+    const auto& T = SincTable::instance();
+    float k[SincTable::kTaps];
+    for (int e = 0; e < 2; ++e) {
+        const double side = (e == 0 ? -0.5 : 0.5) * span, age = h[e]->D - 64.0 + side;
+        const double v = b.fresh ? h[e]->speed : 1.0 - (age - b.prev[e]);
+        b.prev[e] = age;
+        double& out = e == 0 ? l : r;
+        if (span <= 0.0) { out = e == 0 ? cL : cR; continue; }
+        const ReadPos p = splitPosition(tapeL_.writeIndex(), age);
+        T.kernel(p.mu, SincTable::cutoffForSpeed(v), k);
+        out = T.read(e == 0 ? tapeL_ : tapeR_, p.i, p.mu, k);
+    }
+    b.fresh = false;
+}
+
+// The same pair for Pitch, which reads P samples ahead. eL, eR come in as the centred early reads.
+void Engine::readEarlySplit(int P, double& eL, double& eR) {
+    const HeadState* h[2] = {&transport_.head(0), &transport_.head(1)};
+    const auto& T = SincTable::instance();
+    float k[SincTable::kTaps];
+    double out[2] = {eL, eR};
+    const int branches = split_.fading() ? 2 : 1;
+    for (int n = 0; n < branches; ++n) {
+        SplitPath::Branch& b = n == 0 ? split_.current() : split_.next();
+        const double span = split_.span(b.req, 96.0 + P, h[0]->D, h[1]->D);
+        for (int e = 0; e < 2; ++e) {
+            const double age = std::max(h[e]->D - 64.0 - P, 32.0) + (e == 0 ? -0.5 : 0.5) * span;
+            const double v = b.freshEarly ? 1.0 : 1.0 - (age - b.prevEarly[e]);
+            b.prevEarly[e] = age;
+            double x = e == 0 ? eL : eR;
+            if (span > 0.0) {
+                const ReadPos p = splitPosition(tapeL_.writeIndex(), age);
+                T.kernel(p.mu, SincTable::cutoffForSpeed(v), k);
+                x = T.read(e == 0 ? tapeL_ : tapeR_, p.i, p.mu, k);
+            }
+            if (n == 0) out[e] = x;
+            else out[e] += split_.weight() * (x - out[e]);
+        }
+        b.freshEarly = false;
+    }
+    eL = out[0];
+    eR = out[1];
 }
 
 double Engine::timeTargetMs(int ch, bool& limited) const {
@@ -202,16 +302,18 @@ void Engine::reset(ResetReason why) noexcept {
     prevEarlyL_ = prevEarlyR_ = 0.0;
     // slot: cold start with the selected cartridge already sounding (no warm-up, zero history)
     pitch_.reset();
-    const int d = desiredCartridge();
     sounding_ = -1;
     xs_ = XState::Idle;
     xf_ = 0.0;
+    hardSpace();
+    const int d = desiredCartridge();
     if (d >= 0) startCartridge(d, true);
     diag_ = Diagnostics{};
     freshReset_ = true;
 }
 
 int Engine::desiredCartridge() const {
+    if (retire_) return -1;   // the slot fades to the echo itself and restarts centred
     const bool on = stepIndex(desc(iProc), norm_[static_cast<size_t>(iProc)]) != 0;
     if (!on) return -1;
     return stepIndex(desc(iCart), norm_[static_cast<size_t>(iCart)]);
@@ -373,7 +475,12 @@ void Engine::updateTargets() {
         if (d.tauSeconds <= 0.0) continue;
         sm_[static_cast<size_t>(i)].target = physOrLog(d, norm_[static_cast<size_t>(i)], logDomain_[static_cast<size_t>(i)]);
     }
-    const Mode m = static_cast<Mode>(stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]));
+    Mode m = static_cast<Mode>(stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]));
+    double route = static_cast<double>(stepIndex(desc(iRoute), norm_[static_cast<size_t>(iRoute)]));
+    // Another mode, or IN FEEDBACK, is let in only after everything Output Only has been faded out and forgotten
+    // (about 30 ms); the values themselves are taken at once.
+    retire_ = ((m != Mode::Single && m != mode_ && split_.on()) || (route != 0.0 && routeTo_ == 0.0 && postExtras()));
+    if (retire_) { m = mode_; route = routeTo_; }
     if (m != mode_) {
         mode_ = m;
         inj0_ = inj_;
@@ -385,7 +492,7 @@ void Engine::updateTargets() {
     auto retarget = [](double cur, double to, double& from, double& tgt, double& prog) {
         if (to != tgt) { from = cur; tgt = to; prog = 0.0; }
     };
-    retarget(routeW_, static_cast<double>(stepIndex(desc(iRoute), norm_[static_cast<size_t>(iRoute)])), routeFrom_, routeTo_, routeProg_);
+    retarget(routeW_, route, routeFrom_, routeTo_, routeProg_);
     retarget(bypassW_, static_cast<double>(stepIndex(desc(iBypass), norm_[static_cast<size_t>(iBypass)])), bypassFrom_, bypassTo_, bypassProg_);
     retarget(lcW_, norm_[static_cast<size_t>(iLc)] <= 0.0 ? 0.0 : 1.0, lcFrom_, lcTo_, lcProg_);
     retarget(hcW_, norm_[static_cast<size_t>(iHc)] >= 1.0 ? 0.0 : 1.0, hcFrom_, hcTo_, hcProg_);
@@ -428,6 +535,9 @@ void Engine::clearWet() {
     earlyL_.reset();
     earlyR_.reset();
     width_.reset();
+    split_.hard(splitWish(), splitGuard());
+    splitL_.reset();
+    splitR_.reset();
     eb_.e = er_.e = 0.0;
     energyF_ = 1.0;
     pitch_.reset();
@@ -443,8 +553,9 @@ void Engine::clearWet() {
     }
 }
 
-void Engine::requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound) noexcept {
+void Engine::requestSnapshot(const std::array<double, kNumParams>& norm, SoundMode sound, const SpaceSettings& space) noexcept {
     snapSound_ = sound;
+    snapSpace_ = (sound == SoundMode::Space && space.valid()) ? space : SpaceSettings{};
     for (int i = 0; i < kNumParams; ++i) {
         const double v = norm[static_cast<size_t>(i)];
         snap_[static_cast<size_t>(i)] = std::isfinite(v) ? clampd(v, 0.0, 1.0) : norm_[static_cast<size_t>(i)];
@@ -469,6 +580,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             snapGain_ = 0.0;
             norm_ = snap_;
             if (snapSound_ != sound_) { sound_ = snapSound_; applySound(); }
+            space_ = snapSpace_;
             snapControls();
             clearWet();
             bool lim;
@@ -476,6 +588,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             sounding_ = -1;
             xs_ = XState::Idle;
             xf_ = 0.0;
+            hardSpace();
             const int d = desiredCartridge();
             if (d >= 0) startCartridge(d, true);
             snapPhase_ = 0;
@@ -507,7 +620,39 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
 
     const bool inputActive = std::fabs(xL) > 1e-7 || std::fabs(xR) > 1e-7;
     const double duckG = ducker_.tick(xL, xR, duck);
+    if (retire_ && !split_.on() && sounding_ < 0) { retire_ = false; updateTargets(); }   // the way is clear
     tickSlot();
+    const bool spaceSound = sound_ == SoundMode::Space;
+    if (spaceSound || postOn_) {
+        const double mt = spaceSound && dc_.movement && space_.movement ? 1.0 : 0.0, inc = 1.0 / (0.020 * F_);
+        moveW_ = mt > moveW_ ? std::min(mt, moveW_ + inc) : std::max(mt, moveW_ - inc);
+        applyPost(false);
+    }
+    // dry and wet gains: linear on every older sound
+    double dryG = 1.0 - mix, wetG = mix;
+    if (spaceSound) {
+        const double lt = dc_.mixLaw && space_.calibrated ? 1.0 : 0.0, inc = 1.0 / (0.020 * F_);
+        lawW_ = lt > lawW_ ? std::min(lt, lawW_ + inc) : std::max(lt, lawW_ - inc);
+        trimTo_ = dc_.mixLaw && space_.trimDb != 0.0 ? (space_.trimDb == trimDbAt_ ? trimLinAt_ : (trimDbAt_ = space_.trimDb, trimLinAt_ = dbToGain(space_.trimDb))) : 1.0;
+        if (trimG_ != trimTo_) {
+            trimG_ = trimTo_ + kTrim_ * (trimG_ - trimTo_);
+            if (std::fabs(trimG_ - trimTo_) < 1e-7) trimG_ = trimTo_;
+        }
+        if (lawW_ > 0.0) {
+            if (mix != mixAt_ || lawW_ != lawAt_) {
+                mixAt_ = mix;
+                lawAt_ = lawW_;
+                mg_ = mixGains(mix, true);
+                if (lawW_ < 1.0) {
+                    const double b = raisedCos(lawW_);
+                    mg_ = {dryG + b * (mg_.dry - dryG), wetG + b * (mg_.wet - wetG)};
+                }
+            }
+            dryG = mg_.dry;
+            wetG = mg_.wet;
+        }
+        wetG *= trimG_;
+    }
 
     // gate new input into the wet graph during host bypass
     const double gin = 1.0 - bypassW_;
@@ -519,11 +664,13 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
         } else {
             // natural quiet: wet graph is logically empty, dry stays exact
             double outL = xL, outR = xR;
-            if (mix > 0.0) { outL = (1.0 - mix) * xL; outR = (1.0 - mix) * xR; }
+            if (mix > 0.0) { outL = dryG * xL; outR = dryG * xR; }
             if (bypassW_ >= 1.0) { outL = xL; outR = xR; }
             else if (bypassW_ > 0.0) { outL += bypassW_ * (xL - outL); outR += bypassW_ * (xR - outR); }
             oL = outL;
             oR = outR;
+            // nothing is on the tape: the split follows without a transition
+            if (spaceSound) { split_.hard(splitWish(), splitGuard()); splitL_.reset(); splitR_.reset(); }
             if (xs_ == XState::Warm && warmLeft_ > 0) {}
             return;
         }
@@ -547,6 +694,8 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
         T.kernel(pr.mu, SincTable::cutoffForSpeed(hR.speed), kr);
         bR = T.read(tapeR_, pr.i, pr.mu, kr);
     }
+    const double rawL = bL, rawR = bR;
+    if (spaceSound && split_.tick(splitWish(), splitGuard())) { splitL_ = playL_; splitR_ = playR_; }   // starts as an exact copy
     // user cut coefficients (log-smoothed), recomputed only while moving
     const double lcHz = phys(iLc), hcHz = phys(iHc);
     if (lcHz != lcHz_) { lcHz_ = lcHz; kLc_ = FirstOrder::kFor(lcHz, F_); }
@@ -556,23 +705,42 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     bL = playL_.tick(bL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
     bR = playR_.tick(bR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
 
-    // ---- cartridge slot
-    double cL = bL, cR = bR;
+    // ---- the echo for the ear: b itself, or its split pair
+    double hearL = bL, hearR = bR;
+    const bool apart = split_.on();
+    if (apart) {
+        double sL, sR;
+        readSplit(split_.current(), rawL, rawR, sL, sR);
+        if (split_.fading()) {
+            double nL, nR;
+            readSplit(split_.next(), rawL, rawR, nL, nR);
+            sL += split_.weight() * (nL - sL);
+            sR += split_.weight() * (nR - sR);
+        }
+        split_.note(split_.span(split_.current().req, split_.current().guard, hL.D, hR.D));
+        hearL = splitL_.tick(sL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+        hearR = splitR_.tick(sR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
+        const double home = split_.out();
+        if (home > 0.0) { hearL += home * (bL - hearL); hearR += home * (bR - hearR); }
+    }
+
+    // ---- cartridge slot (from the audible echo; the same thing unless split)
+    double cL = hearL, cR = hearR;
     double effAmt = 0.0;
     double unityW = 0.0;
     double pitchFloorMs = 0.0;
     const bool updated = updatedCartridges(sound_);
-    const bool studio = sound_ == SoundMode::Studio;
+    const bool studio = studioFamily(sound_);
     const bool studioTone = studio && dc_.record != RecordModel::FirPairOnly;   // the timing diagnostic has no tone stages
     double trim = 1.0, blendGain = 1.0;
     if (sounding_ >= 0) {
-        slotHist_.write(static_cast<float>(bL), static_cast<float>(bR));
+        slotHist_.write(static_cast<float>(hearL), static_cast<float>(hearR));
         const CartControls k = cartControls(sounding_);
         switch (static_cast<Cartridge>(sounding_)) {
-        case Cartridge::Ripple: ripple_.tick(slotHist_, bL, bR, k, cL, cR); break;
-        case Cartridge::Resonance: resonance_.tick(bL, bR, k, cL, cR); break;
-        case Cartridge::Fold: fold_.tick(slotHist_, bL, bR, k, cL, cR); unityW = fold_.unityWeight(k); break;
-        case Cartridge::Grain: grain_.tick(slotHist_, bL, bR, k, cL, cR); unityW = grain_.unityWeight(k); break;
+        case Cartridge::Ripple: ripple_.tick(slotHist_, hearL, hearR, k, cL, cR); break;
+        case Cartridge::Resonance: resonance_.tick(hearL, hearR, k, cL, cR); break;
+        case Cartridge::Fold: fold_.tick(slotHist_, hearL, hearR, k, cL, cR); unityW = fold_.unityWeight(k); break;
+        case Cartridge::Grain: grain_.tick(slotHist_, hearL, hearR, k, cL, cR); unityW = grain_.unityWeight(k); break;
         case Cartridge::Pitch: {
             const int P = pitch_.P();
             const double dEL = std::max(hL.D - 64.0 - P, 32.0);
@@ -586,6 +754,7 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             const ReadPos er = splitPosition(n, dER);
             T.kernel(er.mu, SincTable::cutoffForSpeed(vER), kr);
             double eR = T.read(tapeR_, er.i, er.mu, kr);
+            if (apart) readEarlySplit(P, eL, eR);
             eL = earlyL_.tick(eL, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
             eR = earlyR_.tick(eR, kLpFix_, kHpFix_, kLc_, wLc, kHc_, wHc, dc_.playbackFixedFilters);
             const double st = k.p0 + k.p1 / 100.0;
@@ -596,8 +765,8 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
             const double ut = (k.p0 == 0.0 && k.p1 == 0.0) ? 1.0 : 0.0;
             const double inc = 1.0 / (0.012 * F_);
             unitySmooth_ = ut > unitySmooth_ ? std::min(ut, unitySmooth_ + inc) : std::max(ut, unitySmooth_ - inc);
-            if (unitySmooth_ >= 1.0) { cL = bL; cR = bR; }
-            else { cL = pL + unitySmooth_ * (bL - pL); cR = pR + unitySmooth_ * (bR - pR); }
+            if (unitySmooth_ >= 1.0) { cL = hearL; cR = hearR; }
+            else { cL = pL + unitySmooth_ * (hearL - pL); cR = pR + unitySmooth_ * (hearR - pR); }
             unityW = unitySmooth_;
             const double floorS = P + 96.0;
             pitchFloorMs = std::max(std::max(hL.D, hR.D), floorS) * 1000.0 / F_;
@@ -626,11 +795,12 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     if (updated) {
         // The trim is for the ear only: the recirculating path takes the untrimmed cartridge, so a loudness correction
         // cannot accumulate from pass to pass.
-        aL = blendGain * (bL + effAmt * (trim * cL - bL));
-        aR = blendGain * (bR + effAmt * (trim * cR - bR));
+        aL = blendGain * (hearL + effAmt * (trim * cL - hearL));
+        aR = blendGain * (hearR + effAmt * (trim * cR - hearR));
         const double w = routeW_ * effAmt, tr = vc_.separatedReturn ? 1.0 : trim;
         rL = bL + w * (tr * cL - bL);
         rR = bR + w * (tr * cR - bR);
+        if (apart) { rL = bL; rR = bR; }   // Output Only: the return is the centred echo, whatever the ear hears
     } else {
         aL = bL + effAmt * (cL - bL);
         aR = bR + effAmt * (cR - bR);
@@ -715,8 +885,8 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
 
     double outL = xL, outR = xR;
     if (mix > 0.0) {
-        outL = (1.0 - mix) * xL + mix * wL;
-        outR = (1.0 - mix) * xR + mix * wR;
+        outL = dryG * xL + wetG * wL;
+        outR = dryG * xR + wetG * wR;
     }
     if (bypassW_ >= 1.0) { outL = xL; outR = xR; }
     else if (bypassW_ > 0.0) { outL += bypassW_ * (xL - outL); outR += bypassW_ * (xR - outR); }
@@ -854,6 +1024,13 @@ Telemetry Engine::telemetry() const {
     t.limitL = diag_.syncLimitedL;
     t.limitR = diag_.syncLimitedR;
     t.pitchMinTime = diag_.pitchMinTime;
+    if (sound_ == SoundMode::Space && space_.splitMs > 0.0) {
+        t.splitMs = split_.on() ? split_.effective() * 1000.0 / F_ : 0.0;
+        t.splitNote = static_cast<uint8_t>(mode_ != Mode::Single || (retire_ && stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]) != 0) ? SplitNote::NeedsSingle
+                                           : routeTo_ != 0.0 || retire_ ? SplitNote::NeedsOutputOnly
+                                           : t.splitMs <= 0.0 ? SplitNote::TooShort
+                                           : t.splitMs < space_.splitMs - 0.01 ? SplitNote::Limited : SplitNote::Active);
+    }
     t.pitchNominalMs = std::max(transport_.head(0).D, static_cast<double>(pitch_.P() + 96)) * 1000.0 / F_;
     return t;
 }

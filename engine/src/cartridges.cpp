@@ -1,4 +1,7 @@
 #include "ninaivu/cartridges.hpp"
+#include "ninaivu/simd.hpp"
+#include <algorithm>
+#include <cstdlib>
 
 namespace nnv {
 
@@ -31,8 +34,30 @@ void Ripple::reset(const CartControls& c) {
     w_ = w0_ = w1_;
     k_ = k0_ = k1_;
     count_ = 0;
+    offT_.fill(0.0);
+    if (spread_ != 0.0) offsetTargets(c);
+    off_ = offT_;
     for (auto& f : lpL_) f.reset();
     for (auto& f : lpR_) f.reset();
+}
+
+void Ripple::offsetTargets(const CartControls& c) {
+    offT_.fill(0.0);
+    if (spread_ == 0.0) return;
+    const double d = 3.0 + 9.0 * clampd(c.p1 / 100.0, 0.0, 1.0);
+    const int n = std::min(kTaps, static_cast<int>(std::ceil(d)));   // sounding taps
+    const double want = spread_ * c.p0 * F_ / 1000.0;
+    const double room = 0.55 * F_;                                    // slot history
+    for (int j = (n + 1) / 2; j + 1 < n; j += 2) {                    // pairs in the later half, by age
+        double lim = want;
+        for (int i : {j, j + 1}) {
+            lim = std::min(lim, 0.5 * (lagT_[static_cast<size_t>(i)] - lagT_[static_cast<size_t>(i - 1)]));
+            lim = std::min({lim, lagT_[static_cast<size_t>(i)] - 3.0, room - lagT_[static_cast<size_t>(i)]});
+        }
+        lim = std::max(0.0, lim);
+        offT_[static_cast<size_t>(j)] = lim;
+        offT_[static_cast<size_t>(j + 1)] = -lim;
+    }
 }
 
 void Ripple::tick(const SlotHistory& h, double bL, double bR, const CartControls& c, double& oL, double& oR) {
@@ -40,6 +65,7 @@ void Ripple::tick(const SlotHistory& h, double bL, double bR, const CartControls
         w0_ = w1_;
         k0_ = k1_;
         targets(c, lagT_, w1_, k1_);
+        offsetTargets(c);
     }
     const double t = static_cast<double>(count_ + 1) / kUpdate;
     if (++count_ == kUpdate) count_ = 0;
@@ -55,9 +81,21 @@ void Ripple::tick(const SlotHistory& h, double bL, double bR, const CartControls
             lag_[j] += 0.5 * std::tanh(err / gap_);
             if (std::fabs(lagT_[j] - lag_[j]) < 1e-6) lag_[j] = lagT_[j];
         }
-        const ReadPos rp = splitPosition(n, lag_[j]);
-        const double xl = h.L.cubic(rp.i, rp.mu);
-        const double xr = h.R.cubic(rp.i, rp.mu);
+        if (offT_[j] != off_[j]) {   // the same bounded law, so a changing offset is a glide and never a jump
+            off_[j] += 0.25 * std::tanh((offT_[j] - off_[j]) / gap_);
+            if (std::fabs(offT_[j] - off_[j]) < 1e-6) off_[j] = offT_[j];
+        }
+        double xl, xr;
+        if (off_[j] == 0.0) {
+            const ReadPos rp = splitPosition(n, lag_[j]);
+            xl = h.L.cubic(rp.i, rp.mu);
+            xr = h.R.cubic(rp.i, rp.mu);
+        } else {
+            const ReadPos pl = splitPosition(n, std::max(3.0, lag_[j] - off_[j]));
+            const ReadPos pr = splitPosition(n, std::max(3.0, lag_[j] + off_[j]));
+            xl = h.L.cubic(pl.i, pl.mu);
+            xr = h.R.cubic(pr.i, pr.mu);
+        }
         sL += w_[j] * lpL_[j].lowpass(xl, k_[j]);
         sR += w_[j] * lpR_[j].lowpass(xr, k_[j]);
     }
@@ -66,10 +104,10 @@ void Ripple::tick(const SlotHistory& h, double bL, double bR, const CartControls
 }
 
 // =========================== Resonance §07.2 ===========================
-Resonance::Coefs Resonance::compute(const CartControls& c) const {
+Resonance::Coefs Resonance::compute(const CartControls& c, double cents) const {
     Coefs k{};
     const double tune = c.p0, decay = c.p1, m = clampd(c.p2 / 100.0, 0.0, 1.0);
-    const double f0 = 440.0 * std::pow(2.0, (tune - 69.0) / 12.0);
+    const double f0 = 440.0 * std::pow(2.0, (tune - 69.0 + cents / 100.0) / 12.0);
     double vsum2 = 0.0;
     for (int j = 1; j <= kModes; ++j) {
         const int i = j - 1;
@@ -96,6 +134,8 @@ Resonance::Coefs Resonance::compute(const CartControls& c) const {
 
 void Resonance::reset(const CartControls& c) {
     a_ = b_ = compute(c);
+    split_ = ramp2_ = spread_ != 0.0;
+    if (split_) { a_ = b_ = compute(c, -spread_); aR_ = bR_ = compute(c, spread_); }
     zL_.fill({0.0, 0.0});
     zR_.fill({0.0, 0.0});
     count_ = 0;
@@ -108,7 +148,14 @@ void Resonance::reset(const CartControls& c) {
 void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, double& oR) {
     if (count_ == 0) {
         a_ = b_;
-        b_ = compute(c);
+        if (spread_ == 0.0 && !split_) b_ = compute(c);
+        else {
+            aR_ = split_ ? bR_ : a_;
+            b_ = compute(c, -spread_);
+            bR_ = compute(c, spread_);
+            split_ = spread_ != 0.0;   // this ramp still runs apart; the next one starts from equal modes
+            ramp2_ = true;
+        }
         if (cap_ > 0.0) { refRelA_ = refRelB_; refRelB_ = refRelease(c); }
     }
     const double t = static_cast<double>(count_ + 1) / kUpdate;
@@ -124,10 +171,17 @@ void Resonance::tick(double bL, double bR, const CartControls& c, double& oL, do
         const double g = a_.active[i] ? a_.g[i] + t * (b_.g[i] - a_.g[i]) : b_.g[i];
         const double v = a_.active[i] ? a_.v[i] + t * (b_.v[i] - a_.v[i]) : b_.v[i];
         zL_[i] = p * zL_[i] + g * bL;
-        zR_[i] = p * zR_[i] + g * bR;
+        if (ramp2_) {
+            // each ear its own pole; level and excitation from its own (equal) decay
+            const bool on = aR_.active[i] && bR_.active[i];
+            const std::complex<double> pr = on ? aR_.p[i] + t * (bR_.p[i] - aR_.p[i]) : p;
+            const double gr = on ? aR_.g[i] + t * (bR_.g[i] - aR_.g[i]) : g;
+            zR_[i] = pr * zR_[i] + gr * bR;
+        } else zR_[i] = p * zR_[i] + g * bR;
         sL += v * zL_[i].real();
         sR += v * zR_[i].real();
     }
+    if (ramp2_ && count_ == 0 && !split_ && spread_ == 0.0) ramp2_ = false;
     if (knee_) {
         // Linked soft knee (threshold .65, asymptote 1.25) evaluated on an instant-attack, 80 ms release
         // peak envelope: output peak stays below 1.25 without squaring sustained resonances.
@@ -169,6 +223,7 @@ void Fold::reset() {
     a_ = s_ = 0;
     pending_ = false;
     lastSpeed_ = 1.0;
+    havePrev_ = false;
 }
 
 void Fold::tick(const SlotHistory& hist, double bL, double bR, const CartControls& c, double& oL, double& oR) {
@@ -194,16 +249,174 @@ void Fold::tick(const SlotHistory& hist, double bL, double bR, const CartControl
     if (blend <= 0.0) { oL = bL; oR = bR; return; }
     const auto& T = SincTable::instance();
     float k[SincTable::kTaps];
-    const ReadPos rp = splitPosition(hist.now(), lag);
-    T.kernel(rp.mu, SincTable::cutoffForSpeed(v), k);
-    const double cL = T.read(hist.L, rp.i, rp.mu, k);
-    const double cR = T.read(hist.R, rp.i, rp.mu, k);
+    double cL, cR;
+    if (spread_ == 0.0) {
+        const ReadPos rp = splitPosition(hist.now(), lag);
+        T.kernel(rp.mu, SincTable::cutoffForSpeed(v), k);
+        cL = T.read(hist.L, rp.i, rp.mu, k);
+        cR = T.read(hist.R, rp.i, rp.mu, k);
+        havePrev_ = false;
+    } else {
+        // the offset opens and closes over 5 ms at the turn-round and never reaches past the newest sample:
+        // m x / sqrt(x^2 + m^2) is the smooth minimum of the wish x and the room m
+        const double age = static_cast<double>(age_ - 1), edge = 0.005 * F_;
+        const double wish = spread_ * static_cast<double>(L_) * raisedCos(age / edge) * raisedCos((static_cast<double>(L_) - age) / edge);
+        const double room = std::max(0.0, std::min(lag - 32.0, 0.55 * F_ - lag));
+        const double off = (wish > 0.0 && room > 0.0) ? wish * room / std::sqrt(wish * wish + room * room) : 0.0;
+        double out[2];
+        for (int e = 0; e < 2; ++e) {
+            const double l = lag + (e == 0 ? -off : off);
+            const double sp = havePrev_ ? 1.0 - (l - prevLag_[e]) : v;
+            prevLag_[e] = l;
+            const ReadPos rp = splitPosition(hist.now(), l);
+            T.kernel(rp.mu, SincTable::cutoffForSpeed(sp), k);
+            out[e] = T.read(e == 0 ? hist.L : hist.R, rp.i, rp.mu, k);
+        }
+        havePrev_ = true;
+        cL = out[0];
+        cR = out[1];
+    }
     if (blend >= 1.0) { oL = cL; oR = cR; return; }
     oL = bL + blend * (cL - bL);
     oR = bR + blend * (cR - bR);
 }
 
 // =========================== Grain §08.2 ===========================
+void Grain::prepare(double F) {
+    F_ = F;
+    const size_t L = static_cast<size_t>(std::lround(0.008 * F)), R = static_cast<size_t>(std::lround(0.007 * F));
+    ref_.assign(L + 64, 0.0f);
+    cand_.assign(2 * R + L + static_cast<size_t>(0.010 * F) + 64, 0.0f);
+    refD_.assign(L + 64, 0.0f);
+    candD_.assign(2 * R + L + 64, 0.0f);
+}
+
+namespace {
+// n contiguous samples of one or both channels: which 0 mid, 1 left, 2 right. False if any is missing.
+bool copyGuide(const SlotHistory& h, int64_t start, int n, int which, float* out) {
+    for (int i = 0; i < n;) {
+        const int m = std::min(History::kGuard, n - i);
+        const float* l = h.L.span(start + i, m);
+        const float* r = h.R.span(start + i, m);
+        if (!l || !r) return false;
+        if (which == 0) for (int j = 0; j < m; ++j) out[i + j] = 0.5f * (l[j] + r[j]);
+        else std::copy(which == 1 ? l : r, (which == 1 ? l : r) + m, out + i);
+        i += m;
+    }
+    return true;
+}
+double energy(const float* x, int n) { return static_cast<double>(dot(x, x, n)); }
+} // namespace
+
+// Best start for a grain that would read from n - d, so that it continues the sound ending at n - dRef. Returns the
+// extra distance j (0: keep the drawn position).
+int64_t Grain::searchOffset(const SlotHistory& h, int64_t n, int64_t dRef, int64_t d, double rate, int life) {
+    const bool lng = al_.mode != GrainAlign::Short;
+    const int q = al_.mode == GrainAlign::LongFull ? 1 : std::max(1, static_cast<int>(std::lround(F_ / 48000.0)));
+    // window, reach and coarse step in whole decimated samples, so every rate searches the same milliseconds
+    const double Fd = F_ / q;
+    const int Ld = static_cast<int>(std::lround((lng ? 0.008 : 0.002) * Fd)), Rd = static_cast<int>(std::lround((lng ? 0.007 : 0.0015) * Fd));
+    const int step = std::max(1, static_cast<int>(std::lround((lng ? 0.0005 : 0.00025) * Fd)));
+    const int L = Ld * q, R = Rd * q;
+    // every read of the grain's life must stay inside the history
+    const double travel = (1.0 - rate) * life, lo = 32.0 - std::min(0.0, travel), hi = h.L.capacity() - 64.0 - std::max(0.0, travel);
+    const int jLo = static_cast<int>(std::max<double>(-R, std::ceil(lo - static_cast<double>(d))));
+    const int jHi = static_cast<int>(std::min<double>(R, std::floor(hi - static_cast<double>(d))));
+    if (jLo > 0 || jHi < 0) return 0;
+    // candidate j covers [n-d-j-L, n-d-j): one block holds them all, plus the 10 ms the onset check looks at
+    const int t2 = static_cast<int>(std::lround(0.002 * F_)), t8 = static_cast<int>(std::lround(0.008 * F_));
+    const int back = std::max(R + L, t2 + t8), len = back + R;
+    const int64_t c0 = n - d - back;
+    if (dRef < 0 || n - dRef - L < h.L.validFrom()) return 0;
+    if (!copyGuide(h, n - dRef - L, L, 0, ref_.data())) return 0;
+    int which = 0;
+    {
+        // mid, unless the sides cancel in it: then the louder ear, for the whole search
+        double pm = energy(ref_.data(), L);
+        double p[2];
+        for (int e = 0; e < 2; ++e) {
+            if (!copyGuide(h, n - dRef - L, L, e + 1, cand_.data())) return 0;
+            p[e] = energy(cand_.data(), L);
+        }
+        if (pm < 0.1 * 0.5 * (p[0] + p[1])) {
+            which = p[1] > p[0] ? 2 : 1;
+            if (!copyGuide(h, n - dRef - L, L, which, ref_.data())) return 0;
+        }
+    }
+    // the newest candidate samples may lie right behind the present; anything newer than n is never touched
+    const int avail = static_cast<int>(std::min<int64_t>(len, h.L.writeIndex() - c0));
+    if (avail < back || !copyGuide(h, c0, avail, which, cand_.data())) return 0;
+    const int jMin = std::max(jLo, back - avail);
+    const double floorP = std::pow(10.0, al_.floorDb / 10.0), on = std::pow(10.0, al_.onsetDb / 10.0);
+    const float* at0 = cand_.data() + back;   // sample n - d
+    if (energy(ref_.data(), L) < floorP * L || energy(at0 - L, L) < floorP * L) return 0;
+    // an attack keeps its place
+    const double pr = energy(at0 - t2, t2) / t2, pb = std::max(floorP, energy(at0 - t2 - t8, t8) / t8);
+    if (pr > on * pb) return 0;
+    if (L > t2) {
+        const double ra = energy(ref_.data() + L - t2, t2) / t2, rb = std::max(floorP, energy(ref_.data(), L - t2) / (L - t2));
+        if (ra > on * rb) return 0;
+    }
+    auto corr = [&](const float* a, const float* b, int m) {
+        return static_cast<double>(dot(a, b, m)) / std::sqrt(energy(a, m) * energy(b, m) + 1e-20);
+    };
+    struct Best { double s; int j; };
+    auto better = [](double s, int j, const Best& b) {
+        if (s != b.s) return s > b.s;
+        return std::abs(j) != std::abs(b.j) ? std::abs(j) < std::abs(b.j) : j < b.j;
+    };
+    int j = 0;
+    {
+        const float* a = ref_.data();
+        const float* b = cand_.data();
+        int m = L, bk = back;
+        if (q > 1) {
+            // average of q neighbours, then every q-th: enough low-pass for choosing a coarse place
+            const float iq = 1.0f / static_cast<float>(q);
+            for (int i = 0; i < Ld; ++i) { float s = 0; for (int k = 0; k < q; ++k) s += ref_[static_cast<size_t>(i * q + k)]; refD_[static_cast<size_t>(i)] = s * iq; }
+            bk = Ld + Rd;
+            const float* from = at0 - bk * q;
+            const int nd = std::min(bk + Rd, (avail - (back - bk * q)) / q);
+            for (int i = 0; i < nd; ++i) { float s = 0; for (int k = 0; k < q; ++k) s += from[i * q + k]; candD_[static_cast<size_t>(i)] = s * iq; }
+            a = refD_.data();
+            b = candD_.data();
+            m = Ld;
+        }
+        auto down = [&](int v) { return v >= 0 ? v / q : -((-v) / q); };   // toward zero: stays inside the limits
+        const int lo_ = std::max(down(jMin), -Rd), hi_ = std::min(down(jHi), Rd);
+        Best best{-1e9, 0};
+        auto score = [&](int jj) {
+            const double r = static_cast<double>(jj) / Rd;
+            return corr(a, b + bk - jj - m, m) - al_.penalty * r * r;
+        };
+        auto tryJ = [&](int jj) { const double s = score(jj); if (better(s, jj, best)) best = {s, jj}; };
+        for (int jj = 0; jj <= hi_; jj += step) tryJ(jj);
+        for (int jj = -step; jj >= lo_; jj -= step) tryJ(jj);
+        tryJ(lo_);
+        tryJ(hi_);
+        const int c = best.j;
+        for (int jj = std::max(lo_, c - step); jj <= std::min(hi_, c + step); ++jj) if (jj != c) tryJ(jj);
+        j = best.j * q;
+        if (q > 1) {
+            Best f{-1e9, 0};
+            for (int jj = std::max(jMin, j - q); jj <= std::min(jHi, j + q); ++jj) {
+                const double r = static_cast<double>(jj) / R, s = corr(ref_.data(), at0 - jj - L, L) - al_.penalty * r * r;
+                if (better(s, jj, f)) f = {s, jj};
+            }
+            j = f.j;
+        }
+    }
+    if (j == 0) return 0;
+    const double r0 = corr(ref_.data(), at0 - L, L), rj = corr(ref_.data(), at0 - j - L, L);
+    if (!(rj > al_.minCorr) || !(rj - r0 > al_.minGain)) return 0;
+    if (lng) {
+        // both halves must agree: a long window can score well on one loud half alone
+        const int hw = L / 2;
+        if (corr(ref_.data(), at0 - j - L, hw) < al_.halfCorr || corr(ref_.data() + hw, at0 - j - L + hw, L - hw) < al_.halfCorr) return 0;
+    }
+    return j;
+}
+
 int Grain::roundedLength(double ms) const {
     const int L = static_cast<int>(std::ceil(F_ * ms / 1000.0));
     return std::max(4, (L + 3) / 4 * 4);
@@ -215,9 +428,11 @@ double Grain::unityWeight(const CartControls& c) const {
     return 1.0 - clampd(amt / 0.01, 0.0, 1.0);
 }
 
-void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter) {
-    G& g = co.g[static_cast<size_t>(co.next)];
-    co.next = (co.next + 1) % kPerCohort;
+void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter, const SlotHistory* h) {
+    const int slot = co.next;
+    G& g = co.g[static_cast<size_t>(slot)];
+    const G before = co.last >= 0 ? co.g[static_cast<size_t>(co.last)] : G{};
+    co.next = (co.next + 1) % (mo_.rightLength > 1.0 ? 5 : 4);
     const double r = std::pow(2.0, pitchSt / 12.0);
     const double S = clampd(scatter, 0.0, 1.0);
     const double u = co.rng.uniform01();      // two draws per launch, always
@@ -232,15 +447,39 @@ void Grain::launch(Cohort& co, int64_t birth, double pitchSt, double scatter) {
     g.gl = std::sqrt(1.0 - pan);
     g.gr = std::sqrt(1.0 + pan);
     ++launches_;
+    g.R = mo_.rightLength == 1.0 ? g.L : static_cast<int>(std::lround(co.L * mo_.rightLength));
+    if (g.R > g.L) g.lag0 += std::ceil(std::max(0.0, r - 1.0) * (g.R - g.L));
+    if (mo_.pan > 0.0) {
+        // both draws are always taken, so switching movement on or off leaves the sequence of positions alone
+        const double v = (mo_.paired && co.second) ? -co.pairV : sg;
+        co.pairV = sg;
+        co.second = !co.second;
+        const double th = 0.25 * kPi * (1.0 + mo_.pan * v);
+        g.gl = std::sqrt(2.0) * std::cos(th);
+        g.gr = std::sqrt(2.0) * std::sin(th);
+    } else co.second = false;
+    // continuity: only a live launch, right now, after a preceding grain that runs at the same settled rate
+    const bool same = co.last >= 0 && before.alive && before.rate == r;
+    co.run = same ? co.run + 1 : 0;
+    co.last = slot;
+    if (h && al_.mode != GrainAlign::Off && birth == h->now() && S > 0.0 && co.run >= 4 && (r == 1.0 || al_.pitched)) {
+        const double at = al_.toBase && r == 1.0 ? 0.0 : before.lag0 + (1.0 - r) * static_cast<double>(birth - before.birth);
+        ++tried_;
+        const int64_t j = searchOffset(*h, birth, std::llround(at), static_cast<int64_t>(g.lag0), r, std::max(g.L, g.R));
+        if (j != 0) { g.lag0 += static_cast<double>(j); ++taken_; }
+    }
 }
 
 void Grain::startCohort(Cohort& co, int L, int64_t now, double pitchSt, double scatter, bool) {
     co.L = L;
     co.on = true;
     co.next = 0;
+    co.last = -1;
+    co.run = 0;
+    co.second = false;
     for (auto& g : co.g) g.alive = false;
     // pre-roll four grains at ages 3L/4, L/2, L/4, 0 (births in the past; invalid history reads as zero)
-    for (int q = 3; q >= 0; --q) launch(co, now - static_cast<int64_t>(q) * (L / 4), pitchSt, scatter);
+    for (int q = 3; q >= 0; --q) launch(co, now - static_cast<int64_t>(q) * (L / 4), pitchSt, scatter, nullptr);
     co.nextLaunch = now + L / 4;
 }
 
@@ -253,15 +492,41 @@ void Grain::reset(const CartControls& c) {
     pendingL_ = 0;
     launches_ = 0;
     stableSince_ = 0;
+    tried_ = taken_ = 0;
     // pre-roll happens on the first tick, when the history clock is known
     co_[0].L = roundedLength(c.p0);
     co_[0].on = false;
+}
+
+double Grain::cohortOutSplice(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR) {
+    const auto& T = SincTable::instance();
+    float k[SincTable::kTaps];
+    double s[2] = {0, 0}, ws[2] = {0, 0};
+    for (auto& g : co.g) {
+        if (!g.alive) continue;
+        const int64_t age = now - g.birth;
+        if (age >= std::max(g.L, g.R)) { g.alive = false; continue; }
+        const double dist = g.lag0 + (1.0 - g.rate) * static_cast<double>(age);
+        const ReadPos rp = splitPosition(now, dist);
+        T.kernel(rp.mu, SincTable::cutoffForSpeed(g.rate), k);
+        for (int e = 0; e < 2; ++e) {
+            const int len = e == 0 ? g.L : g.R;
+            if (age >= len) continue;
+            const double w = 0.5 - 0.5 * std::cos(kTwoPi * static_cast<double>(age) / len);
+            s[e] += w * (e == 0 ? g.gl : g.gr) * T.read(e == 0 ? h.L : h.R, rp.i, rp.mu, k);
+            ws[e] += w;
+        }
+    }
+    oL = ws[0] > 1e-12 ? s[0] / ws[0] : 0.0;
+    oR = ws[1] > 1e-12 ? s[1] / ws[1] : 0.0;
+    return ws[0];
 }
 
 double Grain::cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& oL, double& oR) {
     const auto& T = SincTable::instance();
     float k[SincTable::kTaps];
     double sL = 0, sR = 0, ws = 0;
+    if (mo_.rightLength != 1.0) return cohortOutSplice(co, h, now, oL, oR);
     for (auto& g : co.g) {
         if (!g.alive) continue;
         const int64_t age = now - g.birth;
@@ -277,6 +542,11 @@ double Grain::cohortOut(Cohort& co, const SlotHistory& h, int64_t now, double& o
         sL += w * g.gl * xl;
         sR += w * g.gr * xr;
         ws += w;
+        if (probeOn_) {
+            const double v[3] = {w * g.gl * xl, w * g.gr * xr, 0.5 * w * (g.gl * xl + g.gr * xr)};
+            for (int c = 0; c < 3; ++c) { probe_.net[c] += v[c]; probe_.sum[c] += std::fabs(v[c]); }
+            probe_.weight += w;
+        }
     }
     if (ws <= 1e-12) { oL = oR = 0.0; return 0.0; }
     oL = sL / ws;
@@ -311,11 +581,12 @@ void Grain::tick(const SlotHistory& h, double bL, double bR, const CartControls&
     for (auto* co : {&co_[0], &co_[1]}) {
         if (!co->on) continue;
         while (now >= co->nextLaunch) {
-            launch(*co, co->nextLaunch, pitch, scatter);
+            launch(*co, co->nextLaunch, pitch, scatter, &h);
             co->nextLaunch += co->L / 4;
         }
     }
 
+    if (probeOn_) probe_ = GrainProbe{};
     double aL, aR;
     lastWsum_ = cohortOut(co_[static_cast<size_t>(active_)], h, now, aL, aR);
     if (xfLen_ > 0) {
