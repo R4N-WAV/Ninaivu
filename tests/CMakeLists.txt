@@ -6,9 +6,9 @@ set(NNV_TEST_CASES "" CACHE INTERNAL "")
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/cases.txt NNV_CASES)
 foreach(c ${NNV_CASES})
   add_test(NAME ${c} COMMAND nnv_tests --case ${c})
-  # the engine cases again on the v0.1.0 voice, which saved sessions keep, and on the Studio sound
+  # the engine cases again on the v0.1.0 and v0.2.0 voices, which saved sessions keep
   if(c MATCHES "^(T|S)[0-9]+_|^P10_")
     add_test(NAME ${c}@legacy COMMAND nnv_tests --case ${c} --sound legacy --evidence ${CMAKE_BINARY_DIR}/evidence_legacy)
-    add_test(NAME ${c}@studio COMMAND nnv_tests --case ${c} --sound studio --evidence ${CMAKE_BINARY_DIR}/evidence_studio)
+    add_test(NAME ${c}@updated COMMAND nnv_tests --case ${c} --sound updated --evidence ${CMAKE_BINARY_DIR}/evidence_updated)
   endif()
 endforeach()

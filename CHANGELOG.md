@@ -2,11 +2,12 @@
 
 ## 0.3.0 (not published: private audition build)
 
-- Third sound, *Studio*, in the ⋯ menu. New instances, factory presets and every saved project keep the sound they had.
-- Studio record curve: clean until a phrase gets loud, then two gentle knees; highs reach it first. 16x oversampled with the
+- The tape engine is rebuilt and is now the Ninaivu sound: new instances and all factory presets use it. Saved projects and
+  user presets keep the sound they were made with; *Use new sound (0.3)* in the ⋯ menu moves one over, or back.
+- Record curve: clean until a phrase gets loud, then two gentle knees; highs reach it first. 16x oversampled with the
   same 64-sample round trip, no level detector, no memory.
-- Studio repeats: gain and tone of the return refitted, so later echoes step back evenly and keep their air.
-- Sound record 2 in the project state. 0.2.0 refuses such a project, 0.1.0 plays it with its own old sound (see the
+- Repeats: gain and tone of the return refitted, so later echoes step back evenly and keep their air.
+- Sound record 2 in the project state (internal name Studio). 0.2.0 refuses such a project, 0.1.0 plays it with its own old sound (see the
   release notes for the way back).
 - The Updated voice is now pinned byte for byte to 0.2.0 by a test; the engine suite runs on all three sounds (93 cases).
 - CI: update from 0.1.0 and 0.2.0, roll back to 0.2.0, update again.

@@ -68,7 +68,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     t.expect(decodeState(old.data(), old.size(), s), "v0.1.0 chunk decodes");
     t.expect(s.sound == SoundMode::Legacy, "no record means Legacy");
     t.expect(s.norm[ix(kMix)] == N(kMix, 31) && s.norm[ix(kCartridge)] == 0.25 && s.norm[ix(kGrainPitch)] == N(kGrainPitch, 7), "its values are intact");
-    t.expect(Snapshot::defaults().sound == SoundMode::Updated && Engine(SoundMode::Updated).soundMode() == SoundMode::Updated, "a new instance is Updated");
+    t.expect(Snapshot::defaults().sound == SoundMode::Studio && Engine().soundMode() == SoundMode::Studio, "a new instance uses the v0.3.0 engine");
     for (auto m : {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio}) {
         Snapshot a = s, b;
         a.sound = m;
@@ -86,7 +86,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     }
     t.expect(paramIndex(kSoundRecordId) < 0, "the record is not a host parameter");
     // every factory preset is Updated and Session carries the version through A/B, copy and the edited mark
-    for (auto& f : presets::factory()) t.expect(presets::factorySnapshot(f).sound == SoundMode::Updated, std::string("factory preset is Updated: ") + f.name);
+    for (auto& f : presets::factory()) t.expect(presets::factorySnapshot(f).sound == SoundMode::Studio, std::string("factory preset uses the v0.3.0 engine: ") + f.name);
     presets::Session ss;
     ss.initial(s);
     t.expect(ss.stored().sound == SoundMode::Legacy, "an old project: Revert returns to the Legacy sound");

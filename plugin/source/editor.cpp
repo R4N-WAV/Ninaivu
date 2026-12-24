@@ -195,19 +195,15 @@ void Editor::openMore() {
                         closeOverlays();
                     }});
     // Projects saved with 0.1.0 keep its sound until this is used; it can be switched back the same way
-    // One of three sounds: Legacy (both rows off), Updated or Studio. Switching Studio off returns to the sound the
-    // project or preset came with, so trying it on an old project never leaves that project on another version.
+    // Projects saved with 0.1.0 or 0.2.0 keep their sound until this is switched on; off returns to exactly that one.
+    // On a new instance, off is the 0.2 sound, which a project needs before it goes back to 0.2.0.
     const SoundMode own = ctrl_->session.stored().sound;
-    auto sound = [this, &rows](const char* label, SoundMode mode, SoundMode back) {
-        const bool on = ctrl_->soundMode() == mode;
-        rows.push_back({label, on ? "on" : "off", on, true, [this, on, mode, back] {
-                            ctrl_->setSoundMode(on ? back : mode);
-                            syncBar();
-                            closeOverlays();
-                        }});
-    };
-    sound("Use updated sound (0.2)", SoundMode::Updated, SoundMode::Legacy);
-    sound("Studio (0.3)", SoundMode::Studio, own == SoundMode::Studio ? SoundMode::Updated : own);
+    const bool current = ctrl_->soundMode() == nnv::kCurrentSound;
+    rows.push_back({"Use new sound (0.3)", current ? "on" : "off", current, true, [this, current, own] {
+                        ctrl_->setSoundMode(!current ? nnv::kCurrentSound : own == nnv::kCurrentSound ? SoundMode::Updated : own);
+                        syncBar();
+                        closeOverlays();
+                    }});
     rows.push_back({"Show preset folder", {}, false, true, [this] { ctrl_->showPresetFolder(); closeOverlays(); }});
     rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "4 Audio", false, false, nullptr});
     showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Ninaivu", rows));

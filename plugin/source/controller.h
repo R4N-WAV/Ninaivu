@@ -60,7 +60,7 @@ public:
     void showPresetFolder();
 private:
     void sendSound(const nnv::Snapshot& target);
-    nnv::SoundMode sound_ = nnv::SoundMode::Updated;
+    nnv::SoundMode sound_ = nnv::kCurrentSound;
     std::unique_ptr<nnv::presets::Store> store_;
     Steinberg::Vst::DataExchangeReceiverHandler dxReceiver_;
     mutable std::mutex teleMx_;

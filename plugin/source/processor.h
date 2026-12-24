@@ -49,8 +49,8 @@ private:
     // state mailbox (non-audio writer, audio reader). 0 empty, 1 writing, 2 ready, 3 reading
     std::atomic<int> mailbox_{0};
     std::array<double, nnv::kNumParams> pendingNorm_{};
-    nnv::SoundMode pendingSound_ = nnv::SoundMode::Updated;
-    std::atomic<int> soundMirror_{static_cast<int>(nnv::SoundMode::Updated)};
+    nnv::SoundMode pendingSound_ = nnv::kCurrentSound;
+    std::atomic<int> soundMirror_{static_cast<int>(nnv::kCurrentSound)};
     std::array<std::atomic<double>, nnv::kNumParams> mirror_{};
     // transport tracking
     bool wasPlaying_ = false;

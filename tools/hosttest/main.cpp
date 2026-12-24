@@ -152,7 +152,7 @@ int main(int argc, char** argv) {
             char d[256]; std::snprintf(d, sizeof d, "sound %d %s blocks[%d..] peak |host-harness| = %.3g", static_cast<int>(sound), c.name, part[0], pk);
             report("H1_host_equals_harness", pk <= 1e-5, d);
         }
-    nnv::Engine::defaultSound() = nnv::SoundMode::Updated;
+    nnv::Engine::defaultSound() = nnv::kCurrentSound;
     // H1b: oversized calls (blocks of 4096 with a prepared limit of 1000) exercise adapter chunking
     for (auto& c : cases) {
         Fixture fx = c.fx; fx.blocks = {4096};
@@ -201,7 +201,7 @@ int main(int argc, char** argv) {
         };
         Plug fresh; create(fresh);
         nnv::Snapshot sf, so, sm;
-        const bool a = stateOf(fresh, sf) && sf.sound == nnv::SoundMode::Updated;
+        const bool a = stateOf(fresh, sf) && sf.sound == nnv::kCurrentSound;
         Plug p; create(p);
         const bool b = !old.empty() && setChunk(p, old) && stateOf(p, so) && so.sound == nnv::SoundMode::Legacy;
         // the controller's message (what the menu action and preset loading send)
@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
         const double unknown = 3.0;
         std::memcpy(sb.data() + 12 + 12 * static_cast<size_t>(nnv::kNumParams) + 4, &unknown, 8);
         const bool d2 = !setChunk(p, sb) && stateOf(p, after) && after.sound == nnv::SoundMode::Studio && after.norm == st.norm;
-        report("H4_sound_version", a && b && c && d1 && d2, "new instance updated; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact; Studio round-trips; an unknown sound is refused whole");
+        report("H4_sound_version", a && b && c && d1 && d2, "new instance on the current sound; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact; Studio round-trips; an unknown sound is refused whole");
         fresh.comp->terminate();
         p.comp->terminate();
     }

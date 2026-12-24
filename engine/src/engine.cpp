@@ -17,7 +17,7 @@ const int iBypass = paramIndex(kBypass), iMode = paramIndex(kMode), iSource = pa
 } // namespace
 
 SoundMode& Engine::defaultSound() {
-    static SoundMode m = SoundMode::Updated;
+    static SoundMode m = kCurrentSound;
     return m;
 }
 

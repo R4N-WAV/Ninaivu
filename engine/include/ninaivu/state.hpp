@@ -18,8 +18,8 @@ struct Snapshot {
     std::array<double, kNumParams> norm{}; // dense index order
     UiState ui{};
     bool hasUi = false;
-    SoundMode sound = SoundMode::Updated;  // part of the sound, never a host parameter
-    static Snapshot defaults();            // a new instance: registry defaults, updated sound
+    SoundMode sound = kCurrentSound;  // part of the sound, never a host parameter
+    static Snapshot defaults();            // a new instance: registry defaults, current sound
 };
 
 inline constexpr uint32_t kStateMagic = 0x3156'4E4Eu; // bytes 'N','N','V','1'

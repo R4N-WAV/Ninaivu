@@ -1,94 +1,94 @@
- 1/93 Test #23: T05_feedback@legacy ..............   Passed   31.10 sec
- 2/93 Test #24: T05_feedback@studio ..............   Passed   32.75 sec
- 3/93 Test #85: V05_high_feedback_decay ..........   Passed   30.87 sec
- 4/93 Test #22: T05_feedback .....................   Passed   27.80 sec
- 5/93 Test #92: V12_studio_switching .............   Passed   19.78 sec
- 6/93 Test #83: V03_amount_and_level .............   Passed   18.19 sec
- 7/93 Test #82: V02_legacy_golden ................   Passed    9.65 sec
- 8/93 Test #26: T06_identities@legacy ............   Passed    3.49 sec
- 9/93 Test #43: T12_pitch ........................   Passed    3.48 sec
-10/93 Test #27: T06_identities@studio ............   Passed    4.85 sec
-11/93 Test #44: T12_pitch@legacy .................   Passed    4.95 sec
-12/93 Test #25: T06_identities ...................   Passed    4.70 sec
-13/93 Test #45: T12_pitch@studio .................   Passed    5.54 sec
-14/93 Test #57: T16_stress@studio ................   Passed    4.24 sec
-15/93 Test #56: T16_stress@legacy ................   Passed    3.83 sec
-16/93 Test #55: T16_stress .......................   Passed    3.82 sec
-17/93 Test #78: P10_scalar_regression@studio .....   Passed    2.56 sec
-18/93 Test #86: V06_migration ....................   Passed    2.99 sec
-19/93 Test #77: P10_scalar_regression@legacy .....   Passed    2.52 sec
-20/93 Test #19: T04_oversampling .................   Passed    2.39 sec
-21/93 Test #21: T04_oversampling@studio ..........   Passed    1.98 sec
-22/93 Test #20: T04_oversampling@legacy ..........   Passed    2.08 sec
-23/93 Test #84: V04_resonance_ring ...............   Passed    2.96 sec
-24/93 Test #53: T15_partitions@legacy ............   Passed  228.20 sec
-25/93 Test #76: P10_scalar_regression ............   Passed    2.25 sec
-26/93 Test #50: T14_post_loop@legacy .............   Passed    1.51 sec
-27/93 Test #54: T15_partitions@studio ............   Passed  230.21 sec
-28/93 Test #52: T15_partitions ...................   Passed  231.07 sec
-29/93 Test #51: T14_post_loop@studio .............   Passed    2.44 sec
-30/93 Test #30: T07_width_duck@studio ............   Passed    2.09 sec
-31/93 Test #29: T07_width_duck@legacy ............   Passed    1.39 sec
-32/93 Test #49: T14_post_loop ....................   Passed    2.31 sec
-33/93 Test #47: T13_formant@legacy ...............   Passed    1.68 sec
-34/93 Test #28: T07_width_duck ...................   Passed    1.65 sec
-35/93 Test #15: T02_retiming@studio ..............   Passed    1.75 sec
-36/93 Test #46: T13_formant ......................   Passed    1.95 sec
-37/93 Test #48: T13_formant@studio ...............   Passed    1.93 sec
-38/93 Test #91: V11_studio_folds .................   Passed    1.57 sec
-39/93 Test #40: T11_grain ........................   Passed    0.76 sec
-40/93 Test #41: T11_grain@legacy .................   Passed    1.01 sec
-41/93 Test #42: T11_grain@studio .................   Passed    1.02 sec
-42/93 Test #59: S01_modes@legacy .................   Passed    0.85 sec
-43/93 Test #13: T02_retiming .....................   Passed    1.25 sec
-44/93 Test #14: T02_retiming@legacy ..............   Passed    1.08 sec
-45/93 Test #58: S01_modes ........................   Passed    0.68 sec
-46/93 Test #60: S01_modes@studio .................   Passed    1.03 sec
-47/93 Test #11: T01_timing@legacy ................   Passed    0.62 sec
-48/93 Test #64: S03_exchange .....................   Passed    0.91 sec
-49/93 Test #65: S03_exchange@legacy ..............   Passed    0.96 sec
-50/93 Test #66: S03_exchange@studio ..............   Passed    0.65 sec
-51/93 Test #90: V10_studio_repeats ...............   Passed    0.97 sec
-52/93 Test #18: T03_tape_fixture@studio ..........   Passed    0.52 sec
-53/93 Test #12: T01_timing@studio ................   Passed    1.00 sec
-54/93 Test #10: T01_timing .......................   Passed    0.46 sec
-55/93 Test #16: T03_tape_fixture .................   Passed    0.65 sec
-56/93 Test #17: T03_tape_fixture@legacy ..........   Passed    0.55 sec
-57/93 Test #89: V09_studio_record ................   Passed    0.37 sec
-58/93 Test #87: V07_record_drive .................   Passed    0.52 sec
-59/93 Test #71: S05_pitch_timing@legacy ..........   Passed    0.31 sec
-60/93 Test #37: T10_fold .........................   Passed    0.26 sec
-61/93 Test #70: S05_pitch_timing .................   Passed    0.47 sec
-62/93 Test #75: S06_memory_lifecycle@studio ......   Passed    0.35 sec
-63/93 Test #63: S02_bank_recall@studio ...........   Passed    0.23 sec
-64/93 Test #38: T10_fold@legacy ..................   Passed    0.25 sec
-65/93 Test #72: S05_pitch_timing@studio ..........   Passed    0.40 sec
-66/93 Test  #2: P02_sinc_table ...................   Passed    0.23 sec
-67/93 Test #73: S06_memory_lifecycle .............   Passed    0.32 sec
-68/93 Test #67: S04_tempo ........................   Passed    0.23 sec
-69/93 Test #61: S02_bank_recall ..................   Passed    0.22 sec
-70/93 Test #39: T10_fold@studio ..................   Passed    0.25 sec
-71/93 Test #74: S06_memory_lifecycle@legacy ......   Passed    0.26 sec
-72/93 Test #35: T09_resonance@legacy .............   Passed    0.16 sec
-73/93 Test #68: S04_tempo@legacy .................   Passed    0.34 sec
-74/93 Test #34: T09_resonance ....................   Passed    0.16 sec
-75/93 Test #69: S04_tempo@studio .................   Passed    0.35 sec
-76/93 Test #62: S02_bank_recall@legacy ...........   Passed    0.33 sec
-77/93 Test #31: T08_ripple .......................   Passed    0.01 sec
-78/93 Test  #8: P08_transport_law ................   Passed    0.02 sec
-79/93 Test #32: T08_ripple@legacy ................   Passed    0.01 sec
-80/93 Test #33: T08_ripple@studio ................   Passed    0.01 sec
-81/93 Test  #6: P06_fft ..........................   Passed    0.01 sec
-82/93 Test  #9: P09_state_chunk ..................   Passed    0.00 sec
-83/93 Test #79: U01_presets ......................   Passed    0.01 sec
-84/93 Test #81: V01_state_versions ...............   Passed    0.01 sec
-85/93 Test #80: U02_session ......................   Passed    0.01 sec
-86/93 Test #88: V08_studio_law ...................   Passed    0.06 sec
-87/93 Test  #1: P01_registry .....................   Passed    0.01 sec
-88/93 Test  #3: P03_history ......................   Passed    0.01 sec
-89/93 Test  #7: P07_smoother .....................   Passed    0.01 sec
-90/93 Test  #5: P05_prng .........................   Passed    0.01 sec
-91/93 Test  #4: P04_oversampling_fir .............   Passed    0.01 sec
-92/93 Test #36: T09_resonance@studio .............   Passed    0.12 sec
-93/93 Test #93: V13_updated_golden ...............   Passed    7.09 sec
+ 1/93 Test #23: T05_feedback@legacy ..............   Passed   13.84 sec
+ 2/93 Test #85: V05_high_feedback_decay ..........   Passed   15.73 sec
+ 3/93 Test #22: T05_feedback .....................   Passed   15.25 sec
+ 4/93 Test #92: V12_studio_switching .............   Passed    8.13 sec
+ 5/93 Test #83: V03_amount_and_level .............   Passed    6.68 sec
+ 6/93 Test #82: V02_legacy_golden ................   Passed    4.95 sec
+ 7/93 Test #93: V13_updated_golden ...............   Passed    4.87 sec
+ 8/93 Test #44: T12_pitch@legacy .................   Passed    2.42 sec
+ 9/93 Test #25: T06_identities ...................   Passed    2.30 sec
+10/93 Test #26: T06_identities@legacy ............   Passed    2.40 sec
+11/93 Test #43: T12_pitch ........................   Passed    2.62 sec
+12/93 Test #56: T16_stress@legacy ................   Passed    2.01 sec
+13/93 Test #55: T16_stress .......................   Passed    2.10 sec
+14/93 Test #86: V06_migration ....................   Passed    1.69 sec
+15/93 Test #84: V04_resonance_ring ...............   Passed    1.49 sec
+16/93 Test #77: P10_scalar_regression@legacy .....   Passed    1.18 sec
+17/93 Test #19: T04_oversampling .................   Passed    1.19 sec
+18/93 Test #20: T04_oversampling@legacy ..........   Passed    1.20 sec
+19/93 Test #76: P10_scalar_regression ............   Passed    1.17 sec
+20/93 Test #49: T14_post_loop ....................   Passed    1.24 sec
+21/93 Test #50: T14_post_loop@legacy .............   Passed    0.72 sec
+22/93 Test #46: T13_formant ......................   Passed    0.64 sec
+23/93 Test #47: T13_formant@legacy ...............   Passed    0.66 sec
+24/93 Test #28: T07_width_duck ...................   Passed    0.62 sec
+25/93 Test #29: T07_width_duck@legacy ............   Passed    0.90 sec
+26/93 Test #91: V11_studio_folds .................   Passed    0.79 sec
+27/93 Test #13: T02_retiming .....................   Passed    0.71 sec
+28/93 Test #14: T02_retiming@legacy ..............   Passed    0.47 sec
+29/93 Test #41: T11_grain@legacy .................   Passed    0.40 sec
+30/93 Test #40: T11_grain ........................   Passed    0.43 sec
+31/93 Test #59: S01_modes@legacy .................   Passed    0.42 sec
+32/93 Test #90: V10_studio_repeats ...............   Passed    0.38 sec
+33/93 Test #58: S01_modes ........................   Passed    0.43 sec
+34/93 Test #65: S03_exchange@legacy ..............   Passed    0.42 sec
+35/93 Test #64: S03_exchange .....................   Passed    0.44 sec
+36/93 Test #11: T01_timing@legacy ................   Passed    0.29 sec
+37/93 Test #16: T03_tape_fixture .................   Passed    0.37 sec
+38/93 Test #17: T03_tape_fixture@legacy ..........   Passed    0.37 sec
+39/93 Test #10: T01_timing .......................   Passed    0.48 sec
+40/93 Test #87: V07_record_drive .................   Passed    0.34 sec
+41/93 Test #70: S05_pitch_timing .................   Passed    0.20 sec
+42/93 Test #89: V09_studio_record ................   Passed    0.24 sec
+43/93 Test #71: S05_pitch_timing@legacy ..........   Passed    0.20 sec
+44/93 Test #37: T10_fold .........................   Passed    0.19 sec
+45/93 Test #73: S06_memory_lifecycle .............   Passed    0.21 sec
+46/93 Test #38: T10_fold@legacy ..................   Passed    0.19 sec
+47/93 Test  #2: P02_sinc_table ...................   Passed    0.18 sec
+48/93 Test #68: S04_tempo@legacy .................   Passed    0.18 sec
+49/93 Test #67: S04_tempo ........................   Passed    0.18 sec
+50/93 Test #62: S02_bank_recall@legacy ...........   Passed    0.17 sec
+51/93 Test #74: S06_memory_lifecycle@legacy ......   Passed    0.18 sec
+52/93 Test #61: S02_bank_recall ..................   Passed    0.15 sec
+53/93 Test #35: T09_resonance@legacy .............   Passed    0.08 sec
+54/93 Test #34: T09_resonance ....................   Passed    0.08 sec
+55/93 Test #88: V08_studio_law ...................   Passed    0.03 sec
+56/93 Test  #8: P08_transport_law ................   Passed    0.01 sec
+57/93 Test #31: T08_ripple .......................   Passed    0.01 sec
+58/93 Test #32: T08_ripple@legacy ................   Passed    0.01 sec
+59/93 Test #79: U01_presets ......................   Passed    0.00 sec
+60/93 Test  #6: P06_fft ..........................   Passed    0.01 sec
+61/93 Test #81: V01_state_versions ...............   Passed    0.00 sec
+62/93 Test  #9: P09_state_chunk ..................   Passed    0.00 sec
+63/93 Test  #1: P01_registry .....................   Passed    0.00 sec
+64/93 Test #80: U02_session ......................   Passed    0.00 sec
+65/93 Test  #3: P03_history ......................   Passed    0.00 sec
+66/93 Test  #7: P07_smoother .....................   Passed    0.00 sec
+67/93 Test  #5: P05_prng .........................   Passed    0.00 sec
+68/93 Test  #4: P04_oversampling_fir .............   Passed    0.00 sec
+69/93 Test #12: T01_timing@updated ...............   Passed    0.34 sec
+70/93 Test #15: T02_retiming@updated .............   Passed    0.57 sec
+71/93 Test #18: T03_tape_fixture@updated .........   Passed    0.36 sec
+72/93 Test #21: T04_oversampling@updated .........   Passed    1.07 sec
+73/93 Test #24: T05_feedback@updated .............   Passed   13.04 sec
+74/93 Test #27: T06_identities@updated ...........   Passed    2.37 sec
+75/93 Test #30: T07_width_duck@updated ...........   Passed    0.83 sec
+76/93 Test #33: T08_ripple@updated ...............   Passed    0.01 sec
+77/93 Test #36: T09_resonance@updated ............   Passed    0.09 sec
+78/93 Test #39: T10_fold@updated .................   Passed    0.16 sec
+79/93 Test #42: T11_grain@updated ................   Passed    0.41 sec
+80/93 Test #45: T12_pitch@updated ................   Passed    2.43 sec
+81/93 Test #48: T13_formant@updated ..............   Passed    0.99 sec
+82/93 Test #51: T14_post_loop@updated ............   Passed    1.06 sec
+83/93 Test #53: T15_partitions@legacy ............   Passed  167.18 sec
+84/93 Test #57: T16_stress@updated ...............   Passed    1.86 sec
+85/93 Test #60: S01_modes@updated ................   Passed    0.50 sec
+86/93 Test #63: S02_bank_recall@updated ..........   Passed    0.19 sec
+87/93 Test #66: S03_exchange@updated .............   Passed    0.45 sec
+88/93 Test #69: S04_tempo@updated ................   Passed    0.19 sec
+89/93 Test #72: S05_pitch_timing@updated .........   Passed    0.18 sec
+90/93 Test #75: S06_memory_lifecycle@updated .....   Passed    0.15 sec
+91/93 Test #78: P10_scalar_regression@updated ....   Passed    0.94 sec
+92/93 Test #52: T15_partitions ...................   Passed  176.71 sec
+93/93 Test #54: T15_partitions@updated ...........   Passed  141.75 sec
 100% tests passed, 0 tests failed out of 93

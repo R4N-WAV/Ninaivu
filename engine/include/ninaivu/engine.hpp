@@ -169,7 +169,7 @@ private:
     double F_ = 48000.0;
     bool prepared_ = false;
     DiagnosticConfig dc_{};
-    SoundMode sound_ = SoundMode::Updated, snapSound_ = SoundMode::Updated;
+    SoundMode sound_ = kCurrentSound, snapSound_ = kCurrentSound;
     Voicing vc_{};
     StudioVoice sv_{};
     TraceSink* trace_ = nullptr;

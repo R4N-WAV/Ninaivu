@@ -1,15 +1,15 @@
-# Trying the 0.3.0 audition build in FL Studio
+# Trying 0.3.0 in FL Studio
 
-This is a private build. Your projects and new instances keep the sound they have; the new one is switched on by hand.
+New instances and factory presets use the new engine. Songs you saved before keep their old sound.
 
-**Install it next to a way back.** Save copies of the songs you use. Close FL, run the 0.3.0 setup, rescan. To go back, run the 0.2.0 setup again. A project saved on Studio does not load in 0.2.0: first switch it to *Use updated sound (0.2)* and save.
+**Keep a way back.** Save copies of the songs you use. Close FL, run the 0.3.0 setup, rescan. 0.2.0 does not open anything saved on the new sound, and every new instance is on it. Before going back: ⋯, switch *Use new sound (0.3)* off in each instance, save, then run the 0.2.0 setup.
 
-1. **Find it.** ⋯ in the top bar, *Studio (0.3)*. Choosing it again goes back to the sound the project had.
-2. **Match the level first.** Studio squashes less, so loud words come back louder. Lower MIX until both sound equally loud, or the louder one will win for the wrong reason.
-3. **The slap.** *Tour 0 Tape Slap*, 140 BPM, SATURATION at 50. Sing something soft, then something shouted: soft words should come back clean, shouted ones thicker.
-4. **The knob.** SATURATION 0, 50 and 100. Is 100 dirty enough for a crushed throw?
+1. **An old song first.** It should sound the same. ⋯ shows *Use new sound (0.3)* off. Switch it on and compare; off returns to the song's own sound.
+2. **Match the level when you compare.** The new engine squashes less, so loud words come back louder.
+3. **The slap.** *Tour 0 Tape Slap*, 140 BPM, SATURATION at 50. Soft words should come back clean, shouted ones thicker.
+4. **The knob.** SATURATION 0, 50 and 100. Is 100 dirty enough for a crushed throw? Is *Slap Driven* still driven enough?
 5. **The tail.** FEEDBACK 60. Do the echoes step back behind the next line and keep some air?
 6. **A low note under an "s".** That is where the old sound got raspy.
 7. **Every cartridge**, both routes, once each.
 
-**The decision.** Studio becomes the default only if you prefer it blind. Send me five dry vocal clips (quiet line, long note, s-sounds, a plosive over bass, a choppy double; 48 kHz WAV) and I build the blind test: 20 "which one is X" files and 24 pairs over two days.
+For a blind comparison with 0.2: five dry vocal clips (quiet line, long note, s-sounds, a plosive over bass, a choppy double; 48 kHz WAV).

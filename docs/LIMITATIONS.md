@@ -4,8 +4,8 @@
 
 | ID | Item | Status |
 |---|---|---|
-| L-30 | Nobody has compared the Studio sound by ear. Updated therefore stays the default. `tools/studio/audition.py` builds the blind set from the owner's vocals. | Owner listening |
-| L-31 | 0.2.0 refuses a project saved on Studio and starts with its defaults; 0.1.0 opens it on its own old sound. Before going back to 0.2.0, switch the instance to *Use updated sound (0.2)* and save a copy. | By design |
+| L-30 | Nobody has compared the new engine (internal name Studio) by ear. It is the default by the owner's decision of 2026-12-24, before the blind test. `tools/studio/audition.py` builds the blind set from the owner's vocals. | Owner listening |
+| L-31 | 0.2.0 refuses a project saved on the new sound, which now includes every new instance, and starts with its defaults; 0.1.0 opens it on its own old sound. Before going back to 0.2.0, switch *Use new sound (0.3)* off in each instance and save a copy. | By design |
 | L-32 | A loud click keeps more treble on Studio than on the reference: 1.20 dB RMS from 100 Hz to 10 kHz at -6 dBFS (goal 1.0; Updated 2.40). The moving treble control that would close it made audible-band spurs of -70 to -79 dBc and was rejected. | Open |
 | L-33 | At Saturation 100 and -6 dBFS the repeats fall faster than the reference (R8 -4.6 dB); harmonic error at Saturation 75 to 100 has a 95th percentile of 12.4 dB (goal 8). | Open |
 | L-34 | At 44.1 kHz and Saturation 100, one 10.25 kHz full-level sine leaves a folded line at -88.9 dBc (Updated: -93.0). At Saturation 50 every measured fold is below -95. | Accepted |
