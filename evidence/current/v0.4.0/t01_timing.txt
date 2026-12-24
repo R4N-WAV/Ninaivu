@@ -1,0 +1,35 @@
+== first echo, 8 ms and 4 ms split, wet, Feedback 0: R minus L in ms (gate +-.05), block 128
+   44100  7.983 3.992 7.983 3.992 7.982 3.991 7.983 3.992 7.983 3.992 7.982 3.991
+   48000  8.001 4.001 8.001 4.001 8.000 4.000 8.001 4.001 8.001 4.001 7.999 4.000
+   96000  8.001 4.000 8.001 4.000 8.000 4.000 8.001 4.001 8.001 4.001 8.000 4.000
+  192000  8.001 4.000 8.001 4.000 8.000 4.000 8.001 4.000 8.001 4.000 8.000 4.000
+  worst error 0.0181 ms
+== 140 BPM 1/32 slap (53.571 ms)
+  split 8: L 49.551 R 57.551 ms, telemetry 8.000
+  split 4: L 51.551 R 55.551 ms, telemetry 4.000
+  split 0: L 53.551 R 53.551 ms, telemetry 0.000
+== Feedback 47, one click, split 8: L and R arrival against k x 250 ms, and the centred return
+  k   L      R      R-L    dB
+  1 -4.025  3.975  8.000    0.00
+  2 -4.038  3.964  8.001   -8.53
+  3 -4.008  3.994  8.002  -16.95
+  4 -3.966  4.033  7.999  -25.26
+  5 -3.944  4.056  8.000  -33.45
+  6 -3.955  4.043  7.998  -41.52
+  7 -3.993  4.007  8.001  -49.46
+  8 -4.010  3.991  8.001  -57.26
+  centred echo identical with and without the split: True  output at split 0 equals 0.3.0: True
+== leakage, one side only, split 8, wet: other side re active side (gate -100 dB)
+  L only: -inf dB
+  R only: -inf dB
+== blocks: output with split 8, law, trim against block 128
+   {1: 0.0, 16: 0.0, 64: 0.0, 127: 0.0, 512: 0.0, 2048: 0.0}
+== Mix sweep: worst error of dry and wet stems against cos and trim sin
+   7.08e-09
+== mono fold of the wet pair, split 8, tone level re one ear (nulls 62.5, 187.5, 312.5 Hz) and with dry at Mix 50
+     62.5 Hz  wet -300.00   with dry  -1.61   cos law -180.00
+    125.0 Hz  wet    0.00   with dry   0.00   cos law    0.00
+    187.5 Hz  wet -300.00   with dry  -1.79   cos law -180.00
+    250.0 Hz  wet    0.00   with dry   0.00   cos law    0.00
+    312.5 Hz  wet -300.00   with dry  -1.80   cos law -180.00
+   1000.0 Hz  wet    0.00   with dry   0.00   cos law    0.00

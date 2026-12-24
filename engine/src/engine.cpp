@@ -1045,7 +1045,7 @@ Telemetry Engine::telemetry() const {
         t.splitNote = static_cast<uint8_t>(mode_ != Mode::Single || (retire_ && stepIndex(desc(iMode), norm_[static_cast<size_t>(iMode)]) != 0) ? SplitNote::NeedsSingle
                                            : routeTo_ != 0.0 || retire_ ? SplitNote::NeedsOutputOnly
                                            : t.splitMs <= 0.0 ? SplitNote::TooShort
-                                           : t.splitMs < space_.splitMs - 0.01 ? SplitNote::Limited : SplitNote::Active);
+                                           : t.splitMs < space_.splitMs - 0.03 ? SplitNote::Limited : SplitNote::Active);
     }
     t.pitchNominalMs = std::max(transport_.head(0).D, static_cast<double>(pitch_.P() + 96)) * 1000.0 / F_;
     return t;

@@ -11,7 +11,7 @@ def vowel(f0=147,sec=20,F=48000,seed=2,vib=.012):
     y+=.002*g.standard_normal(n); k=int(.02*F); y[:k]*=np.linspace(0,1,k); y[-k:]*=np.linspace(1,0,k); return y*10**(-18/20)/np.sqrt((y*y).mean())
 def fmt(v): return ' '.join('%7.2f'%z for z in v)
 G=lambda amt=100,**k:CART(3,amt,**k)
-OLD=dict(alignMode=0); K=dict(alignLevel=0); PV={**K,'alignMode':2,'alignRef':1}; S={**K,'alignMode':1,'alignRef':1}; EC=dict(alignMode=2,alignRef=0); ECK={**EC,**K}; EI={**K,'alignMode':2,'alignRef':2,'apartMs':1}; PA={**PV,'apartMs':1}
+OLD=dict(alignMode=0); K=dict(alignLevel=0); PV={**K,'alignMode':2,'alignRef':1,'apartMs':0}; S={**K,'alignMode':1,'alignRef':1}; EC=dict(alignMode=2,alignRef=0); ECK={**EC,**K}; EI={**K,'alignMode':2,'alignRef':2,'apartMs':1}; PA={**PV,'apartMs':1}
 what=sys.argv[1] if len(sys.argv)>1 else 'arms'
 pink=pad(pink_core())
 def med(y,a=16,b=23): return dB((y[a*48000:b*48000]**2).mean())

@@ -281,6 +281,12 @@ TEST_CASE("V17_split_limits", "Shortest and longest times, Nudge and the Pitch f
         t.expect(y.d.quarantines == 0, std::string(c.name) + ": finite");
         t.expect(y.t.splitNote == static_cast<uint8_t>(c.hi == 0 ? SplitNote::TooShort : y.t.splitMs < c.req - .01 ? SplitNote::Limited : SplitNote::Active), std::string(c.name) + ": says so");
     }
+    for (double rate : {44100., 88200.}) {   // whole samples there are not whole tenths: still the full split
+        Opt r;
+        r.sp.splitMs = 8;
+        r.rate = rate;
+        t.expect(run(x, x, eighth(100), r).t.splitNote == static_cast<uint8_t>(SplitNote::Active), "8 ms at " + std::to_string(int(rate)) + " is not called limited");
+    }
     Opt o;
     o.sp.splitMs = 8;
     t.expect(run(x, x, eighth(100, {{kMode, 1}}), o).t.splitNote == static_cast<uint8_t>(SplitNote::NeedsSingle), "Dual: needs Single");

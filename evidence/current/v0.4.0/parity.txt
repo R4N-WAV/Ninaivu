@@ -1,0 +1,11 @@
+arrivals, ms re k x 250, D = 8 ms, g = .5
+  1  L -4.000 R +4.000  R-L +8.000 ms   level 1.00000 (g^0 = 1.00000)
+  2  L +6.000 R -6.000  R-L -12.000 ms   level 0.50000 (g^1 = 0.50000)
+  3  L -4.000 R +4.000  R-L +8.000 ms   level 0.25000 (g^2 = 0.25000)
+  4  L +6.000 R -6.000  R-L -12.000 ms   level 0.12500 (g^3 = 0.12500)
+  5  L -4.000 R +4.000  R-L +8.000 ms   level 0.06250 (g^4 = 0.06250)
+  6  L +6.000 R -6.000  R-L -12.000 ms   level 0.03125 (g^5 = 0.03125)
+  7  L -4.000 R +4.000  R-L +8.000 ms   level 0.01562 (g^6 = 0.01562)
+  8  L +6.000 R -6.000  R-L -12.000 ms   level 0.00781 (g^7 = 0.00781)
+D = 0 equals the plain geometric train: True
+g = .95, 20 s of full-scale noise: peak 8.60, bound for v 1/(1-g^2) = 10.26, times two taps 20.00

@@ -1,0 +1,2 @@
+new_sound.bin: 496 bytes, refused, what was loaded stays
+switched_off.bin: 448 bytes, accepted

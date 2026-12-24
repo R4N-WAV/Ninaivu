@@ -1,0 +1,162 @@
+archive (0.3.0): 1 kHz Amount 100 P05 L/R/M -8.58 -9.46 -9.50; Amount 35 L -7.97; pink L -1.54, off -1.32
+  0.3.0 1 kHz  Amount  35  P05 L/R/M   -7.96   -7.92   -7.98
+  0.3.0 1 kHz  Amount 100  P05 L/R/M   -8.58   -9.46   -9.49
+  0.3.0 1 kHz  cart off    P05 L/R/M   -0.00   -0.00   -0.00
+  0.3.0 pink   Amount  35  P05 L/R/M   -1.40   -1.29   -1.34
+  0.3.0 pink   Amount 100  P05 L/R/M   -1.54   -1.42   -1.35
+  0.3.0 pink   cart off    P05 L/R/M   -1.32   -1.32   -1.32
+  0.3.0 positions  window sum 2.000000..2.000000 | |net|/sum |parts|, mono: all frames median 0.563, lowest 5 % of frames 0.147, correlation of level with it 0.997 | taken 0 of 0
+  matched to echo  window sum 2.000000..2.000000 | |net|/sum |parts|, mono: all frames median 1.000, lowest 5 % of frames 0.977, correlation of level with it 0.988 | taken 623 of 762
+  Scatter 0, Pitch 0 equals no cartridge: True  Amount 0: True  LOOP equals 0.3.0: True
+  Dual / Ping Pong Output Only finite: [0.5222686529159546, 0.4380846321582794]
+  click train                taken 0/734, difference re old -300.0 dB, loudest 1 ms frames -34.25 -> -34.25 dB
+  gated vowel with plosive   taken 252/749, difference re old 1.7 dB, loudest 1 ms frames -10.42 -> -11.96 dB
+  pink spectrum, new minus old: max 0.00 dB, min 0.00 dB
+  1 kHz   off  -9.23 new  -0.57  off  -8.47 new  -0.56  off  -8.68 new  -0.55  off -10.00 new  -0.55  off  -9.75 new  -0.52 (worst of L, R, mono)
+  220 Hz  off  -9.11 new  -0.59  off  -8.63 new  -0.58  off  -8.08 new  -0.62  off  -8.48 new  -0.56  off  -8.90 new  -0.52 (worst of L, R, mono)
+  pink    off  -1.56 new  -1.56  off  -1.36 new  -1.36  off  -1.44 new  -1.44  off  -1.45 new  -1.45  off  -1.39 new  -1.39 (worst of L, R, mono)
+
+Amount 100, Scatter 38, Size 64: P05 L R M | level against off, dB | taken/tried
+  80 Hz     off                -9.48   -9.13   -9.48  |   0.00 | 0/0
+  80 Hz     short              -9.74   -9.37  -10.03  |   0.66 | 681/1390
+  80 Hz     long               -0.52   -0.60   -0.25  |   4.08 | 1248/1390
+  80 Hz     long, 1 ms apart   -0.68   -0.64   -0.35  |   4.00 | 1198/1390
+  80 Hz     echo               -0.64   -0.68   -0.28  |   4.05 | 1248/1390
+  80 Hz     echo, level        -0.64   -0.68   -0.28  |  -0.03 | 1248/1390
+  80 Hz     echo+prev          -0.64   -0.68   -0.28  |   4.05 | 1250/1390
+  220 Hz    off                -9.03   -9.05   -9.20  |   0.00 | 0/0
+  220 Hz    short              -7.19   -7.40   -7.37  |   3.29 | 1019/1390
+  220 Hz    long               -0.52   -0.57   -0.11  |   4.33 | 1249/1390
+  220 Hz    long, 1 ms apart   -0.52   -0.57   -0.09  |   4.33 | 1234/1390
+  220 Hz    echo               -0.51   -0.59   -0.13  |   4.32 | 1248/1390
+  220 Hz    echo, level        -0.51   -0.59   -0.13  |   0.24 | 1248/1390
+  220 Hz    echo+prev          -0.51   -0.59   -0.13  |   4.32 | 1250/1390
+  997 Hz    off                -9.12   -9.10   -9.17  |   0.00 | 0/0
+  997 Hz    short              -0.50   -0.57   -0.11  |   4.13 | 1244/1388
+  997 Hz    long               -0.52   -0.58   -0.09  |   4.13 | 1248/1388
+  997 Hz    long, 1 ms apart   -0.52   -0.58   -0.09  |   4.13 | 1244/1388
+  997 Hz    echo               -0.53   -0.55   -0.15  |   4.12 | 1248/1388
+  997 Hz    echo, level        -0.53   -0.55   -0.15  |   0.04 | 1248/1388
+  997 Hz    echo+prev          -0.53   -0.55   -0.15  |   4.12 | 1250/1388
+  1000 Hz   off                -8.58   -9.46   -9.49  |   0.00 | 0/0
+  1000 Hz   short              -0.50   -0.54   -0.09  |   4.27 | 1244/1388
+  1000 Hz   long               -0.52   -0.56   -0.09  |   4.27 | 1247/1388
+  1000 Hz   long, 1 ms apart   -0.52   -0.56   -0.09  |   4.27 | 1238/1388
+  1000 Hz   echo               -0.54   -0.56   -0.16  |   4.26 | 1248/1388
+  1000 Hz   echo, level        -0.54   -0.56   -0.16  |   0.18 | 1248/1388
+  1000 Hz   echo+prev          -0.54   -0.56   -0.16  |   4.26 | 1250/1388
+  3000 Hz   off                -8.54   -8.22   -8.75  |   0.00 | 0/0
+  3000 Hz   short              -0.52   -0.57   -0.14  |   4.20 | 1244/1388
+  3000 Hz   long               -0.54   -0.55   -0.14  |   4.20 | 1249/1388
+  3000 Hz   long, 1 ms apart   -0.54   -0.55   -0.14  |   4.20 | 1242/1388
+  3000 Hz   echo               -0.57   -0.54   -0.17  |   4.19 | 1248/1388
+  3000 Hz   echo, level        -0.57   -0.54   -0.17  |   0.10 | 1248/1388
+  3000 Hz   echo+prev          -0.57   -0.54   -0.17  |   4.19 | 1250/1388
+  4000 Hz   off                -8.69   -8.47   -8.81  |   0.00 | 0/0
+  4000 Hz   short              -0.50   -0.58   -0.09  |   4.47 | 1245/1388
+  4000 Hz   long               -0.50   -0.58   -0.10  |   4.47 | 1249/1388
+  4000 Hz   long, 1 ms apart   -0.50   -0.58   -0.10  |   4.47 | 1246/1388
+  4000 Hz   echo               -0.51   -0.59   -0.19  |   4.45 | 1248/1388
+  4000 Hz   echo, level        -0.51   -0.59   -0.19  |   0.37 | 1248/1388
+  4000 Hz   echo+prev          -0.51   -0.59   -0.19  |   4.45 | 1250/1388
+  pink      off                -1.54   -1.42   -1.35  |   0.00 | 0/0
+  pink      short              -1.55   -1.45   -1.35  |   0.00 | 24/1391
+  pink      long               -2.33   -2.25   -2.16  |   1.28 | 289/1391
+  pink      long, 1 ms apart   -1.54   -1.42   -1.35  |   0.00 | 0/1391
+  pink      echo               -1.54   -1.42   -1.35  |   0.00 | 0/1391
+  pink      echo, level        -1.54   -1.42   -1.35  |   0.00 | 0/1391
+  pink      echo+prev          -1.54   -1.42   -1.35  |   0.00 | 0/1391
+  vowel     off                -2.03   -2.03   -1.97  |   0.00 | 0/0
+  vowel     short              -3.03   -3.06   -2.98  |   1.78 | 783/1390
+  vowel     long               -0.83   -0.85   -0.75  |   3.97 | 1249/1390
+  vowel     long, 1 ms apart   -0.92   -0.87   -0.77  |   3.96 | 1236/1390
+  vowel     echo               -1.35   -1.20   -1.17  |   3.72 | 1248/1390
+  vowel     echo, level        -1.35   -1.20   -1.17  |  -0.37 | 1248/1390
+  vowel     echo+prev          -1.35   -1.20   -1.17  |   3.72 | 1250/1390
+  vowel 220 off                -3.33   -3.17   -3.21  |   0.00 | 0/0
+  vowel 220 short              -4.36   -3.89   -4.00  |   2.83 | 911/1390
+  vowel 220 long               -0.98   -1.14   -0.97  |   4.07 | 1248/1390
+  vowel 220 long, 1 ms apart   -1.04   -1.12   -0.98  |   4.05 | 1241/1390
+  vowel 220 echo               -1.88   -1.78   -1.81  |   3.68 | 1248/1390
+  vowel 220 echo, level        -1.88   -1.78   -1.81  |  -0.41 | 1248/1390
+  vowel 220 echo+prev          -1.88   -1.78   -1.81  |   3.68 | 1250/1390
+
+== Amount blend
+  Amount  20 220 Hz   off P05 M  -5.58 lev -0.67   prev P05 M  -5.12 lev -6.67   echo P05 M  -0.10 lev  3.22   echo, level P05 M  -0.09 lev -0.02
+  Amount  20 997 Hz   off P05 M  -5.54 lev -0.71   prev P05 M  -1.80 lev  2.18   echo P05 M  -0.08 lev  3.22   echo, level P05 M  -0.06 lev -0.02
+  Amount  20 1000 Hz  off P05 M  -4.61 lev -0.73   prev P05 M  -6.13 lev  0.44   echo P05 M  -0.10 lev  3.22   echo, level P05 M  -0.08 lev -0.02
+  Amount  20 1310 Hz  off P05 M  -5.78 lev -0.61   prev P05 M  -8.52 lev  0.09   echo P05 M  -0.07 lev  3.22   echo, level P05 M  -0.06 lev -0.02
+  Amount  20 3000 Hz  off P05 M  -5.44 lev -0.92   prev P05 M  -9.35 lev -2.39   echo P05 M  -0.09 lev  3.21   echo, level P05 M  -0.08 lev -0.03
+  Amount  20 pink     off P05 M  -1.27 lev -0.82   prev P05 M  -1.42 lev -0.60   echo P05 M  -1.27 lev -0.82   echo, level P05 M  -1.27 lev -0.82
+  Amount  20 vowel    off P05 M  -1.53 lev -0.80   prev P05 M  -1.86 lev  0.36   echo P05 M  -1.14 lev  2.59   echo, level P05 M  -0.93 lev -0.54
+  Amount  35 220 Hz   off P05 M  -9.51 lev -0.93   prev P05 M  -2.09 lev -3.87   echo P05 M  -0.12 lev  4.37   echo, level P05 M  -0.11 lev -0.03
+  Amount  35 997 Hz   off P05 M  -8.59 lev -0.92   prev P05 M  -1.67 lev  3.39   echo P05 M  -0.11 lev  4.37   echo, level P05 M  -0.09 lev -0.03
+  Amount  35 1000 Hz  off P05 M  -7.98 lev -0.98   prev P05 M  -4.99 lev  1.79   echo P05 M  -0.13 lev  4.37   echo, level P05 M  -0.11 lev -0.03
+  Amount  35 1310 Hz  off P05 M  -8.75 lev -0.78   prev P05 M  -6.49 lev  1.48   echo P05 M  -0.10 lev  4.37   echo, level P05 M  -0.08 lev -0.03
+  Amount  35 3000 Hz  off P05 M  -8.14 lev -1.21   prev P05 M  -5.01 lev -0.69   echo P05 M  -0.12 lev  4.35   echo, level P05 M  -0.11 lev -0.04
+  Amount  35 pink     off P05 M  -1.34 lev -1.10   prev P05 M  -1.72 lev -0.41   echo P05 M  -1.34 lev -1.10   echo, level P05 M  -1.34 lev -1.10
+  Amount  35 vowel    off P05 M  -2.45 lev -1.06   prev P05 M  -1.78 lev  1.61   echo P05 M  -1.28 lev  3.65   echo, level P05 M  -1.26 lev -0.71
+  Amount  60 220 Hz   off P05 M  -7.10 lev -0.69   prev P05 M  -0.27 lev  1.87   echo P05 M  -0.12 lev  4.59   echo, level P05 M  -0.12 lev -0.03
+  Amount  60 997 Hz   off P05 M  -8.69 lev -0.56   prev P05 M  -0.73 lev  4.09   echo P05 M  -0.13 lev  4.59   echo, level P05 M  -0.13 lev -0.04
+  Amount  60 1000 Hz  off P05 M  -8.47 lev -0.68   prev P05 M  -1.40 lev  3.37   echo P05 M  -0.15 lev  4.59   echo, level P05 M  -0.14 lev -0.04
+  Amount  60 1310 Hz  off P05 M  -8.99 lev -0.48   prev P05 M  -1.63 lev  3.25   echo P05 M  -0.11 lev  4.59   echo, level P05 M  -0.10 lev -0.04
+  Amount  60 3000 Hz  off P05 M  -8.36 lev -0.77   prev P05 M  -0.74 lev  2.52   echo P05 M  -0.15 lev  4.57   echo, level P05 M  -0.14 lev -0.05
+  Amount  60 pink     off P05 M  -1.31 lev -0.73   prev P05 M  -2.00 lev  0.45   echo P05 M  -1.31 lev -0.73   echo, level P05 M  -1.31 lev -0.73
+  Amount  60 vowel    off P05 M  -2.29 lev -0.70   prev P05 M  -0.92 lev  3.12   echo P05 M  -1.18 lev  3.94   echo, level P05 M  -1.19 lev -0.73
+== sizes
+  Size  12 Scatter  38 220 Hz    -3.27   -3.09   -3.44 taken    0/   0 |   -0.34   -0.34   -0.11 taken 6560/7413 |   -0.32   -0.32   -0.11 taken 6657/7413
+  Size  12 Scatter  38 1 kHz     -3.45   -3.60   -3.46 taken    0/   0 |   -0.32   -0.29   -0.05 taken 6622/7408 |   -0.32   -0.33   -0.07 taken 6657/7408
+  Size  12 Scatter  38 pink      -1.51   -1.56   -1.51 taken    0/   0 |   -1.51   -1.56   -1.51 taken    1/7425 |   -1.51   -1.56   -1.51 taken    2/7425
+  Size  12 Scatter  38 vowel     -1.71   -1.70   -1.64 taken    0/   0 |   -0.41   -0.37   -0.29 taken 6598/7414 |   -0.48   -0.31   -0.29 taken 6656/7414
+  Size  12 Scatter 100 220 Hz    -3.14   -3.86   -3.35 taken    0/   0 |   -0.92   -0.84   -0.12 taken 6632/7457 |   -0.89   -0.85   -0.13 taken 6635/7457
+  Size  12 Scatter 100 1 kHz     -3.75   -2.93   -3.33 taken    0/   0 |   -0.92   -0.85   -0.06 taken 6638/7448 |   -0.93   -0.83   -0.10 taken 6635/7448
+  Size  12 Scatter 100 pink      -1.60   -1.54   -1.31 taken    0/   0 |   -1.60   -1.54   -1.31 taken    0/7461 |   -1.60   -1.54   -1.31 taken    1/7461
+  Size  12 Scatter 100 vowel     -1.91   -1.79   -1.91 taken    0/   0 |   -0.85   -0.89   -0.34 taken 6633/7458 |   -0.98   -0.85   -0.30 taken 6635/7458
+  Size  64 Scatter  38 220 Hz    -9.03   -9.05   -9.20 taken    0/   0 |   -0.52   -0.57   -0.09 taken 1234/1390 |   -0.51   -0.59   -0.13 taken 1248/1390
+  Size  64 Scatter  38 1 kHz     -8.58   -9.46   -9.49 taken    0/   0 |   -0.52   -0.56   -0.09 taken 1238/1388 |   -0.54   -0.56   -0.16 taken 1248/1388
+  Size  64 Scatter  38 pink      -1.54   -1.42   -1.35 taken    0/   0 |   -1.54   -1.42   -1.35 taken    0/1391 |   -1.54   -1.42   -1.35 taken    0/1391
+  Size  64 Scatter  38 vowel     -2.03   -2.03   -1.97 taken    0/   0 |   -0.92   -0.87   -0.77 taken 1236/1390 |   -1.35   -1.20   -1.17 taken 1248/1390
+  Size  64 Scatter 100 220 Hz    -8.35   -7.92   -8.48 taken    0/   0 |   -1.55   -1.71   -0.18 taken 1243/1395 |   -1.49   -1.65   -0.22 taken 1245/1395
+  Size  64 Scatter 100 1 kHz     -7.98   -8.33   -8.71 taken    0/   0 |   -1.50   -1.75   -0.16 taken 1242/1395 |   -1.51   -1.65   -0.14 taken 1245/1395
+  Size  64 Scatter 100 pink      -2.08   -2.38   -1.18 taken    0/   0 |   -2.08   -2.38   -1.18 taken    0/1395 |   -2.08   -2.38   -1.18 taken    0/1395
+  Size  64 Scatter 100 vowel     -2.33   -2.36   -1.86 taken    0/   0 |   -2.09   -1.95   -1.34 taken 1245/1395 |   -2.21   -2.01   -1.40 taken 1245/1395
+  Size 160 Scatter  38 220 Hz   -10.82  -12.26  -11.98 taken    0/   0 |   -0.63   -0.52   -0.11 taken  497/ 555 |   -0.63   -0.51   -0.14 taken  499/ 555
+  Size 160 Scatter  38 1 kHz     -9.77   -9.96  -10.01 taken    0/   0 |   -0.63   -0.51   -0.11 taken  494/ 554 |   -0.63   -0.50   -0.15 taken  499/ 554
+  Size 160 Scatter  38 pink      -1.43   -1.53   -1.33 taken    0/   0 |   -1.43   -1.53   -1.33 taken    0/ 556 |   -1.43   -1.53   -1.33 taken    0/ 556
+  Size 160 Scatter  38 vowel     -2.44   -2.23   -2.30 taken    0/   0 |   -2.10   -2.07   -2.00 taken  493/ 555 |   -1.68   -1.65   -1.53 taken  499/ 555
+  Size 160 Scatter 100 220 Hz   -10.57  -10.92  -12.30 taken    0/   0 |   -1.83   -1.56   -0.16 taken  497/ 557 |   -1.89   -1.50   -0.18 taken  497/ 557
+  Size 160 Scatter 100 1 kHz    -10.27  -11.14  -10.68 taken    0/   0 |   -1.86   -1.52   -0.17 taken  498/ 557 |   -1.80   -1.55   -0.14 taken  497/ 557
+  Size 160 Scatter 100 pink      -2.49   -2.02   -1.29 taken    0/   0 |   -2.49   -2.02   -1.29 taken    0/ 557 |   -2.49   -2.02   -1.29 taken    0/ 557
+  Size 160 Scatter 100 vowel     -2.78   -2.77   -1.86 taken    0/   0 |   -2.23   -2.16   -1.50 taken  496/ 557 |   -2.57   -2.00   -1.02 taken  497/ 557
+== pitch
+  -12 st 220 Hz    -7.69   -7.83   -7.98 lev -20.95 taken    0/   0 |   -0.59   -0.63   -0.28 lev -17.01 taken 1238/1391 |   -0.59   -0.63   -0.29 lev -21.08 taken 1238/1391
+  -12 st 1 kHz     -8.49   -9.44   -9.32 lev -21.27 taken    0/   0 |   -0.52   -0.55   -0.08 lev -17.00 taken 1240/1389 |   -0.51   -0.55   -0.08 lev -21.06 taken 1240/1389
+  -12 st pink      -1.66   -1.86   -1.61 lev -24.88 taken    0/   0 |   -1.66   -1.86   -1.61 lev -24.88 taken    0/1392 |   -1.66   -1.86   -1.61 lev -24.88 taken    0/1392
+  -12 st vowel     -2.28   -2.22   -2.12 lev -18.18 taken    0/   0 |   -1.21   -1.06   -0.82 lev -14.09 taken 1240/1391 |   -1.24   -1.08   -0.91 lev -18.13 taken 1240/1391
+   -5 st 220 Hz    -8.92   -8.59   -8.77 lev -21.13 taken    0/   0 |   -0.49   -0.55   -0.21 lev -17.01 taken 1235/1390 |   -0.52   -0.56   -0.22 lev -21.04 taken 1235/1390
+   -5 st 1 kHz     -8.48   -9.30   -8.69 lev -21.31 taken    0/   0 |   -0.57   -0.62   -0.19 lev -17.08 taken 1236/1388 |   -0.54   -0.59   -0.17 lev -21.13 taken 1236/1388
+   -5 st pink      -1.50   -1.73   -1.42 lev -25.03 taken    0/   0 |   -1.50   -1.73   -1.42 lev -25.03 taken    0/1392 |   -1.50   -1.73   -1.42 lev -25.03 taken    0/1392
+   -5 st vowel     -1.99   -1.88   -1.78 lev -18.33 taken    0/   0 |   -0.77   -0.74   -0.52 lev -14.18 taken 1236/1391 |   -0.72   -0.72   -0.47 lev -18.23 taken 1236/1391
+   +3 st 220 Hz    -9.63   -8.69   -9.12 lev -21.49 taken    0/   0 |   -0.55   -0.61   -0.13 lev -17.02 taken 1232/1390 |   -0.56   -0.62   -0.14 lev -21.01 taken 1232/1390
+   +3 st 1 kHz     -8.87   -9.79   -9.23 lev -21.38 taken    0/   0 |   -0.51   -0.57   -0.13 lev -17.14 taken 1238/1388 |   -0.52   -0.57   -0.10 lev -21.17 taken 1238/1388
+   +3 st pink      -1.32   -1.65   -1.37 lev -25.01 taken    0/   0 |   -1.32   -1.65   -1.37 lev -25.01 taken    1/1392 |   -1.32   -1.65   -1.37 lev -25.01 taken    1/1391
+   +3 st vowel     -1.88   -2.00   -1.87 lev -18.32 taken    0/   0 |   -1.14   -1.35   -1.16 lev -14.44 taken 1232/1390 |   -1.11   -1.12   -1.05 lev -18.41 taken 1232/1390
+   +7 st 220 Hz    -8.50   -8.93   -8.41 lev -21.55 taken    0/   0 |   -0.50   -0.56   -0.08 lev -17.03 taken 1237/1390 |   -0.53   -0.58   -0.09 lev -21.03 taken 1237/1390
+   +7 st 1 kHz     -8.47   -9.13   -8.68 lev -21.48 taken    0/   0 |   -0.57   -0.62   -0.15 lev -17.24 taken 1238/1389 |   -0.56   -0.59   -0.13 lev -21.26 taken 1238/1389
+   +7 st pink      -1.23   -1.49   -1.18 lev -25.16 taken    0/   0 |   -1.23   -1.49   -1.18 lev -25.16 taken    0/1393 |   -1.23   -1.49   -1.18 lev -25.16 taken    0/1393
+   +7 st vowel     -1.82   -1.90   -1.78 lev -18.24 taken    0/   0 |   -1.40   -1.50   -1.38 lev -14.58 taken 1235/1391 |   -1.35   -1.40   -1.28 lev -18.59 taken 1235/1391
+  +12 st 220 Hz    -8.54   -8.33   -8.44 lev -21.25 taken    0/   0 |   -0.51   -0.59   -0.09 lev -17.03 taken 1239/1392 |   -0.52   -0.60   -0.09 lev -21.08 taken 1239/1392
+  +12 st 1 kHz     -8.78   -9.40   -9.42 lev -21.58 taken    0/   0 |   -0.49   -0.56   -0.10 lev -17.31 taken 1249/1390 |   -0.49   -0.56   -0.10 lev -21.39 taken 1249/1390
+  +12 st pink      -1.21   -1.26   -1.05 lev -25.46 taken    0/   0 |   -1.21   -1.26   -1.05 lev -25.46 taken    0/1393 |   -1.21   -1.26   -1.05 lev -25.46 taken    0/1393
+  +12 st vowel     -2.07   -2.26   -2.01 lev -18.31 taken    0/   0 |   -1.52   -1.60   -1.52 lev -14.97 taken 1235/1393 |   -1.52   -1.62   -1.49 lev -19.00 taken 1235/1393
+== rates
+decimated search against the full-rate one: 1 kHz / 220 Hz / vowel, P05 mono, taken
+   44100 1 kHz    -8.42 taken 0/0 |  -0.17 taken 357/434 |  -0.17 taken 357/434
+   44100 220 Hz  -10.02 taken 0/0 |  -0.11 taken 357/434 |  -0.11 taken 357/434
+   44100 vowel    -2.19 taken 0/0 |  -1.14 taken 357/434 |  -1.14 taken 357/434
+   96000 1 kHz    -8.00 taken 0/0 |  -0.11 taken 357/430 |  -0.11 taken 357/430
+   96000 220 Hz   -8.32 taken 0/0 |  -0.15 taken 357/430 |  -0.15 taken 357/430
+   96000 vowel    -2.03 taken 0/0 |  -1.12 taken 357/430 |  -1.12 taken 357/430
+  192000 1 kHz    -7.92 taken 0/0 |  -0.84 taken 342/429 |  -0.84 taken 341/429
+  192000 220 Hz   -8.24 taken 0/0 |  -0.12 taken 357/429 |  -0.12 taken 357/429
+  192000 vowel    -2.08 taken 0/0 |  -1.17 taken 357/429 |  -1.16 taken 357/429

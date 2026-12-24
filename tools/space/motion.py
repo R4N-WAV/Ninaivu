@@ -5,7 +5,7 @@ import sys
 what=sys.argv[1]; pink=pad(pink_core()); G=lambda amt=100,**k:CART(3,amt,**k); M=lambda **k:dict(movement=1,**k)
 def line(n,y,extra=''): m=stereo(y); print('  %-34s B %7.2f F %6.2f bias %6.2f SD %5.2f P95 %5.2f RMS %7.2f %s'%(n,m['B'],m['F'],m['bias'],m['sd'],m['p95'],m['rms'],extra))
 if what=='grain':
-    arms=[('0.3.0 pan law',{})]+[('paired s %g'%s,M(grainPan=s)) for s in (.35,.5,.7,.85,1)]+[('unpaired s %g'%s,M(grainPan=s,grainPaired=0)) for s in (.5,.7)]+[('R window 0.94',M(grainRight=.94)),('R window 1.06',M(grainRight=1.06)),('split 8',dict(splitMs=8)),('split 8 + paired .7',M(grainPan=.7,splitMs=8))]
+    arms=[('0.3.0 pan law',{})]+[('paired s %g'%s,M(grainPan=s)) for s in (.35,.5,.7,.85,1)]+[('unpaired s %g'%s,M(grainPan=s,grainPaired=0)) for s in (.5,.7)]+[('R window 0.94',M(grainPan=0,grainRight=.94)),('R window 1.06',M(grainPan=0,grainRight=1.06)),('split 8',dict(splitMs=8)),('split 8 + paired .7',M(grainPan=.7,splitMs=8))]
     t=pad(sine(1000)); R=par([((x,G()),o) for _,o in arms for x in (pink,t)])
     for i,(n,_) in enumerate(arms): line(n,R[2*i][0],'| 1 kHz P05 %s | pink P05 %s'%(' '.join('%.2f'%v for v in p05(R[2*i+1][0])),' '.join('%.2f'%v for v in p05(R[2*i][0]))))
 FAM=[(0,'Ripple','rippleQ',(.015,.03)),(1,'Resonance','resCents',(1.5,3)),(2,'Fold','foldQ',(.01,.03))]

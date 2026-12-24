@@ -1,0 +1,78 @@
+First pass (cpu1), then the optimised engine (cpu3): shared 4-core container, CPU time of the thread
+== before D-063 and the running sums
+neutral    F48000  B128   x1  0.3   p50    101.4 p95    171.4 p99    189.0 max    281.5 us (wall max    410.8)  deadline 2667
+neutral    F48000  B128   x1  0.4   p50    101.7 p95    174.7 p99    192.2 max    240.8 us (wall max    412.3)  deadline 2667
+neutral    F48000  B128   x1  added: p50 +0.2 %  p99 +1.7 %
+split      F48000  B128   x1  0.3   p50    100.8 p95    124.5 p99    180.3 max    256.5 us (wall max    259.0)  deadline 2667
+split      F48000  B128   x1  0.4   p50    111.3 p95    136.4 p99    204.3 max    244.6 us (wall max    278.4)  deadline 2667
+split      F48000  B128   x1  added: p50 +10.4 %  p99 +13.3 %
+grain      F48000  B128   x1  0.3   p50    135.7 p95    150.8 p99    167.8 max    304.8 us (wall max    308.1)  deadline 2667
+grain      F48000  B128   x1  0.4   p50    135.7 p95    156.6 p99    171.5 max    267.6 us (wall max    268.4)  deadline 2667
+grain      F48000  B128   x1  added: p50 +0.1 %  p99 +2.2 %
+grain12    F48000  B128   x1  0.3   p50    136.1 p95    152.1 p99    208.1 max    269.1 us (wall max    269.7)  deadline 2667
+grain12    F48000  B128   x1  0.4   p50    146.9 p95    163.5 p99    227.5 max    314.7 us (wall max    315.3)  deadline 2667
+grain12    F48000  B128   x1  added: p50 +7.9 %  p99 +9.4 %
+grainsize  F48000  B128   x1  0.3   p50    165.1 p95    455.6 p99    510.0 max    580.0 us (wall max    581.6)  deadline 2667
+grainsize  F48000  B128   x1  0.4   p50    173.6 p95    474.5 p99    525.3 max    607.4 us (wall max    608.1)  deadline 2667
+grainsize  F48000  B128   x1  added: p50 +5.1 %  p99 +3.0 %
+grainmove  F48000  B128   x1  0.3   p50    135.7 p95    161.4 p99    225.5 max    325.8 us (wall max    364.0)  deadline 2667
+grainmove  F48000  B128   x1  0.4   p50    136.1 p95    165.6 p99    231.7 max    270.6 us (wall max    364.4)  deadline 2667
+grainmove  F48000  B128   x1  added: p50 +0.3 %  p99 +2.7 %
+changes    F48000  B128   x1  0.3   p50    100.8 p95    115.4 p99    151.2 max    198.7 us (wall max    310.1)  deadline 2667
+changes    F48000  B128   x1  0.4   p50    120.5 p95    138.6 p99    180.0 max    240.9 us (wall max    241.4)  deadline 2667
+changes    F48000  B128   x1  added: p50 +19.5 %  p99 +19.0 %
+split      F48000  B16    x1  0.3   p50     12.9 p95     18.1 p99     24.6 max     62.4 us (wall max    135.7)  deadline 333
+split      F48000  B16    x1  0.4   p50     14.1 p95     20.8 p99     26.6 max     64.2 us (wall max    172.6)  deadline 333
+split      F48000  B16    x1  added: p50 +9.7 %  p99 +7.9 %
+split      F48000  B2048  x1  0.3   p50   1645.2 p95   2391.3 p99   2656.0 max   2695.2 us (wall max   2696.3)  deadline 42667
+split      F48000  B2048  x1  0.4   p50   1813.8 p95   2534.4 p99   3051.7 max   3665.3 us (wall max   3666.2)  deadline 42667
+split      F48000  B2048  x1  added: p50 +10.3 %  p99 +14.9 %
+split      F48000  B16384 x1  0.3   p50  13118.2 p95  20877.0 p99  21286.9 max  21481.0 us (wall max  21484.4)  deadline 341333
+split      F48000  B16384 x1  0.4   p50  14428.6 p95  23713.8 p99  24058.7 max  24472.0 us (wall max  25590.3)  deadline 341333
+split      F48000  B16384 x1  added: p50 +10.0 %  p99 +13.0 %
+grain12    F48000  B16    x1  0.3   p50     31.3 p95     37.0 p99     47.8 max    100.6 us (wall max    101.1)  deadline 333
+grain12    F48000  B16    x1  0.4   p50     31.8 p95     51.8 p99     57.5 max    192.5 us (wall max    196.1)  deadline 333
+grain12    F48000  B16    x1  added: p50 +1.6 %  p99 +20.2 %
+split      F192000 B128   x1  0.3   p50     92.6 p95    123.0 p99    140.6 max    194.4 us (wall max   2791.2)  deadline 667
+split      F192000 B128   x1  0.4   p50    114.4 p95    151.9 p99    165.8 max    328.2 us (wall max    493.8)  deadline 667
+split      F192000 B128   x1  added: p50 +23.5 %  p99 +17.9 %
+grain12    F192000 B128   x1  0.3   p50     90.8 p95    104.3 p99    113.9 max    334.4 us (wall max    337.8)  deadline 667
+grain12    F192000 B128   x1  0.4   p50     92.4 p95    116.2 p99    128.6 max    206.0 us (wall max    206.4)  deadline 667
+grain12    F192000 B128   x1  added: p50 +1.7 %  p99 +12.8 %
+split      F48000  B128   x16 0.3   p50   1633.1 p95   1672.1 p99   1740.5 max   1881.5 us (wall max   3054.3)  deadline 2667
+split      F48000  B128   x16 0.4   p50   1818.6 p95   1860.4 p99   1934.7 max   2101.2 us (wall max   2102.4)  deadline 2667
+split      F48000  B128   x16 added: p50 +11.4 %  p99 +11.2 %
+grain      F48000  B128   x16 0.3   p50   2208.1 p95   2262.0 p99   2407.5 max   3310.6 us (wall max   3315.3)  deadline 2667
+grain      F48000  B128   x16 0.4   p50   2228.9 p95   2422.1 p99   2496.4 max   3209.1 us (wall max   3210.0)  deadline 2667
+grain      F48000  B128   x16 added: p50 +0.9 %  p99 +3.7 %
+ripple     F48000  B128   x1  0.3   p50    144.7 p95    160.3 p99    174.5 max    293.0 us (wall max    295.9)  deadline 2667
+ripple     F48000  B128   x1  0.4   p50    154.4 p95    170.9 p99    190.0 max    232.4 us (wall max    233.1)  deadline 2667
+ripple     F48000  B128   x1  added: p50 +6.7 %  p99 +8.9 %
+resonance  F48000  B128   x1  0.3   p50    126.8 p95    140.5 p99    144.5 max    182.7 us (wall max    246.9)  deadline 2667
+resonance  F48000  B128   x1  0.4   p50    138.1 p95    152.2 p99    156.3 max    176.7 us (wall max    177.1)  deadline 2667
+resonance  F48000  B128   x1  added: p50 +8.9 %  p99 +8.2 %
+fold       F48000  B128   x1  0.3   p50    126.5 p95    145.1 p99    154.2 max    186.5 us (wall max    186.9)  deadline 2667
+fold       F48000  B128   x1  0.4   p50    136.5 p95    156.0 p99    166.1 max    248.5 us (wall max   1702.5)  deadline 2667
+fold       F48000  B128   x1  added: p50 +7.9 %  p99 +7.8 %
+pitch      F48000  B128   x1  0.3   p50    296.5 p95    337.4 p99    431.1 max    516.5 us (wall max    517.0)  deadline 2667
+pitch      F48000  B128   x1  0.4   p50    320.8 p95    361.0 p99    460.1 max    554.5 us (wall max    555.8)  deadline 2667
+pitch      F48000  B128   x1  added: p50 +8.2 %  p99 +6.7 %
+== shipped
+split      F48000  B128   x1  0.3   p50    100.3 p95    112.6 p99    118.8 max    230.7 us (wall max    234.1)  deadline 2667
+split      F48000  B128   x1  0.4   p50    105.6 p95    118.2 p99    125.3 max    177.3 us (wall max    177.7)  deadline 2667
+split      F48000  B128   x1  added: p50 +5.3 %  p99 +5.4 %
+split      F192000 B128   x1  0.3   p50     54.6 p95     65.6 p99     70.2 max    245.8 us (wall max    246.2)  deadline 667
+split      F192000 B128   x1  0.4   p50     61.5 p95     72.7 p99     78.3 max    154.6 us (wall max    154.9)  deadline 667
+split      F192000 B128   x1  added: p50 +12.6 %  p99 +11.5 %
+grain12    F48000  B16    x1  0.3   p50     17.4 p95     20.6 p99     29.6 max     81.3 us (wall max     86.1)  deadline 333
+grain12    F48000  B16    x1  0.4   p50     17.4 p95     24.1 p99     30.2 max     83.7 us (wall max     86.9)  deadline 333
+grain12    F48000  B16    x1  added: p50 -0.1 %  p99 +1.8 %
+grain12    F48000  B128   x1  0.3   p50    136.1 p95    148.6 p99    150.6 max    165.6 us (wall max    171.9)  deadline 2667
+grain12    F48000  B128   x1  0.4   p50    142.7 p95    155.4 p99    158.2 max    182.5 us (wall max    182.9)  deadline 2667
+grain12    F48000  B128   x1  added: p50 +4.9 %  p99 +5.1 %
+grain12    F192000 B128   x1  0.3   p50     91.3 p95    103.4 p99    105.8 max    134.1 us (wall max    139.2)  deadline 667
+grain12    F192000 B128   x1  0.4   p50     93.1 p95    110.8 p99    120.4 max    142.9 us (wall max    144.0)  deadline 667
+grain12    F192000 B128   x1  added: p50 +1.9 %  p99 +13.8 %
+changes    F48000  B128   x1  0.3   p50    100.3 p95    114.3 p99    117.2 max    136.0 us (wall max    136.5)  deadline 2667
+changes    F48000  B128   x1  0.4   p50    110.4 p95    125.9 p99    131.2 max    278.6 us (wall max    281.3)  deadline 2667
+changes    F48000  B128   x1  added: p50 +10.1 %  p99 +11.9 %

@@ -1,0 +1,12 @@
+face_560.png height 560
+   controls        empty strips 42-50(8) 111-141(30) 365-383(18) 507-560(53) | beyond the 16 px clearance: 53 px
+   cartridge side  empty strips 42-58(16) 408-431(23) 543-560(17) | beyond the 16 px clearance: 8 px
+   main row, empty columns: 30-116(86) 270-383(113) 518-549(31)
+face_552.png height 552
+   controls        empty strips 42-50(8) 111-137(26) 363-379(16) 503-552(49) | beyond the 16 px clearance: 43 px
+   cartridge side  empty strips 42-58(16) 408-427(19) 539-552(13) | beyond the 16 px clearance: 3 px
+   main row, empty columns: 30-132(102) 286-383(97) 518-549(31)
+face_544.png height 544
+   controls        empty strips 42-50(8) 111-133(22) 359-375(16) 499-544(45) | beyond the 16 px clearance: 35 px
+   cartridge side  empty strips 42-58(16) 408-419(11) 531-544(13) | beyond the 16 px clearance: 0 px
+   main row, empty columns: 30-132(102) 286-383(97) 518-549(31)
