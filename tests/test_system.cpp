@@ -344,7 +344,7 @@ TEST_CASE("S05_pitch_timing", "Pitch timing ledger: P per rate (§10.1), 10 ms f
     auto half = run(50, 100);
     auto yh = na::chan(half.out.L);
     // the normal branch keeps weight 1 - f(Amount): .5 on the Legacy voice (limit .1), .3125 on the Updated one
-    const double kA = Engine::defaultSound() == SoundMode::Updated ? Voicing{}.amountCurve : 0.0;
+    const double kA = updatedCartridges(Engine::defaultSound()) ? Voicing{}.amountCurve : 0.0;
     const double weight = 1.0 - (0.5 + kA * 0.25);
     t.expect(na::peakAbs(yh, 2000 + 480 - 70, 2000 + 480 + 70) > 0.2 * weight, "partial Amount: normal branch remains at 10 ms");
     // dry never acquires P: Mix 30, the dry impulse is at its original sample

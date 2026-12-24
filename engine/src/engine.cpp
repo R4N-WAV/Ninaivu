@@ -29,7 +29,7 @@ Engine::Engine(SoundMode sound) : sound_(sound), snapSound_(sound) {
     }
 }
 
-size_t Engine::sharedBytes() { return SincTable::instance().bytes() + sizeof(OversamplingFir); }
+size_t Engine::sharedBytes() { return SincTable::instance().bytes() + sizeof(OversamplingFir) + RecordStudio::tableBytes(); }
 
 size_t Engine::privateBytes() const {
     return tapeL_.bytes() + tapeR_.bytes() + slotHist_.L.bytes() + slotHist_.R.bytes() + pitch_.bytes() + sizeof(*this);
@@ -50,6 +50,11 @@ bool Engine::prepare(const PrepareSpec& spec) {
     recR_.prepare(F_);
     recL_.setModel(dc_.record);
     recR_.setModel(dc_.record);
+    recStudio_.prepare(F_, sv_);
+    recStudio_.setModel(dc_.record);
+    retStudio_.prepare(F_, sv_.loop, std::min(vc_.playbackLpHz, 0.43 * F_));
+    kShelf_ = FirstOrder::kFor(sv_.shelfHz, F_);
+    shelfG_ = dbToGain(sv_.shelfDb) - 1.0;
     kHpFix_ = FirstOrder::kFor(25.0, F_);
     width_.prepare(F_);
     ducker_.prepare(F_);
@@ -83,7 +88,7 @@ bool Engine::prepare(const PrepareSpec& spec) {
 }
 
 void Engine::applySound() noexcept {
-    const bool up = sound_ == SoundMode::Updated;
+    const bool up = updatedCartridges(sound_);
     recL_.setVoice(up ? &vc_.record : nullptr);
     recR_.setVoice(up ? &vc_.record : nullptr);
     if (up) ripple_.setLagLaw(vc_.rippleLagLin, vc_.rippleLagExp);
@@ -99,6 +104,7 @@ void Engine::setDiagnostics(const DiagnosticConfig& d) {
     transport_.setDriftScale(d.driftScale);
     recL_.setModel(d.record);
     recR_.setModel(d.record);
+    recStudio_.setModel(d.record);
     pitch_.setIdentity(d.pitchIdentity);
     pitch_.setTransientBlend(d.pitchTransientBlend);
     resonance_.setKnee(d.resonanceKnee);
@@ -169,6 +175,10 @@ void Engine::reset(ResetReason why) noexcept {
     slotHist_.hardReset();
     recL_.reset();
     recR_.reset();
+    recStudio_.reset(sm_[static_cast<size_t>(iSat)].value / 100.0);
+    retStudio_.reset();
+    shelfL_.reset();
+    shelfR_.reset();
     playL_.reset();
     playR_.reset();
     earlyL_.reset();
@@ -409,6 +419,10 @@ void Engine::clearWet() {
     slotHist_.invalidate();
     recL_.reset();
     recR_.reset();
+    recStudio_.reset(sm_[static_cast<size_t>(iSat)].value / 100.0);
+    retStudio_.reset();
+    shelfL_.reset();
+    shelfR_.reset();
     playL_.reset();
     playR_.reset();
     earlyL_.reset();
@@ -547,7 +561,9 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     double effAmt = 0.0;
     double unityW = 0.0;
     double pitchFloorMs = 0.0;
-    const bool updated = sound_ == SoundMode::Updated;
+    const bool updated = updatedCartridges(sound_);
+    const bool studio = sound_ == SoundMode::Studio;
+    const bool studioTone = studio && dc_.record != RecordModel::FirPairOnly;   // the timing diagnostic has no tone stages
     double trim = 1.0, blendGain = 1.0;
     if (sounding_ >= 0) {
         slotHist_.write(static_cast<float>(bL), static_cast<float>(bR));
@@ -623,9 +639,14 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     }
 
     // ---- return guard and matrix
+    if (studioTone) {
+        if (retStudio_.enabled()) { rL = retStudio_.tick(0, rL); rR = retStudio_.tick(1, rR); }
+        aL += shelfG_ * shelfL_.highpass(aL, kShelf_);   // audible branch only
+        aR += shelfG_ * shelfR_.highpass(aR, kShelf_);
+    }
     const double w = routeW_ * effAmt;
     const double kCeff = kC_ + unityW * (1.0 - kC_);
-    const double gR = fbk * (1.0 - w + w * kCeff);
+    const double gR = (studioTone ? fbk * retStudio_.gain() : fbk) * (1.0 - w + w * kCeff);
     const double Eb = eb_.tick(std::max(bL * bL, bR * bR));
     const double Er = er_.tick(std::max(rL * rL, rR * rR));
     if (dc_.returnProtection) {
@@ -661,8 +682,13 @@ void Engine::processSample(double xL, double xR, double& oL, double& oR) {
     };
     sanitize(uL);
     sanitize(uR);
-    const float yL = recL_.tick(static_cast<float>(uL), sat);
-    const float yR = recR_.tick(static_cast<float>(uR), sat);
+    float yL, yR;
+    if (studio) {
+        recStudio_.tick(static_cast<float>(uL), static_cast<float>(uR), sat, yL, yR);
+    } else {
+        yL = recL_.tick(static_cast<float>(uL), sat);
+        yR = recR_.tick(static_cast<float>(uR), sat);
+    }
     if (!finite(yL) || !finite(yR) || !finite(aL) || !finite(aR)) {
         quarantine(1);
         oL = xL;

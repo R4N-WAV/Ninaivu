@@ -62,6 +62,7 @@ static RenderResult hostRender(const Fixture& fx, SpeakerArrangement inArr, Spea
     p.comp->activateBus(kAudio, kOutput, 0, true);
     // initial values travel through the real state path
     nnv::Snapshot s = nnv::Snapshot::defaults();
+    s.sound = nnv::Engine::defaultSound();   // the harness engine of the comparison uses the same one
     for (auto& kv : fx.params) s.norm[static_cast<size_t>(nnv::paramIndex(kv.first))] = kv.second;
     setChunk(p, nnv::encodeState(s));
     ProcessSetup setup{kRealtime, kSample32, gMaxBlock, fx.rate};
@@ -139,16 +140,19 @@ int main(int argc, char** argv) {
         std::stable_sort(fx.events.begin(), fx.events.end(), [](const Event& a, const Event& b) { return a.sample < b.sample; });
         cases.push_back({f, fx});
     }
+    for (auto sound : {nnv::SoundMode::Updated, nnv::SoundMode::Studio, nnv::SoundMode::Legacy})
     for (auto& c : cases)
         for (auto part : std::vector<std::vector<int>>{{512}, {127, 31, 512, 1, 0}, {4096}}) {
+            nnv::Engine::defaultSound() = sound;
             Fixture fx = c.fx; fx.blocks = part;
             auto ref = render(fx);
             auto host = hostRender(fx, SpeakerArr::kStereo, SpeakerArr::kStereo);
             double pk = 0;
             for (size_t i = 0; i < ref.out.L.size(); ++i) pk = std::max({pk, std::fabs(static_cast<double>(ref.out.L[i]) - host.out.L[i]), std::fabs(static_cast<double>(ref.out.R[i]) - host.out.R[i])});
-            char d[256]; std::snprintf(d, sizeof d, "%s blocks[%d..] peak |host-harness| = %.3g", c.name, part[0], pk);
+            char d[256]; std::snprintf(d, sizeof d, "sound %d %s blocks[%d..] peak |host-harness| = %.3g", static_cast<int>(sound), c.name, part[0], pk);
             report("H1_host_equals_harness", pk <= 1e-5, d);
         }
+    nnv::Engine::defaultSound() = nnv::SoundMode::Updated;
     // H1b: oversized calls (blocks of 4096 with a prepared limit of 1000) exercise adapter chunking
     for (auto& c : cases) {
         Fixture fx = c.fx; fx.blocks = {4096};
@@ -211,7 +215,15 @@ int main(int argc, char** argv) {
             FUnknownPtr<IConnectionPoint> cp(p.comp);
             c = cp && cp->notify(m) == kResultOk && stateOf(p, sm) && sm.sound == nnv::SoundMode::Updated && sm.norm == so.norm;
         }
-        report("H4_sound_version", a && b && c, "new instance updated; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact");
+        // Studio through the project state, and an unknown marker leaves the plug-in as it was
+        nnv::Snapshot st = so, back, after;
+        st.sound = nnv::SoundMode::Studio;
+        auto sb = nnv::encodeState(st);
+        const bool d1 = setChunk(p, sb) && stateOf(p, back) && back.sound == nnv::SoundMode::Studio && back.norm == st.norm;
+        const double unknown = 3.0;
+        std::memcpy(sb.data() + 12 + 12 * static_cast<size_t>(nnv::kNumParams) + 4, &unknown, 8);
+        const bool d2 = !setChunk(p, sb) && stateOf(p, after) && after.sound == nnv::SoundMode::Studio && after.norm == st.norm;
+        report("H4_sound_version", a && b && c && d1 && d2, "new instance updated; v0.1.0 chunk stays legacy through get/setState; message migrates with values intact; Studio round-trips; an unknown sound is refused whole");
         fresh.comp->terminate();
         p.comp->terminate();
     }

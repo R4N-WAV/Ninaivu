@@ -24,7 +24,8 @@ struct Snapshot {
 
 inline constexpr uint32_t kStateMagic = 0x3156'4E4Eu; // bytes 'N','N','V','1'
 inline constexpr uint32_t kStateSchema = 1;
-// Reserved record in the parameter list: the sound version (0 legacy, 1 updated). v0.1.0 readers skip unknown IDs; a
+// Reserved record in the parameter list: the sound version (0 legacy, 1 updated, 2 studio). v0.1.0 readers skip unknown
+// IDs (and play Legacy); v0.2.0 readers refuse a chunk with 2 and keep what they had. A
 // chunk without it was written by v0.1.0 and decodes as Legacy. Host parameter IDs are small decimals, never this.
 inline constexpr uint32_t kSoundRecordId = 0x4E4E'5602u;
 inline constexpr uint32_t kStateMaxCount = 256;

@@ -1,13 +1,15 @@
-# Trying 0.2.0 in FL Studio
+# Trying the 0.3.0 audition build in FL Studio
 
-A few minutes, with your own raw vocal and its beat. Leave the master free of limiting.
+This is a private build. Your projects and new instances keep the sound they have; the new one is switched on by hand.
 
-1. **An old project first.** Open one saved with 0.1.0. It should sound the same. ⋯ shows *Use updated sound (0.2)* off; switch it on and off and compare.
-2. **The slap.** New instance, preset *Tour 0 Tape Slap*, 140 BPM. Is the front of each word still clear? Try SATURATION from 0 to 100.
-3. **Nudge.** Move NUDGE by 5 ms either way. Only the echo may move, never the vocal.
-4. **Every cartridge.** Presets *Tour 1* to *Tour 6*. Take the cartridge out with ON and put it back: the level should stay about the same while the character clearly changes.
-5. **Both routes.** *Tour 5* keeps every repeat two semitones down; *Tour 6* drops further each time.
-6. **Resonance.** Turn the note meter to the key of the song, DECAY short and long.
-7. **The panel.** Drag, Shift-drag, wheel, double-click a knob (default) and a name (type a value). Try 75 % and 150 % window size, and right-click for FL's menu.
+**Install it next to a way back.** Save copies of the songs you use. Close FL, run the 0.3.0 setup, rescan. To go back, run the 0.2.0 setup again. A project saved on Studio does not load in 0.2.0: first switch it to *Use updated sound (0.2)* and save.
 
-If something is wrong, note the phrase, the tempo and the preset, or save the project: it reproduces the state exactly.
+1. **Find it.** ⋯ in the top bar, *Studio (0.3)*. Choosing it again goes back to the sound the project had.
+2. **Match the level first.** Studio squashes less, so loud words come back louder. Lower MIX until both sound equally loud, or the louder one will win for the wrong reason.
+3. **The slap.** *Tour 0 Tape Slap*, 140 BPM, SATURATION at 50. Sing something soft, then something shouted: soft words should come back clean, shouted ones thicker.
+4. **The knob.** SATURATION 0, 50 and 100. Is 100 dirty enough for a crushed throw?
+5. **The tail.** FEEDBACK 60. Do the echoes step back behind the next line and keep some air?
+6. **A low note under an "s".** That is where the old sound got raspy.
+7. **Every cartridge**, both routes, once each.
+
+**The decision.** Studio becomes the default only if you prefer it blind. Send me five dry vocal clips (quiet line, long note, s-sounds, a plosive over bass, a choppy double; 48 kHz WAV) and I build the blind test: 20 "which one is X" files and 24 pairs over two days.

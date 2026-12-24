@@ -2,13 +2,13 @@
 #include "pluginterfaces/base/fplatform.h"
 #define MAJOR_VERSION_STR "0"
 #define MAJOR_VERSION_INT 0
-#define SUB_VERSION_STR "2"
-#define SUB_VERSION_INT 2
+#define SUB_VERSION_STR "3"
+#define SUB_VERSION_INT 3
 #define RELEASE_NUMBER_STR "0"
 #define RELEASE_NUMBER_INT 0
 #define BUILD_NUMBER_STR "0"
 #define BUILD_NUMBER_INT 0
-#define FULL_VERSION_STR "0.2.0"
+#define FULL_VERSION_STR "0.3.0"
 #define stringOriginalFilename "NINAIVU.vst3"
 #define stringFileDescription "NINAIVU tape delay"
 #define stringPluginName "NINAIVU"

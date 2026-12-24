@@ -1,0 +1,11 @@
+Updated B01 N rows 150  max|dH1| 0.070 dB  median|dH3,5,7| above -110 dBc: 0.03 0.02 0.03  max 0.05 0.22 0.25
+P-F02 H3@-18 measured [  -0.68  -37.57  -72.15 -104.78] archive [  -0.7  -37.6  -72.2 -104.8]
+H3@-6 measured [ -5.19 -20.44 -37.58 -53.85] archive [ -5.2 -20.4 -37.6 -53.9]
+Legacy B01 N rows 150  max|dH1| 2.163 dB  median|dH3,5,7| above -110 dBc: 3.48 7.21 7.68  max 6.17 12.34 15.59
+P-F10 -24 R2 measured [-5.99  1.32  1.42 -1.27] archive -5.99 1.31 1.42 -1.27
+P-F10 -24 R4 measured [-16.89   2.94   3.24  -4.54] archive -16.90 2.93 3.24 -4.54
+P-F10 -24 R8 measured [-37.01   4.55   5.23 -11.88] archive -37.01 4.53 5.23 -11.89
+P-F10 -6 R2 measured [-6.73  1.27  1.56 -0.95] archive -6.73 1.27 1.56 -0.95
+P-F10 -6 R4 measured [-18.19   3.3    3.77  -3.83] archive -18.19 3.29 3.77 -3.83
+P-F10 -6 R8 measured [-38.97   5.58   6.37 -10.57] archive -38.97 5.56 6.37 -10.58
+P-F08 5 kHz -6 dBFS noon worst inharmonic (>30 Hz from harmonics) -123.5 dBc at 6964.2 Hz (archive -110.7)

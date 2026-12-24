@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Version to publish, e.g. 0.2.0 (must equal the version in CMakeLists.txt). Empty: build only.'
+        description: 'Version to publish, e.g. 0.3.0 (must equal the version in CMakeLists.txt). Empty: build only.'
         required: false
         default: ''
 permissions:
@@ -104,17 +104,22 @@ jobs:
           Start-Sleep -Seconds 3
           if (Test-Path "$dst/Contents/x86_64-win/NINAIVU.vst3") { throw "uninstall left the module behind" }
           Write-Host "installer test passed ($ver)"
-      - name: Update test (0.1.0 as released, then this setup over it)
+      - name: Update and rollback test (released 0.1.0, 0.2.0, this setup, back to 0.2.0, this setup)
         shell: pwsh
         run: |
           $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(NINAIVU VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           Invoke-WebRequest https://github.com/R4N-WAV/Ninaivu/releases/download/v0.1.0/Ninaivu-0.1.0-Windows-x64-Setup.exe -OutFile old.exe
           if ((Get-FileHash old.exe).Hash -ne '8F5CC360490EC42239393DC7638D903AEC7419253D817946C7AB06C6E0A8E787') { throw "not the released 0.1.0" }
+          Invoke-WebRequest https://github.com/R4N-WAV/Ninaivu/releases/download/v0.2.0/Ninaivu-0.2.0-Windows-x64-Setup.exe -OutFile old2.exe
+          if ((Get-FileHash old2.exe).Hash -ne '44EDBBE7807CAD8B9D0856EB12646D6B91B68CF95CBD272893EAD648F40C84E2') { throw "not the released 0.2.0" }
           $dst = "$env:CommonProgramFiles\VST3\NINAIVU.vst3"; $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1'
-          foreach ($s in 'old.exe', 'out/Ninaivu-Setup.exe') {
+          foreach ($s in 'old.exe', 'old2.exe', 'out/Ninaivu-Setup.exe', 'old2.exe', 'out/Ninaivu-Setup.exe') {
             $p = Start-Process $s -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "$s exit $($p.ExitCode)" }
-            Write-Host "$s -> $((Get-ItemProperty $key).DisplayVersion)"
+            $have = (Get-ItemProperty $key).DisplayVersion
+            $mod = (Get-Item "$dst/Contents/x86_64-win/NINAIVU.vst3").VersionInfo.FileVersion
+            Write-Host "$s -> $have, module $mod"
+            if ($mod -notlike "$have*") { throw "module $mod does not match the installed version $have" }
           }
           if ((Get-ItemProperty $key).DisplayVersion -ne $ver) { throw "still $((Get-ItemProperty $key).DisplayVersion)" }
           $new = Get-ChildItem -Recurse -File build/win/VST3/Release/NINAIVU.vst3

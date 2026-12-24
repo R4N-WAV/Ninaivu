@@ -39,3 +39,9 @@ V04_resonance_ring
 V05_high_feedback_decay
 V06_migration
 V07_record_drive
+V08_studio_law
+V09_studio_record
+V10_studio_repeats
+V11_studio_folds
+V12_studio_switching
+V13_updated_golden

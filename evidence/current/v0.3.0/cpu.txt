@@ -1,0 +1,37 @@
+slap      B64   F48000  updated p50   93.03 us  p95  118.08  p99  139.48  p99.9  185.59  max   630.01  deadline 1333  over 0  n 100000
+slap      B64   F48000  studio  p50   74.44 us  p95   98.03  p99  117.05  p99.9  166.35  max 11850.31  deadline 1333  over 1  n 100000
+slap      B64   median ratio 0.800
+slap      B128  F48000  updated p50  189.83 us  p95  252.33  p99  307.09  p99.9  414.50  max  2408.92  deadline 2667  over 0  n 100000
+slap      B128  F48000  studio  p50  150.41 us  p95  252.56  p99  307.88  p99.9  435.01  max  4986.08  deadline 2667  over 2  n 100000
+slap      B128  median ratio 0.792
+slap      B512  F48000  updated p50  699.01 us  p95  958.38  p99 1114.45  p99.9 1524.87  max  5667.03  deadline 10667  over 0  n 100000
+slap      B512  F48000  studio  p50  634.21 us  p95  999.65  p99 1129.94  p99.9 1617.87  max 11413.66  deadline 10667  over 1  n 100000
+slap      B512  median ratio 0.907
+loop      B128  F48000  updated p50  192.21 us  p95  259.44  p99  297.23  p99.9  378.40  max  1832.57  deadline 2667  over 0  n 100000
+loop      B128  F48000  studio  p50  149.97 us  p95  263.26  p99  299.47  p99.9  376.56  max  2089.29  deadline 2667  over 0  n 100000
+loop      B128  median ratio 0.780
+hot       B128  F48000  updated p50  202.36 us  p95  305.67  p99  387.35  p99.9  500.69  max  2915.11  deadline 2667  over 1  n 100000
+hot       B128  F48000  studio  p50  190.21 us  p95  354.75  p99  450.53  p99.9  575.47  max  3749.66  deadline 2667  over 2  n 100000
+hot       B128  median ratio 0.940
+auto      B128  F48000  updated p50  249.08 us  p95  365.89  p99  436.08  p99.9  681.82  max  3041.14  deadline 2667  over 1  n 100000
+auto      B128  F48000  studio  p50  204.38 us  p95  368.40  p99  435.72  p99.9  666.42  max  2031.93  deadline 2667  over 0  n 100000
+auto      B128  median ratio 0.821
+tail      B128  F48000  updated p50   13.36 us  p95   17.15  p99  144.03  p99.9  189.44  max   543.56  deadline 2667  over 0  n 100000
+tail      B128  F48000  studio  p50   13.38 us  p95   16.03  p99   39.19  p99.9  168.07  max   318.08  deadline 2667  over 0  n 100000
+tail      B128  median ratio 1.001
+pitch     B128  F48000  updated p50  518.68 us  p95  822.82  p99  956.82  p99.9 1316.05  max  4174.06  deadline 2667  over 4  n 100000
+pitch     B128  F48000  studio  p50  497.93 us  p95  835.22  p99  963.36  p99.9 1344.81  max 10952.86  deadline 2667  over 4  n 100000
+pitch     B128  median ratio 0.960
+resonance B128  F48000  updated p50  243.54 us  p95  372.91  p99  489.81  p99.9  784.71  max  2446.77  deadline 2667  over 0  n 100000
+resonance B128  F48000  studio  p50  202.70 us  p95  375.96  p99  495.06  p99.9  780.51  max  5341.30  deadline 2667  over 2  n 100000
+resonance B128  median ratio 0.832
+DONE
+slap      B128  F48000  updated p50  194.02 us  p95  288.46  p99  367.40  p99.9  561.18  max  3689.17  deadline 2667  over 2  longest CPU time 3696  n 100000
+slap      B128  F48000  studio  p50  153.15 us  p95  283.55  p99  366.85  p99.9  586.46  max  2650.53  deadline 2667  over 0  longest CPU time 1250  n 100000
+slap      B128  median ratio 0.789
+hot       B128  F48000  updated p50  200.92 us  p95  244.89  p99  297.20  p99.9  428.71  max  2160.40  deadline 2667  over 0  longest CPU time 1014  n 100000
+hot       B128  F48000  studio  p50  187.64 us  p95  242.20  p99  329.73  p99.9  451.95  max  1568.22  deadline 2667  over 0  longest CPU time 717  n 100000
+hot       B128  median ratio 0.934
+pitch     B128  F48000  updated p50  495.79 us  p95  795.77  p99  890.27  p99.9 1129.58  max  4089.33  deadline 2667  over 4  longest CPU time 2815  n 100000
+pitch     B128  F48000  studio  p50  479.86 us  p95  799.88  p99  897.49  p99.9 1136.12  max  6105.11  deadline 2667  over 5  longest CPU time 5980  n 100000
+pitch     B128  median ratio 0.968

@@ -1,0 +1,49 @@
+== C_pads
+  Updated 50 %                       H1 shape rms 2.80 max 6.25 | odd median 26.6 p95 59.7 max 62.0
+  Updated 12 % (default)             H1 shape rms 0.30 max 0.82 | odd median 8.9 p95 46.6 max 67.7
+  Updated 75 %, -12 in, +9.004 out   H1 shape rms 0.43 max 1.21 | odd median 8.0 p95 45.6 max 64.0
+  Updated 50 %, -9 in, +5.968 out    H1 shape rms 0.29 max 0.81 | odd median 9.3 p95 45.4 max 67.9
+  Studio 50 %                        H1 shape rms 0.22 max 1.09 | odd median 2.1 p95 7.6 max 16.0
+== D_top
+  top +9 dB: -24: H1 -0.0 (E -0.2) H3 -55.8 (-44.9) H5 -67.5 (-86.5) | -18: H1 -0.3 (E -0.8) H3 -41.3 (-33.7) H5 -72.4 (-61.5) | -6: H1 -3.0 (E -5.1) H3 -22.0 (-19.9) H5 -39.7 (-34.0)
+  top +12 dB: -24: H1 -0.1 (E -0.2) H3 -46.9 (-44.9) H5 -70.5 (-86.5) | -18: H1 -0.5 (E -0.8) H3 -36.0 (-33.7) H5 -64.9 (-61.5) | -6: H1 -4.8 (E -5.1) H3 -18.0 (-19.9) H5 -33.3 (-34.0)
+  top +15 dB: -24: H1 -0.3 (E -0.2) H3 -41.3 (-44.9) H5 -72.4 (-86.5) | -18: H1 -1.0 (E -0.8) H3 -31.0 (-33.7) H5 -55.2 (-61.5) | -6: H1 -7.3 (E -5.1) H3 -14.9 (-19.9) H5 -26.3 (-34.0)
+== T04
+  60 Hz + 7 kHz 4:1 noon, IM sum re 7 kHz: -18 dBFS Updated -28.1 Studio -73.0 (E -60.93, archive N -28.10); -6 dBFS Updated -9.3 Studio -26.2 (E -28.02, archive N -9.28)
+  -18 dBFS noon, 54 pairs: Studio minus Updated median -34.1 dB, worst -19.0 dB
+  -12 dBFS noon, 54 pairs: Studio minus Updated median -18.6 dB, worst -16.9 dB
+  -6 dBFS noon, 54 pairs: Studio minus Updated median -14.8 dB, worst -10.5 dB
+  gain after a gap of 5/20/100/500 ms vs a rested start: Updated [-0.17 -0.14 -0.05 -0.  ] dB
+  gain after a gap of 5/20/100/500 ms vs a rested start: Studio [ 0.  0. -0.  0.] dB
+== B_space
+  Width   0: L/R correlation at zero lag +1.000, best +1.000 at +0.00 ms, side/mid -999.0 dB, half-sum minus Width 0 peak 0.0e+00
+  Width  25: L/R correlation at zero lag +0.992, best +0.992 at +0.00 ms, side/mid -23.8 dB, half-sum minus Width 0 peak 2.2e-08
+  Width  50: L/R correlation at zero lag +0.967, best +0.967 at +0.00 ms, side/mid -17.8 dB, half-sum minus Width 0 peak 2.2e-08
+  Width  75: L/R correlation at zero lag +0.928, best +0.928 at +0.00 ms, side/mid -14.3 dB, half-sum minus Width 0 peak 2.2e-08
+  Width 100: L/R correlation at zero lag +0.876, best +0.876 at +0.00 ms, side/mid -11.8 dB, half-sum minus Width 0 peak 2.2e-08
+  parity w=0.00: L/R offset R1 +0 R2 +0 ms; mono level vs centred 100-300/300-1k/1-3k/3-8k Hz: [-0.  0.  0.  0.] dB; w=0 equals the loop: True
+  parity w=0.25: L/R offset R1 +2 R2 -3 ms; mono level vs centred 100-300/300-1k/1-3k/3-8k Hz: [-10.81  -1.44  -4.52  -2.85] dB; w=0 equals the loop: -
+  parity w=0.50: L/R offset R1 +4 R2 -6 ms; mono level vs centred 100-300/300-1k/1-3k/3-8k Hz: [-2.31 -3.15 -3.08 -2.77] dB; w=0 equals the loop: -
+  parity w=1.00: L/R offset R1 +8 R2 -12 ms; mono level vs centred 100-300/300-1k/1-3k/3-8k Hz: [-8.28 -4.91 -4.1  -3.3 ] dB; w=0 equals the loop: -
+== T09
+  Updated drift 0.00: wander 0.00 us RMS, 0.0 us p-p
+  Updated drift 0.25: wander 6.75 us RMS, 20.8 us p-p
+  Updated drift 1.00: wander 27.02 us RMS, 83.2 us p-p
+  Studio drift 0.00: wander 0.00 us RMS, 0.0 us p-p
+  Studio drift 0.25: wander 6.75 us RMS, 20.8 us p-p
+  Studio drift 1.00: wander 27.02 us RMS, 83.2 us p-p
+== T11
+   44100 Hz Updated: largest small-signal gain per pass at Feedback 94: 0.9367 (near 425 Hz)
+   44100 Hz Studio: largest small-signal gain per pass at Feedback 94: 0.9054 (near 243 Hz)
+   48000 Hz Updated: largest small-signal gain per pass at Feedback 94: 0.9367 (near 423 Hz)
+   48000 Hz Studio: largest small-signal gain per pass at Feedback 94: 0.9053 (near 242 Hz)
+   96000 Hz Updated: largest small-signal gain per pass at Feedback 94: 0.9365 (near 411 Hz)
+   96000 Hz Studio: largest small-signal gain per pass at Feedback 94: 0.9049 (near 237 Hz)
+  192000 Hz Updated: largest small-signal gain per pass at Feedback 94: 0.9364 (near 407 Hz)
+  192000 Hz Studio: largest small-signal gain per pass at Feedback 94: 0.9048 (near 236 Hz)
+  voice peaking at -0.9 dBFS, Feedback 40, Saturation 12, Updated: tape peak 0.65, return knee 0 samples, wet knee 0, sanitize 0
+  voice peaking at -0.9 dBFS, Feedback 40, Saturation 12, Studio: tape peak 1.02, return knee 0 samples, wet knee 0, sanitize 0
+  voice peaking at -0.9 dBFS, Feedback 60, Saturation 12, Updated: tape peak 0.67, return knee 0 samples, wet knee 0, sanitize 0
+  voice peaking at -0.9 dBFS, Feedback 60, Saturation 12, Studio: tape peak 1.12, return knee 0 samples, wet knee 0, sanitize 0
+  voice peaking at -0.9 dBFS, Feedback 94, Saturation 12, Updated: tape peak 0.72, return knee 0 samples, wet knee 0, sanitize 0
+  voice peaking at -0.9 dBFS, Feedback 94, Saturation 12, Studio: tape peak 1.41, return knee 2174 samples, wet knee 0, sanitize 0

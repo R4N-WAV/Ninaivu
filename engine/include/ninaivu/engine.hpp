@@ -5,6 +5,7 @@
 #include "params.hpp"
 #include "pitch.hpp"
 #include "spatial.hpp"
+#include "studio.hpp"
 #include "tape.hpp"
 #include "transport.hpp"
 #include "voicing.hpp"
@@ -105,6 +106,8 @@ public:
     SoundMode soundMode() const { return sound_; }
     void setVoicing(const Voicing& v) { vc_ = v; applySound(); }   // bench only
     const Voicing& voicing() const { return vc_; }
+    void setStudioVoice(const StudioVoice& v) { sv_ = v; }          // bench only, before prepare()
+    const StudioVoice& studioVoice() const { return sv_; }
     bool prepare(const PrepareSpec& spec);   // allocate, touch, precompute. Not real-time.
     void reset(ResetReason why) noexcept;    // O(1) tape invalidation, deterministic restart
     // Stereo in-place-safe processing. Points must be sorted by offset (stable). Any frame count >= 0.
@@ -168,6 +171,7 @@ private:
     DiagnosticConfig dc_{};
     SoundMode sound_ = SoundMode::Updated, snapSound_ = SoundMode::Updated;
     Voicing vc_{};
+    StudioVoice sv_{};
     TraceSink* trace_ = nullptr;
 
     // controls
@@ -202,6 +206,10 @@ private:
     History tapeL_, tapeR_;
     Transport transport_;
     RecordChannel recL_, recR_;
+    RecordStudio recStudio_;
+    StudioReturn retStudio_;
+    FirstOrder shelfL_, shelfR_;
+    double kShelf_ = 0.0, shelfG_ = 0.0;
     PlaybackChannel playL_, playR_, earlyL_, earlyR_;
     double kLpFix_ = 0, kHpFix_ = 0;
     double lcHz_ = -1, hcHz_ = -1, kLc_ = 0, kHc_ = 0;

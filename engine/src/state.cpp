@@ -45,7 +45,7 @@ std::vector<uint8_t> encodeState(const Snapshot& s) {
         put64(b, s.norm[static_cast<size_t>(i)]);
     }
     put32(b, kSoundRecordId);
-    put64(b, s.sound == SoundMode::Updated ? 1.0 : 0.0);
+    put64(b, static_cast<double>(s.sound));
     // optional UI section: u32 size, then f64 scale, u32 bank focus
     put32(b, 12);
     put64(b, s.ui.scale);
@@ -68,8 +68,8 @@ bool decodeState(const uint8_t* d, size_t n, Snapshot& out) {
         if (!get32(d, n, p, id) || !get64(d, n, p, v)) return false; // truncated
         if (!std::isfinite(v)) return false;                           // nonfinite: reject all
         if (id == kSoundRecordId) {
-            if (v != 0.0 && v != 1.0) return false;                    // invalid marker: reject all
-            s.sound = v == 1.0 ? SoundMode::Updated : SoundMode::Legacy;
+            if (v != 0.0 && v != 1.0 && v != 2.0) return false;        // unknown marker: reject all
+            s.sound = static_cast<SoundMode>(static_cast<int>(v));
             continue;
         }
         const int idx = paramIndex(id);

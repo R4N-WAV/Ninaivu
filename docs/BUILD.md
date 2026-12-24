@@ -1,4 +1,4 @@
-# Building, testing and packaging NINAIVU v0.2.0
+# Building, testing and packaging NINAIVU v0.3.0
 
 ## 1. Core engine (no SDK; any platform)
 
@@ -64,8 +64,8 @@ nothing is copied or linked into system VST3 folders. The SDK runs its validator
 ## 4. Packaging (Phase 8, Windows only)
 
 `tools/scripts/package_windows.ps1` stages the **whole** `NINAIVU.vst3` bundle from a clean Release build,
-checks that plug-in metadata, Windows file version and archive name agree on 0.2.0, zips it as
-`4_Audio_NINAIVU_v0.2.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
+checks that plug-in metadata, Windows file version and archive name agree on 0.3.0, zips it as
+`4_Audio_NINAIVU_v0.3.0_Windows_x64.zip`, extracts it into a clean folder, runs the validator against
 that extracted bundle and writes a fingerprint (SHA-256, size, timestamp, commit). It has not been run.
 
 ```powershell

@@ -1,0 +1,13 @@
+impulse -18: pre-decimation peak 0.1180, post-playback 0.0759
+impulse -6: pre-decimation peak 0.4191, post-playback 0.2783
+thresholds [0.153 0.459]
+hann      x0.80 d=0.70 worst spur -74.1 dBc at 12003 Hz -12 dBFS (without finish -132.6) | tone rms -30/-18/-6: [0.39 0.45 0.26] | steady -12 dBFS gain at 5/7/11k: [-1.68 -2.34 -2.41] | H3 change of 3k tone at -6: -5.2 dB
+hann      x1.00 d=0.45 worst spur -78.5 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.55] | steady -12 dBFS gain at 5/7/11k: [-0.44 -0.58 -0.59] | H3 change of 3k tone at -6: -2.6 dB
+hann      x1.00 d=0.70 worst spur -73.5 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.26] | steady -12 dBFS gain at 5/7/11k: [-0.69 -0.92 -0.94] | H3 change of 3k tone at -6: -5.1 dB
+hann      x1.00 d=0.90 worst spur -70.3 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.4 ] | steady -12 dBFS gain at 5/7/11k: [-0.89 -1.2  -1.23] | H3 change of 3k tone at -6: -8.3 dB
+hann      x1.25 d=0.70 worst spur -74.0 dBc at 12003 Hz -6 dBFS (without finish -121.2) | tone rms -30/-18/-6: [0.39 0.45 0.54] | steady -12 dBFS gain at 5/7/11k: [-0.16 -0.21 -0.21] | H3 change of 3k tone at -6: -3.2 dB
+two boxes x0.80 d=0.70 worst spur -74.2 dBc at 12003 Hz -12 dBFS (without finish -132.6) | tone rms -30/-18/-6: [0.39 0.45 0.25] | steady -12 dBFS gain at 5/7/11k: [-1.68 -2.34 -2.41] | H3 change of 3k tone at -6: -5.2 dB
+two boxes x1.00 d=0.45 worst spur -78.6 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.56] | steady -12 dBFS gain at 5/7/11k: [-0.44 -0.58 -0.59] | H3 change of 3k tone at -6: -2.6 dB
+two boxes x1.00 d=0.70 worst spur -73.6 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.26] | steady -12 dBFS gain at 5/7/11k: [-0.69 -0.92 -0.94] | H3 change of 3k tone at -6: -5.1 dB
+two boxes x1.00 d=0.90 worst spur -70.4 dBc at 12003 Hz -9 dBFS (without finish -124.5) | tone rms -30/-18/-6: [0.39 0.45 0.38] | steady -12 dBFS gain at 5/7/11k: [-0.89 -1.2  -1.23] | H3 change of 3k tone at -6: -8.3 dB
+two boxes x1.25 d=0.70 worst spur -74.1 dBc at 12003 Hz -6 dBFS (without finish -121.2) | tone rms -30/-18/-6: [0.39 0.45 0.55] | steady -12 dBFS gain at 5/7/11k: [-0.16 -0.21 -0.21] | H3 change of 3k tone at -6: -3.2 dB

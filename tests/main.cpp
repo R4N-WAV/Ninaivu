@@ -31,7 +31,10 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--evidence") && i + 1 < argc) dir = argv[++i];
         else if (!std::strcmp(argv[i], "--list")) list = true;
         // which voice engines without an explicit one use: the whole suite runs on both
-        else if (!std::strcmp(argv[i], "--sound") && i + 1 < argc) nnv::Engine::defaultSound() = std::strcmp(argv[++i], "legacy") ? nnv::SoundMode::Updated : nnv::SoundMode::Legacy;
+        else if (!std::strcmp(argv[i], "--sound") && i + 1 < argc) {
+            const std::string s = argv[++i];
+            nnv::Engine::defaultSound() = s == "legacy" ? nnv::SoundMode::Legacy : (s == "studio" ? nnv::SoundMode::Studio : nnv::SoundMode::Updated);
+        }
     }
     if (list) { for (auto& c : nt::registry()) std::printf("%s\n", c.id.c_str()); return 0; }
     int fails = 0, runs = 0;

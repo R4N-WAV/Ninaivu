@@ -195,12 +195,19 @@ void Editor::openMore() {
                         closeOverlays();
                     }});
     // Projects saved with 0.1.0 keep its sound until this is used; it can be switched back the same way
-    const bool upd = ctrl_->soundMode() == SoundMode::Updated;
-    rows.push_back({"Use updated sound (0.2)", upd ? "on" : "off", upd, true, [this, upd] {
-                        ctrl_->setSoundMode(upd ? SoundMode::Legacy : SoundMode::Updated);
-                        syncBar();
-                        closeOverlays();
-                    }});
+    // One of three sounds: Legacy (both rows off), Updated or Studio. Switching Studio off returns to the sound the
+    // project or preset came with, so trying it on an old project never leaves that project on another version.
+    const SoundMode own = ctrl_->session.stored().sound;
+    auto sound = [this, &rows](const char* label, SoundMode mode, SoundMode back) {
+        const bool on = ctrl_->soundMode() == mode;
+        rows.push_back({label, on ? "on" : "off", on, true, [this, on, mode, back] {
+                            ctrl_->setSoundMode(on ? back : mode);
+                            syncBar();
+                            closeOverlays();
+                        }});
+    };
+    sound("Use updated sound (0.2)", SoundMode::Updated, SoundMode::Legacy);
+    sound("Studio (0.3)", SoundMode::Studio, own == SoundMode::Studio ? SoundMode::Updated : own);
     rows.push_back({"Show preset folder", {}, false, true, [this] { ctrl_->showPresetFolder(); closeOverlays(); }});
     rows.push_back({std::string("Ninaivu ") + FULL_VERSION_STR, "4 Audio", false, false, nullptr});
     showSheet(F::Sheet::list(CRect(0, 0, Faceplate::kW, Faceplate::kH), F::topbar::kBarHeight, static_cast<float>(Faceplate::kW) - 10, "Ninaivu", rows));

@@ -1,0 +1,7 @@
+engine vs steady-sine model, lines above -90 dBc below 16 kHz: max 0.73 dB, H1 max 0.000 dB
+noon, all              n= 31 H1 rms 0.22 max 1.09 | odd median 2.12 p95 7.56 max 16.0 (45 lines, 48 excluded)
+noon, held-out freqs   n= 11 H1 rms 0.33 max 1.09 | odd median 2.70 p95 8.07 max 9.6 (15 lines, 18 excluded)
+sat 0/25               n= 28 H1 rms 0.03 max 0.08 | odd median 1.24 p95 6.45 max 15.9 (23 lines, 61 excluded)
+sat 75/100             n= 30 H1 rms 0.67 max 2.68 | odd median 2.64 p95 12.37 max 16.1 (71 lines, 19 excluded)
+all E rows             n= 89 H1 rms 0.41 max 2.68 | odd median 2.18 p95 9.81 max 16.1 (139 lines, 128 excluded)
+impulse: peak at 4900 (expected 4900 ) gain 0.00000

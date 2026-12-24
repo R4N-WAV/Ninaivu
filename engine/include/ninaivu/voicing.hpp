@@ -1,5 +1,6 @@
 // Sound versions. A saved v0.1.0 session keeps the Legacy voice (bit-identical arithmetic) until it is migrated on
-// purpose; new instances and factory presets use Updated. The version travels in the component state (state.hpp) and
+// purpose; new instances and factory presets use Updated. Studio (v0.3.0) is chosen on purpose: its record curve and
+// repeat tone are in studio.hpp. The version travels in the component state (state.hpp) and
 // in every preset transaction. It is never a host parameter.
 #pragma once
 #include <array>
@@ -7,7 +8,10 @@
 
 namespace nnv {
 
-enum class SoundMode : uint8_t { Legacy = 0, Updated = 1 };
+enum class SoundMode : uint8_t { Legacy = 0, Updated = 1, Studio = 2 };
+inline constexpr int kNumSounds = 3;
+// Everything the Updated voice changed outside the record circuit (Amount law, trims, cartridges) also holds for Studio.
+inline constexpr bool updatedCartridges(SoundMode m) { return m != SoundMode::Legacy; }
 
 // Record drive laws (tape.cpp). S = s + curve*s*(1-s); G = .85*8^S; loading C = .08 + loadSlope*s;
 // short-memory share q = .085 + memSlope*s.

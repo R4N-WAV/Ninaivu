@@ -6,6 +6,7 @@
 #include <ninaivu/state.hpp>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <sstream>
 
 using namespace nnv;
@@ -68,7 +69,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     t.expect(s.sound == SoundMode::Legacy, "no record means Legacy");
     t.expect(s.norm[ix(kMix)] == N(kMix, 31) && s.norm[ix(kCartridge)] == 0.25 && s.norm[ix(kGrainPitch)] == N(kGrainPitch, 7), "its values are intact");
     t.expect(Snapshot::defaults().sound == SoundMode::Updated && Engine(SoundMode::Updated).soundMode() == SoundMode::Updated, "a new instance is Updated");
-    for (auto m : {SoundMode::Legacy, SoundMode::Updated}) {
+    for (auto m : {SoundMode::Legacy, SoundMode::Updated, SoundMode::Studio}) {
         Snapshot a = s, b;
         a.sound = m;
         auto by = encodeState(a);
@@ -76,7 +77,7 @@ TEST_CASE("V01_state_versions", "Sound version in the NNV1 chunk: real v0.1.0 ch
     }
     auto bytes = encodeState(s);
     const size_t at = 12 + 12 * static_cast<size_t>(kNumParams) + 4;   // the record's value
-    for (double v : {0.5, 2.0, -1.0}) {
+    for (double v : {0.5, 1.5, 3.0, 255.0, -1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
         auto bad = bytes;
         std::memcpy(bad.data() + at, &v, 8);
         Snapshot keep = Snapshot::defaults();
@@ -117,6 +118,28 @@ TEST_CASE("V02_legacy_golden", "Legacy voice: byte-identical to the v0.1.0 engin
     t.expect(total == 24, "fixture complete");
 #if defined(__GLIBC__) && defined(__GNUC__) && !defined(__clang__) && !defined(__SANITIZE_ADDRESS__)
     t.expect(same == total, "byte-identical to v0.1.0");
+#else
+    t.note("gate", "reported only: the reference was written with glibc and g++");
+#endif
+}
+
+TEST_CASE("V13_updated_golden", "Updated voice: byte-identical to the v0.2.0 engine on 24 random sessions") {
+    std::ifstream in(std::string(NNV_FIXTURE_DIR) + "/legacy/v0.2.0_updated_sessions.txt");
+    int same = 0, total = 0;
+    for (std::string line; std::getline(in, line);) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream is(line);
+        int seed;
+        std::string hash;
+        is >> seed >> hash;
+        Engine e(SoundMode::Updated);
+        ++total;
+        if (legacySessionHash(e, seed) == std::stoull(hash, nullptr, 16)) ++same;
+    }
+    t.metric("identical", same);
+    t.expect(total == 24, "fixture complete");
+#if defined(__GLIBC__) && defined(__GNUC__) && !defined(__clang__) && !defined(__SANITIZE_ADDRESS__)
+    t.expect(same == total, "byte-identical to v0.2.0");
 #else
     t.note("gate", "reported only: the reference was written with glibc and g++");
 #endif
