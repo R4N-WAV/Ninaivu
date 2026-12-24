@@ -1,4 +1,4 @@
-# NINAIVU (நினைவு), 4 Audio tape delay, v0.3.0 (private build; the released version is 0.2.0)
+# NINAIVU (நினைவு), 4 Audio tape delay, v0.3.0
 
 A tape slap and echo with one tape voice and five interchangeable cartridges: Ripple, Resonance, Fold, Grain, Pitch.
 VST3 for Windows x64. Released through the 4 Audio Launcher (product `r4n.ninaivu`).

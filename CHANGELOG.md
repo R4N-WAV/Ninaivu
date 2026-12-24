@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (not published: private audition build)
+## 0.3.0 (GitHub release v0.3.0, 4 Audio Launcher r4n.ninaivu)
 
 - The tape engine is rebuilt and is now the Ninaivu sound: new instances and all factory presets use it. Saved projects and
   user presets keep the sound they were made with; *Use new sound (0.3)* in the ⋯ menu moves one over, or back.
