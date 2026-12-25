@@ -1,0 +1,12 @@
+PASS   V15_space_state                          Space settin
+PASS   V16_split                                T01: split w
+PASS   V14_studio_golden                        Studio sound
+PASS   V18_split_changes                        Changing spl
+PASS   V20_grain_movement                       Movement: Gr
+PASS   V21_space_decay                          Pulse, then 
+PASS   T11_grain                                Grain: no fu
+PASS   T16_stress                               10,000 selec
+PASS   S03_exchange                             Exchange: 12
+PASS   E01_entry_parser                         Every accept
+PASS   V19_grain_continuity                     T02: held no
+V17_split_limits: clean after its fix (that build caught the new test before the fix)
