@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (not published)
+## 0.4.0 (GitHub release v0.4.0, 4 Audio Launcher r4n.ninaivu)
 
 - The first echo can open around the voice: L early, R late by up to 25 ms, on the audible echo only. The return stays centred, so every repeat keeps the same distance. ⋯ > *Space*.
 - A second Mix law that keeps the voice up, and a separate wet level.
