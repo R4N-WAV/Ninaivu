@@ -2,6 +2,8 @@
 
 ## 0.4.0 (GitHub release v0.4.0, 4 Audio Launcher r4n.ninaivu)
 
+- Published 2026-12-25 from commit 0a0b507 as buildId r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039 (workflow run
+  51774122945). In the signed launcher catalog since sequence 33.
 - The first echo can open around the voice: L early, R late by up to 25 ms, on the audible echo only. The return stays centred, so every repeat keeps the same distance. ⋯ > *Space*.
 - A second Mix law that keeps the voice up, and a separate wet level.
 - Grain: held notes no longer dip. Its new optional movement balances pairs of grains between the ears.
